@@ -1,0 +1,298 @@
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest import mock
+
+
+ROOT = Path(__file__).resolve().parents[1]
+HELPER = ROOT / "src" / "codex" / "skills" / "work-governance" / "scripts" / "private_work_state.py"
+SPEC = importlib.util.spec_from_file_location("private_work_state", HELPER)
+assert SPEC and SPEC.loader
+private_work_state = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = private_work_state
+SPEC.loader.exec_module(private_work_state)
+
+
+class PrivateWorkStateTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.base = Path(self.temporary.name)
+        self.root = self.base / "codex-private-state"
+        self.project = self.base / "project"
+        self.project.mkdir()
+        self.now = datetime(2026, 9, 3, 12, 0, tzinfo=UTC)
+
+    def create(self, **overrides: object) -> dict[str, object]:
+        values: dict[str, object] = {
+            "project": self.project,
+            "goal": "Verify the migration",
+            "scope": "Only the private state helper",
+            "next_action": "Run focused tests",
+            "decision_refs": ["decision:private-state-v1"],
+            "evidence": ["static contracts pass"],
+            "blockers": [],
+            "now": self.now,
+        }
+        values.update(overrides)
+        return private_work_state.create_record(self.root, **values)
+
+    def make_directory_link(self, link: Path, target: Path) -> None:
+        if os.name == "nt":
+            result = subprocess.run(
+                ["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(target)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if result.returncode != 0:
+                self.skipTest(f"Cannot create a junction: {result.stderr or result.stdout}")
+        else:
+            link.symlink_to(target, target_is_directory=True)
+        if os.name == "nt":
+            self.addCleanup(link.rmdir)
+        else:
+            self.addCleanup(link.unlink, missing_ok=True)
+
+    def test_create_stores_a_project_key_but_not_the_project_path(self) -> None:
+        record = self.create()
+        path = self.root / "records" / f"{record['id']}.json"
+        serialized = path.read_text(encoding="utf-8")
+
+        self.assertEqual("active", record["status"])
+        self.assertNotIn(str(self.project), serialized)
+        self.assertEqual(private_work_state.project_key(self.project), record["project_key"])
+        self.assertEqual(record["id"], private_work_state.current_record(self.root, self.project)["id"])
+
+    def test_blocker_transition_replaces_fields_without_append_growth(self) -> None:
+        record = self.create()
+        blocked = private_work_state.update_record(
+            self.root,
+            record["id"],
+            blockers=["External service unavailable"],
+            evidence=["check A failed"],
+            now=self.now + timedelta(hours=1),
+        )
+        active = private_work_state.update_record(
+            self.root,
+            record["id"],
+            blockers=[],
+            evidence=["check B passed"],
+            next_action="Complete verification",
+            now=self.now + timedelta(hours=2),
+        )
+
+        self.assertEqual("blocked", blocked["status"])
+        self.assertEqual("active", active["status"])
+        self.assertEqual([], active["blockers"])
+        self.assertEqual(["check B passed"], active["evidence"])
+
+    def test_completed_records_are_immutable_and_pruned_after_seven_days(self) -> None:
+        record = self.create()
+        completed = private_work_state.complete_record(
+            self.root,
+            record["id"],
+            evidence=["all checks passed"],
+            now=self.now,
+        )
+
+        self.assertEqual("completed", completed["status"])
+        with self.assertRaisesRegex(private_work_state.StateError, "immutable"):
+            private_work_state.update_record(self.root, record["id"], next_action="change")
+        self.assertEqual([], private_work_state.prune_completed(self.root, now=self.now + timedelta(days=6)))
+        self.assertEqual(
+            [record["id"]],
+            private_work_state.prune_completed(self.root, now=self.now + timedelta(days=7)),
+        )
+        self.assertFalse((self.root / "records" / f"{record['id']}.json").exists())
+
+    def test_limits_reject_unbounded_or_duplicate_content(self) -> None:
+        with self.assertRaisesRegex(private_work_state.StateError, "goal exceeds"):
+            self.create(goal="x" * 501)
+        with self.assertRaisesRegex(private_work_state.StateError, "duplicate"):
+            self.create(evidence=["same", "same"])
+        with self.assertRaisesRegex(private_work_state.StateError, "goal must be text"):
+            self.create(goal=123)
+        with self.assertRaisesRegex(private_work_state.StateError, "exceeds 32768 bytes"):
+            self.create(
+                goal="large bounded record",
+                scope="large record capacity test",
+                evidence=[f"{index:02d}" + "x" * 998 for index in range(20)],
+                decision_refs=[f"{index:02d}" + "y" * 498 for index in range(20)],
+                blockers=[f"{index:02d}" + "z" * 998 for index in range(10)],
+            )
+
+    def test_matching_active_record_is_rejected(self) -> None:
+        first = self.create()
+
+        with self.assertRaisesRegex(private_work_state.StateError, first["id"]):
+            self.create(now=self.now + timedelta(minutes=1))
+
+    def test_update_cannot_create_a_duplicate_active_record(self) -> None:
+        first = self.create()
+        second = self.create(
+            goal="Review another change",
+            scope="A distinct scope",
+            now=self.now + timedelta(minutes=1),
+        )
+
+        with self.assertRaisesRegex(private_work_state.StateError, first["id"]):
+            private_work_state.update_record(
+                self.root,
+                second["id"],
+                goal=first["goal"],
+                scope=first["scope"],
+                now=self.now + timedelta(minutes=2),
+            )
+        self.assertEqual("Review another change", private_work_state.load_record(self.root, second["id"])["goal"])
+
+    def test_total_store_capacity_is_enforced(self) -> None:
+        previous = private_work_state.MAX_STORE_BYTES
+        private_work_state.MAX_STORE_BYTES = 100
+        self.addCleanup(setattr, private_work_state, "MAX_STORE_BYTES", previous)
+
+        with self.assertRaisesRegex(private_work_state.StateError, "store exceeds 100 bytes"):
+            self.create()
+
+    def test_completion_requires_compact_evidence(self) -> None:
+        record = self.create(evidence=[])
+
+        with self.assertRaisesRegex(private_work_state.StateError, "requires at least one evidence"):
+            private_work_state.complete_record(self.root, record["id"], evidence=[])
+
+    def test_status_and_blockers_must_remain_consistent(self) -> None:
+        record = self.create()
+
+        with self.assertRaisesRegex(private_work_state.StateError, "must contain a blocker"):
+            private_work_state.update_record(self.root, record["id"], status="blocked")
+
+    def test_state_root_inside_project_or_git_repository_is_rejected(self) -> None:
+        (self.project / ".git").mkdir()
+        nested = self.project / ".private-state"
+
+        with self.assertRaisesRegex(private_work_state.StateError, "outside the project"):
+            private_work_state.validate_state_root(nested, self.project)
+        with self.assertRaisesRegex(private_work_state.StateError, "Git repository"):
+            private_work_state.validate_state_root(nested)
+
+    def test_state_root_reparse_point_or_reparse_ancestor_is_rejected(self) -> None:
+        target = self.base / "redirected"
+        target.mkdir()
+        link = self.base / "linked-state"
+        self.make_directory_link(link, target)
+
+        with self.assertRaisesRegex(private_work_state.StateError, "reparse-point"):
+            private_work_state.validate_state_root(link, self.project)
+        with self.assertRaisesRegex(private_work_state.StateError, "reparse-point"):
+            private_work_state.validate_state_root(link / "nested", self.project)
+
+    def test_invalid_project_and_records_path_are_rejected(self) -> None:
+        with self.assertRaisesRegex(private_work_state.StateError, "Project path is not a directory"):
+            private_work_state.project_key(self.base / "missing-project")
+
+        records = self.root / "records"
+        records.parent.mkdir(parents=True)
+        records.write_text("not a directory", encoding="utf-8")
+        with self.assertRaisesRegex(private_work_state.StateError, "Records path is not a normal directory"):
+            self.create()
+
+    def test_cli_reports_non_utf8_record_as_a_controlled_error(self) -> None:
+        record = self.create()
+        (self.root / "records" / f"{record['id']}.json").write_bytes(b"\xff")
+        error = io.StringIO()
+
+        with redirect_stderr(error):
+            code = private_work_state.main(["list", "--state-root", str(self.root)])
+
+        self.assertEqual(2, code)
+        self.assertIn("Cannot read private state record", error.getvalue())
+        self.assertNotIn("Traceback", error.getvalue())
+
+    def test_boolean_schema_version_is_not_accepted_as_version_one(self) -> None:
+        record = self.create()
+        path = self.root / "records" / f"{record['id']}.json"
+        value = json.loads(path.read_text(encoding="utf-8"))
+        value["schema_version"] = True
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+        with self.assertRaisesRegex(private_work_state.StateError, "Unsupported private state record"):
+            private_work_state.load_record(self.root, record["id"])
+
+    def test_cli_lifecycle_returns_json_and_supports_clearing_blockers(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = private_work_state.main(
+                [
+                    "create",
+                    "--state-root",
+                    str(self.root),
+                    "--project",
+                    str(self.project),
+                    "--goal",
+                    "CLI verification",
+                    "--scope",
+                    "temporary test root",
+                    "--next-action",
+                    "remove blocker",
+                    "--blocker",
+                    "temporary blocker",
+                ]
+            )
+        self.assertEqual(0, code)
+        self.assertEqual("blocked", json.loads(output.getvalue())["result"]["status"])
+        record = private_work_state.current_record(self.root, self.project)
+        assert record is not None
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = private_work_state.main(
+                [
+                    "update",
+                    "--state-root",
+                    str(self.root),
+                    record["id"],
+                    "--clear-blockers",
+                ]
+            )
+        self.assertEqual(0, code)
+        self.assertEqual("active", json.loads(output.getvalue())["result"]["status"])
+        self.assertEqual("active", private_work_state.load_record(self.root, record["id"])["status"])
+
+    def test_default_root_uses_harness_home_override(self) -> None:
+        previous = os.environ.get("PERSONAL_AGENT_HARNESS_HOME")
+        os.environ["PERSONAL_AGENT_HARNESS_HOME"] = str(self.base / "home")
+        self.addCleanup(self._restore_env, "PERSONAL_AGENT_HARNESS_HOME", previous)
+
+        self.assertEqual(self.base / "home" / "private-work-state", private_work_state.default_state_root())
+
+    def test_default_root_avoids_runtime_specific_windows_localappdata(self) -> None:
+        harness_home = os.environ.pop("PERSONAL_AGENT_HARNESS_HOME", None)
+        xdg_home = os.environ.pop("XDG_STATE_HOME", None)
+        self.addCleanup(self._restore_env, "PERSONAL_AGENT_HARNESS_HOME", harness_home)
+        self.addCleanup(self._restore_env, "XDG_STATE_HOME", xdg_home)
+
+        with mock.patch.object(private_work_state.Path, "home", return_value=self.base / "profile"):
+            self.assertEqual(
+                self.base / "profile" / ".local" / "state" / "personal-agent-harness" / "private-work-state",
+                private_work_state.default_state_root(),
+            )
+
+    @staticmethod
+    def _restore_env(name: str, value: str | None) -> None:
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+
+
+if __name__ == "__main__":
+    unittest.main()

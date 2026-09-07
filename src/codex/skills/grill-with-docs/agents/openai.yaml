@@ -1,0 +1,7 @@
+interface:
+  display_name: "Grill with Docs"
+  short_description: "Resolve only genuine user-owned decisions"
+  default_prompt: "Use $grill-with-docs to investigate this request and ask only for unresolved user-owned decisions."
+policy:
+  allow_implicit_invocation: true
+

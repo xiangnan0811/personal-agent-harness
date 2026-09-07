@@ -1,0 +1,7 @@
+interface:
+  display_name: "Work Governance"
+  short_description: "Choose the lightest safe execution route"
+  default_prompt: "Use $work-governance to route this request without imposing unnecessary process."
+policy:
+  allow_implicit_invocation: true
+

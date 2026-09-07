@@ -1,0 +1,5 @@
+interface:
+  display_name: "Bounded Subagent Orchestration"
+  short_description: "Delegate bounded read-only evidence gathering"
+policy:
+  allow_implicit_invocation: true

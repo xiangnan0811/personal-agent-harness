@@ -1,0 +1,5 @@
+interface:
+  display_name: "Project Memory"
+  short_description: "Retrieve bounded current project decisions"
+policy:
+  allow_implicit_invocation: true

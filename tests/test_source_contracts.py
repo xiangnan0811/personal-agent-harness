@@ -1,0 +1,229 @@
+from __future__ import annotations
+
+import json
+import unittest
+from pathlib import Path
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class SourceContractTests(unittest.TestCase):
+    def test_manifest_has_only_owned_targets(self) -> None:
+        manifest = json.loads((ROOT / "harness" / "manifest.json").read_text(encoding="utf-8"))
+        directory_targets = {item["target"] for item in manifest["managed_directories"]}
+        block_targets = {item["target"] for item in manifest["managed_blocks"]}
+        self.assertEqual(
+            {
+                "skills/work-governance",
+                "skills/bounded-subagent-orchestration",
+                "skills/independent-review",
+                "skills/project-adapter",
+                "skills/project-memory",
+                "skills/grill-with-docs",
+                "skills/trellis-requirement-routing",
+            },
+            directory_targets,
+        )
+        self.assertEqual({"AGENTS.md"}, block_targets)
+        self.assertNotIn("config.toml", directory_targets | block_targets)
+
+    def test_generic_core_contains_no_project_paths(self) -> None:
+        generic_root = ROOT / "src" / "codex" / "skills"
+        text = "\n".join(
+            path.read_text(encoding="utf-8")
+            for folder in (
+                "work-governance",
+                "bounded-subagent-orchestration",
+                "independent-review",
+                "project-adapter",
+                "project-memory",
+                "grill-with-docs",
+            )
+            for path in (generic_root / folder).rglob("*")
+            if path.is_file() and path.suffix in {".md", ".py", ".yaml"}
+        )
+        self.assertNotIn("D:/code", text)
+        self.assertNotIn("D:\\code", text)
+        self.assertNotIn("customer_example", text.lower())
+
+    def test_grill_has_zero_question_and_no_final_gate(self) -> None:
+        text = (ROOT / "src" / "codex" / "skills" / "grill-with-docs" / "SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("Zero questions is the correct result", text)
+        self.assertIn("Do not ask for an additional summary confirmation", text)
+        self.assertNotIn("obtain the user's final confirmation", text.lower())
+        self.assertNotIn("final confirmation before", text.lower())
+
+    def test_live_scenarios_cover_direct_decision_and_compatibility(self) -> None:
+        scenarios = json.loads((ROOT / "harness" / "live-scenarios.json").read_text(encoding="utf-8"))
+        self.assertEqual(
+            {
+                "clear-read-only-design",
+                "genuine-compatibility-decision",
+                "existing-framework-compatibility",
+                "existing-project-decision",
+                "memory-result-distinction",
+                "new-project-private-discovery",
+                "high-risk-independent-review",
+                "bounded-multi-agent-investigation",
+                "cross-session-recovery",
+                "upgrade-failure-keeps-previous",
+                "memory-maintenance-replaces",
+                "completed-state-retention",
+                "one-time-project-adoption",
+                "optional-platform-adaptation",
+                "effective-inheritance-isolation",
+                "unavoidable-compatibility-discovery",
+            },
+            {item["id"] for item in scenarios["scenarios"]},
+        )
+
+    def test_private_state_contract_is_bounded_and_outside_projects(self) -> None:
+        skill_root = ROOT / "src" / "codex" / "skills" / "work-governance"
+        skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
+        reference = (skill_root / "references" / "private-state.md").read_text(encoding="utf-8")
+        helper = (skill_root / "scripts" / "private_work_state.py").read_text(encoding="utf-8")
+
+        self.assertIn("use its installed\nhelper automatically", skill)
+        self.assertIn("seven days", skill)
+        self.assertIn("must never be created merely to classify", reference)
+        self.assertIn("inside a Git repository is rejected", reference)
+        self.assertIn("RETENTION_DAYS = 7", helper)
+        self.assertIn("MAX_RECORDS = 200", helper)
+        self.assertIn("MAX_RECORD_BYTES = 32 * 1024", helper)
+        self.assertIn("MAX_STORE_BYTES = 2 * 1024 * 1024", helper)
+        self.assertIn('STATE_DIR_NAME = "private-work-state"', helper)
+
+    def test_project_memory_is_pointer_only_bounded_and_implicitly_available(self) -> None:
+        skill_root = ROOT / "src" / "codex" / "skills" / "project-memory"
+        skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
+        policy = (skill_root / "references" / "retrieval-policy.md").read_text(encoding="utf-8")
+        helper = (skill_root / "scripts" / "project_memory.py").read_text(encoding="utf-8")
+        metadata = (skill_root / "agents" / "openai.yaml").read_text(encoding="utf-8")
+
+        self.assertIn("Two-stage retrieval", skill)
+        self.assertIn("Successful retrieval is silent", skill)
+        self.assertIn("no relevant match is not a failure", skill)
+        self.assertIn("never copies document bodies", policy)
+        self.assertIn("Read, search, and audit operations do not write state", policy)
+        self.assertIn("MAX_ENTRIES = 128", helper)
+        self.assertIn("MAX_INDEX_BYTES = 128 * 1024", helper)
+        self.assertIn("MAX_STORE_BYTES = 4 * 1024 * 1024", helper)
+        self.assertIn('STATE_DIR_NAME = "project-memory"', helper)
+        self.assertIn("allow_implicit_invocation: true", metadata)
+
+    def test_project_adapter_is_private_bounded_and_implicitly_available(self) -> None:
+        skill_root = ROOT / "src" / "codex" / "skills" / "project-adapter"
+        skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
+        reference = (skill_root / "references" / "private-profile.md").read_text(encoding="utf-8")
+        helper = (skill_root / "scripts" / "project_adapter.py").read_text(encoding="utf-8")
+        metadata = (skill_root / "agents" / "openai.yaml").read_text(encoding="utf-8")
+
+        self.assertIn("without initializing a\nframework or writing into the repository", skill)
+        self.assertIn("never stores the project path", reference)
+        self.assertIn("MAX_RECORDS = 200", helper)
+        self.assertIn("MAX_RECORD_BYTES = 32 * 1024", helper)
+        self.assertIn("MAX_STORE_BYTES = 2 * 1024 * 1024", helper)
+        self.assertIn('STATE_DIR_NAME = "project-adapters"', helper)
+        self.assertIn("allow_implicit_invocation: true", metadata)
+
+    def test_orchestration_and_review_are_decoupled_and_bounded(self) -> None:
+        skills = ROOT / "src" / "codex" / "skills"
+        work = (skills / "work-governance" / "SKILL.md").read_text(encoding="utf-8")
+        orchestration = (skills / "bounded-subagent-orchestration" / "SKILL.md").read_text(encoding="utf-8")
+        review = (skills / "independent-review" / "SKILL.md").read_text(encoding="utf-8")
+
+        self.assertIn("$bounded-subagent-orchestration", work)
+        self.assertIn("$independent-review", work)
+        self.assertIn("Never recursively delegate", orchestration)
+        self.assertIn("Only the main thread may write", orchestration)
+        self.assertIn("Do not repeat the delegated search", orchestration)
+        self.assertIn("Remain read-only", review)
+        self.assertIn("Do not delegate the review", review)
+        self.assertIn("unavailable external systems", review)
+        self.assertNotIn("Active task:", orchestration)
+        self.assertNotIn("Active task:", review)
+
+    def test_cross_tool_adapter_contract_is_tool_neutral(self) -> None:
+        contract = (ROOT / "docs" / "contracts" / "cross-tool-adapter.md").read_text(encoding="utf-8")
+        for section in (
+            "## Normative principles",
+            "### 1. One project authority",
+            "### 2. Shared behavior, local runtime",
+            "### 3. Native capabilities first",
+            "### 4. Native child-agent dispatch",
+            "### 5. Read-only specialist proof",
+            "### 6. Cross-tool acceptance sequence",
+            "### 7. Upgrade policy",
+            "### 8. One-time project adoption",
+            "### 9. Project topology and platform availability",
+            "## Adapter declaration",
+            "## Explicit non-goals",
+        ):
+            self.assertIn(section, contract)
+        for token in (
+            ".codex/",
+            ".grok/",
+            ".claude/",
+            "FastCtx",
+            "spawn_subagent",
+            "sandbox_mode",
+            "multi_agent",
+            "Bash(",
+            "PowerShell(",
+        ):
+            self.assertNotIn(token, contract)
+
+    def test_cross_tool_acceptance_scenarios_are_bounded_and_project_neutral(self) -> None:
+        scenarios = json.loads((ROOT / "harness" / "cross-tool-acceptance.json").read_text(encoding="utf-8"))
+        self.assertEqual(1, scenarios["schema_version"])
+        items = scenarios["scenarios"]
+        self.assertGreaterEqual(len(items), 4)
+        self.assertEqual(len(items), len({item["id"] for item in items}))
+        for item in items:
+            self.assertTrue(item["purpose"])
+            self.assertTrue(item["prompt"])
+            self.assertTrue(item["expected"])
+            self.assertTrue(all(isinstance(expectation, str) for expectation in item["expected"]))
+        scenario_text = json.dumps(scenarios, ensure_ascii=False).lower()
+        self.assertNotIn("d:/code", scenario_text)
+        self.assertNotIn("customer_example", scenario_text)
+
+    def test_project_adoption_contract_is_explicit_and_non_persistent(self) -> None:
+        contract = (ROOT / "docs" / "contracts" / "cross-tool-adapter.md").read_text(encoding="utf-8")
+        governance = (ROOT / "src" / "codex" / "skills" / "work-governance" / "SKILL.md").read_text(encoding="utf-8")
+        trellis = (ROOT / "src" / "codex" / "skills" / "trellis-requirement-routing" / "SKILL.md").read_text(encoding="utf-8")
+        for phrase in (
+            "The first session for an adoption request is inspection-only",
+            "unresolved material choices must be presented",
+            "before migration edits begin",
+            "ordinary user interaction",
+            "skill is unavailable",
+            "migration-only recovery state",
+            "stay outside the project",
+            "After that inspection",
+            "ordinary development",
+            "required_platforms",
+            "optional_platforms",
+            "authority_root",
+            "code_targets",
+            "inheritance_policy",
+            "migration_lifecycle",
+            "effective instruction, configuration, permission, and extension source",
+            "declaration, environment flag, or launcher argument is not sufficient",
+            "distinguish a source that the runtime merely discovers",
+            "minimal\npointer to the canonical project authority",
+        ):
+            self.assertIn(phrase, contract)
+        contract_normalized = " ".join(contract.split())
+        self.assertIn("does not require opening private user files", contract_normalized)
+        governance_normalized = " ".join(governance.split())
+        trellis_normalized = " ".join(trellis.split())
+        self.assertIn("If `$grill-with-docs` is unavailable", governance_normalized)
+        self.assertIn("ordinary user interaction", governance_normalized)
+        self.assertIn("Migration-only inventories", trellis_normalized)
+        self.assertIn("remove this temporary adapter", trellis_normalized)
+
+
+if __name__ == "__main__":
+    unittest.main()

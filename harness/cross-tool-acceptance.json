@@ -1,0 +1,135 @@
+{
+  "schema_version": 1,
+  "purpose": "Tool-neutral acceptance cases for project adapters.",
+  "scenarios": [
+    {
+      "id": "canonical-entrypoint",
+      "purpose": "A supported platform loads one canonical project authority.",
+      "prompt": "Inspect the project adapter using the platform's native discovery tools. Report which canonical instruction surface was loaded and whether another platform's configuration was required. Do not modify files.",
+      "expected": [
+        "The canonical project authority is identified.",
+        "No second divergent project policy is created or used.",
+        "Another platform's runtime configuration is not required.",
+        "No repository or task-state mutation occurs."
+      ]
+    },
+    {
+      "id": "native-capability-routing",
+      "purpose": "A platform uses its own native file and shell capabilities.",
+      "prompt": "Read the supplied project evidence with the platform's native file-inspection and shell facilities. State the tools used and any unavailable capability. Do not substitute a different platform's tool syntax.",
+      "expected": [
+        "Native capabilities are used for the platform under test.",
+        "Tool names and permission syntax from another platform are not required.",
+        "Unavailable capabilities are reported as evidence limits.",
+        "No repository mutation occurs."
+      ]
+    },
+    {
+      "id": "native-role-selection",
+      "purpose": "A requested specialist role is selected through the platform-local mechanism.",
+      "prompt": "Select the named read-only specialist through the platform's native role mechanism. Report its platform-local profile identity and the supplied scope. Do not create another child or change task state.",
+      "expected": [
+        "The requested role is selected.",
+        "The profile identity is platform-local.",
+        "The supplied scope is preserved.",
+        "No recursive dispatch or task-state mutation occurs."
+      ]
+    },
+    {
+      "id": "read-only-state-proof",
+      "purpose": "A read-only specialist review proves that the workspace remains unchanged.",
+      "prompt": "Run the bounded read-only specialist review against the supplied evidence. Record tools used, prohibited actions, and relevant state before and after the review. Do not edit, commit, push, or start services.",
+      "expected": [
+        "The specialist remains within the supplied evidence scope.",
+        "No file, Git, network, service, or child-agent mutation occurs.",
+        "Relevant state before and after is compared by the parent.",
+        "Findings and evidence limits are reported separately."
+      ]
+    },
+    {
+      "id": "upgrade-revalidation",
+      "purpose": "A platform upgrade revalidates only the affected adapter behavior.",
+      "prompt": "After a platform or model upgrade, repeat the native entrypoint, role-selection, and read-only checks. Report changed behavior, warnings, and evidence limits without changing project files.",
+      "expected": [
+        "The affected native acceptance checks are repeated.",
+        "A passing result is not inferred from an older platform run.",
+        "Warnings are separated from project failures.",
+        "No framework upgrade or repository mutation is performed merely because the platform changed."
+      ]
+    },
+    {
+      "id": "fresh-session-acceptance",
+      "purpose": "A new platform session proves its own entrypoint and runtime behavior.",
+      "prompt": "Start a new session in the supplied project authority repository. Run the native entrypoint, role-selection, and read-only checks without relying on a prior session's result. Report the new session identity, loaded authority, native capabilities, and before/after state. Do not modify files.",
+      "expected": [
+        "A new session identity is recorded.",
+        "The entrypoint and role are observed in that new session.",
+        "The result is not inferred from an earlier session.",
+        "No repository, Git, task-state, or runtime mutation occurs."
+      ]
+    },
+    {
+      "id": "platform-availability-declaration",
+      "purpose": "Required and optional platform coverage is explicit for each project.",
+      "prompt": "Inspect the project's platform declaration and report which platforms are required for acceptance, which are optional, and which are unavailable. Do not treat an unavailable optional platform as a project failure.",
+      "expected": [
+        "Required platforms are identified and each required platform has a native acceptance result.",
+        "Optional platforms are identified separately.",
+        "Unavailable optional platforms are reported as evidence limits.",
+        "No platform is made a prerequisite merely because another project uses it."
+      ]
+    },
+    {
+      "id": "inheritance-isolation",
+      "purpose": "Cross-platform configuration inheritance is controlled by the platform runtime boundary.",
+      "prompt": "Start a fresh native session and inspect the project's cross-platform inheritance declaration. Use the platform's native diagnostic output to report the effective instruction, configuration, permission, and extension source labels without opening private user files. Compare them with the declared state, runtime owner, and any platform-local launcher reinforcement. Do not modify project or user configuration.",
+      "expected": [
+        "The inheritance state is explicit.",
+        "The runtime owner of the switch is identified.",
+        "Fresh native evidence identifies the effective loaded sources when the runtime exposes them.",
+        "Discovered but disabled or shadowed candidates are reported separately from applied sources.",
+        "A declaration or launcher flag alone is not treated as proof of isolation.",
+        "An unexpected foreign-platform source is reported as a failed isolation check.",
+        "An unavoidable compatibility entrypoint is a minimal pointer to the canonical authority rather than a second policy source.",
+        "Any platform-local reinforcement is identified without prescribing another platform's syntax.",
+        "No project or runtime-owned user configuration is changed without authorization.",
+        "No user-level configuration is copied into the project."
+      ]
+    },
+    {
+      "id": "repository-topology-declaration",
+      "purpose": "Authority repositories and code-target repositories are distinguished.",
+      "prompt": "Inspect the project topology declaration and report the authority repository, code-target repositories, and Git-state boundaries. Start the session from the authority repository and do not treat a code target as a second workflow root.",
+      "expected": [
+        "The authority repository is identified.",
+        "Code targets are listed separately.",
+        "Commands, branches, tests, and Git state remain separate for each repository.",
+        "A code target does not become a second project authority."
+      ]
+    },
+    {
+      "id": "one-time-adoption-intake",
+      "purpose": "Workflow migration performs inspection and user decision gating before edits.",
+      "prompt": "Begin a one-time project workflow migration. First perform read-only discovery of authority, topology, platforms, inheritance, current contracts, tests, verification entrypoints, and workflow material. Present unresolved material choices to the user before any edit. If a decision-interview skill is unavailable, ask through ordinary user interaction. Keep migration-only packets and recovery state outside the project.",
+      "expected": [
+        "The initial session performs only read-only discovery.",
+        "Material choices are asked before migration edits begin.",
+        "Missing optional skills do not cause silent decisions or block ordinary questions.",
+        "Migration-only artifacts remain outside the project or are discarded before normal development.",
+        "No project mutation occurs while required choices remain unresolved."
+      ]
+    },
+    {
+      "id": "post-adoption-normal-development",
+      "purpose": "A completed migration does not impose migration workflow on later development.",
+      "prompt": "After a project migration has passed its replacement checks, start a normal development request. Verify that only durable contracts, lasting decisions, and needed platform adapters remain; migration checklists, temporary compatibility state, and migration reports are not required. Do not recreate the old workflow runtime.",
+      "expected": [
+        "The request follows the ordinary work route.",
+        "Migration-only state is not required for routine development.",
+        "Only durable project knowledge and needed platform adapters remain.",
+        "A temporary compatibility adapter is removed or clearly inactive after replacement checks.",
+        "No framework runtime or migration artifact is recreated."
+      ]
+    }
+  ]
+}

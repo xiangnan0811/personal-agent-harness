@@ -1,0 +1,62 @@
+{
+  "schema_version": 1,
+  "harness_version": "0.4.4",
+  "platform": "codex",
+  "managed_directories": [
+    {
+      "source": "src/codex/skills/work-governance",
+      "target": "skills/work-governance"
+    },
+    {
+      "source": "src/codex/skills/grill-with-docs",
+      "target": "skills/grill-with-docs"
+    },
+    {
+      "source": "src/codex/skills/project-memory",
+      "target": "skills/project-memory"
+    },
+    {
+      "source": "src/codex/skills/project-adapter",
+      "target": "skills/project-adapter"
+    },
+    {
+      "source": "src/codex/skills/bounded-subagent-orchestration",
+      "target": "skills/bounded-subagent-orchestration"
+    },
+    {
+      "source": "src/codex/skills/independent-review",
+      "target": "skills/independent-review"
+    },
+    {
+      "source": "src/codex/skills/trellis-requirement-routing",
+      "target": "skills/trellis-requirement-routing"
+    }
+  ],
+  "managed_blocks": [
+    {
+      "source": "src/codex/agents-blocks/work-governance.md",
+      "target": "AGENTS.md",
+      "begin": "<!-- personal-harness:work-governance:begin -->",
+      "end": "<!-- personal-harness:work-governance:end -->",
+      "insert_before": "<!-- grill-with-docs:begin -->"
+    },
+    {
+      "source": "src/codex/agents-blocks/grill-with-docs.md",
+      "target": "AGENTS.md",
+      "begin": "<!-- grill-with-docs:begin -->",
+      "end": "<!-- grill-with-docs:end -->",
+      "insert_before": "<!-- general-work-governance:begin -->"
+    }
+  ],
+  "excluded_targets": [
+    "config.toml",
+    "skills/.system",
+    "agents",
+    "history",
+    "sessions",
+    "tasks",
+    "private-work-state",
+    "project-memory",
+    "project-adapters"
+  ]
+}

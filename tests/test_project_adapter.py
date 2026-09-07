@@ -1,0 +1,247 @@
+from __future__ import annotations
+
+import importlib.util
+import io
+import json
+import os
+import subprocess
+import sys
+import tempfile
+import unittest
+from contextlib import redirect_stderr, redirect_stdout
+from datetime import UTC, datetime, timedelta
+from pathlib import Path
+from unittest import mock
+
+
+ROOT = Path(__file__).resolve().parents[1]
+HELPER = ROOT / "src" / "codex" / "skills" / "project-adapter" / "scripts" / "project_adapter.py"
+SPEC = importlib.util.spec_from_file_location("project_adapter", HELPER)
+assert SPEC and SPEC.loader
+project_adapter = importlib.util.module_from_spec(SPEC)
+sys.modules[SPEC.name] = project_adapter
+SPEC.loader.exec_module(project_adapter)
+
+
+class ProjectAdapterTests(unittest.TestCase):
+    def setUp(self) -> None:
+        self.temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temporary.cleanup)
+        self.base = Path(self.temporary.name)
+        self.root = self.base / "private-adapters"
+        self.project = self.base / "project"
+        self.project.mkdir()
+        (self.project / "AGENTS.md").write_text("Nearest project rules\n", encoding="utf-8")
+        (self.project / "README.md").write_text("Private project name\n", encoding="utf-8")
+        (self.project / "package.json").write_text(
+            json.dumps(
+                {
+                    "name": "private-project-name",
+                    "scripts": {
+                        "test": "secret-test-command --token hidden",
+                        "build": "secret-build-command",
+                        "lint": "secret-lint-command",
+                    },
+                }
+            ),
+            encoding="utf-8",
+        )
+        self.now = datetime(2026, 9, 4, 3, 0, tzinfo=UTC)
+
+    def make_directory_link(self, link: Path, target: Path) -> None:
+        if os.name == "nt":
+            result = subprocess.run(
+                ["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(target)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if result.returncode != 0:
+                self.skipTest(f"Cannot create a junction: {result.stderr or result.stdout}")
+        else:
+            link.symlink_to(target, target_is_directory=True)
+        if os.name == "nt":
+            self.addCleanup(link.rmdir)
+        else:
+            self.addCleanup(link.unlink, missing_ok=True)
+
+    def profile_path(self, project: Path | None = None, explicit_id: str | None = None) -> Path:
+        key, _ = project_adapter.project_identity(project or self.project, explicit_id)
+        return self.root / "profiles" / f"{key}.json"
+
+    def test_discovery_is_private_bounded_and_does_not_modify_project(self) -> None:
+        before = {path.relative_to(self.project).as_posix() for path in self.project.rglob("*")}
+        result = project_adapter.discover(self.root, self.project, now=self.now)
+        after = {path.relative_to(self.project).as_posix() for path in self.project.rglob("*")}
+        serialized = self.profile_path().read_text(encoding="utf-8")
+        profile = result["profile"]
+
+        self.assertEqual(before, after)
+        self.assertEqual("created", result["outcome"])
+        self.assertEqual(["AGENTS.md", "README.md"], profile["authority_sources"])
+        self.assertEqual(["package.json"], profile["build_sources"])
+        self.assertEqual(["node"], profile["stacks"])
+        self.assertEqual(
+            [
+                {"kind": "test", "argv": ["npm", "run", "test"], "source": "package.json"},
+                {"kind": "build", "argv": ["npm", "run", "build"], "source": "package.json"},
+                {"kind": "lint", "argv": ["npm", "run", "lint"], "source": "package.json"},
+            ],
+            profile["commands"],
+        )
+        self.assertNotIn(str(self.project), serialized)
+        self.assertNotIn("private-project-name", serialized)
+        self.assertNotIn("secret-test-command", serialized)
+        self.assertNotIn("hidden", serialized)
+
+    def test_repeat_discovery_replaces_one_profile_and_preserves_discovery_time(self) -> None:
+        first = project_adapter.discover(self.root, self.project, now=self.now)
+        later = self.now + timedelta(hours=1)
+        second = project_adapter.discover(self.root, self.project, now=later)
+
+        self.assertEqual("updated", second["outcome"])
+        self.assertEqual(first["profile"]["discovered_at"], second["profile"]["discovered_at"])
+        self.assertNotEqual(first["profile"]["updated_at"], second["profile"]["updated_at"])
+        self.assertEqual(1, len(list((self.root / "profiles").glob("*.json"))))
+
+    def test_show_no_adapter_and_stale_audit_are_distinct(self) -> None:
+        self.assertEqual("no_adapter", project_adapter.show(self.root, self.project)["outcome"])
+        self.assertFalse(self.root.exists())
+        project_adapter.discover(self.root, self.project, now=self.now)
+        before_show = {
+            path.relative_to(self.root).as_posix(): (path.read_bytes(), path.stat().st_mtime_ns)
+            for path in self.root.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual("profile", project_adapter.show(self.root, self.project)["outcome"])
+        self.assertEqual("valid", project_adapter.audit(self.root, self.project)["outcome"])
+        after_show = {
+            path.relative_to(self.root).as_posix(): (path.read_bytes(), path.stat().st_mtime_ns)
+            for path in self.root.rglob("*")
+            if path.is_file()
+        }
+        self.assertEqual(before_show, after_show)
+        (self.project / "package.json").unlink()
+
+        shown = project_adapter.show(self.root, self.project)
+        audited = project_adapter.audit(self.root, self.project)
+
+        self.assertEqual("profile", shown["outcome"])
+        self.assertEqual("stale", audited["outcome"])
+        self.assertIn("Build-source pointers are stale", audited["issues"])
+        refreshed = project_adapter.discover(self.root, self.project, now=self.now + timedelta(hours=1))
+        self.assertEqual([], refreshed["profile"]["build_sources"])
+        self.assertEqual("valid", project_adapter.audit(self.root, self.project)["outcome"])
+
+    def test_identity_uses_only_a_hash_and_is_stable_for_remote_or_root_commit(self) -> None:
+        other = self.base / "other"
+        other.mkdir()
+        with mock.patch.object(project_adapter, "_git_text", side_effect=lambda _p, *args: "SSH://Secret/Repo.git" if args[0] == "config" else None):
+            first, first_kind = project_adapter.project_identity(self.project)
+            second, second_kind = project_adapter.project_identity(other)
+        self.assertEqual(first, second)
+        self.assertEqual("git_remote", first_kind)
+        self.assertEqual(first_kind, second_kind)
+        self.assertNotIn("Secret", first)
+
+        with mock.patch.object(project_adapter, "_git_text", side_effect=[None, "bbb\naaa", None, "aaa\nbbb"]):
+            root_first, root_kind = project_adapter.project_identity(self.project)
+            root_second, _ = project_adapter.project_identity(other)
+        self.assertEqual(root_first, root_second)
+        self.assertEqual("git_root_commit", root_kind)
+
+    def test_explicit_identity_is_not_stored(self) -> None:
+        explicit_id = "customer-secret-project"
+        result = project_adapter.discover(self.root, self.project, explicit_id=explicit_id, now=self.now)
+        serialized = self.profile_path(explicit_id=explicit_id).read_text(encoding="utf-8")
+
+        self.assertEqual("explicit", result["profile"]["identity_kind"])
+        self.assertNotIn(explicit_id, serialized)
+
+    def test_corrupt_profile_is_a_controlled_error_but_audit_reports_issues(self) -> None:
+        project_adapter.discover(self.root, self.project, now=self.now)
+        path = self.profile_path()
+        value = json.loads(path.read_text(encoding="utf-8"))
+        value["schema_version"] = True
+        path.write_text(json.dumps(value), encoding="utf-8")
+
+        with self.assertRaisesRegex(project_adapter.AdapterError, "Unsupported project-adapter schema"):
+            project_adapter.show(self.root, self.project)
+        audited = project_adapter.audit(self.root, self.project)
+        self.assertEqual("issues", audited["outcome"])
+
+        path.write_bytes(b"\xff")
+        error = io.StringIO()
+        with redirect_stderr(error):
+            code = project_adapter.main(
+                ["show", "--state-root", str(self.root), "--project", str(self.project)]
+            )
+        self.assertEqual(2, code)
+        self.assertEqual("error", json.loads(error.getvalue())["status"])
+
+    def test_cli_success_is_json_and_contains_no_project_path(self) -> None:
+        output = io.StringIO()
+        with redirect_stdout(output):
+            code = project_adapter.main(
+                ["discover", "--state-root", str(self.root), "--project", str(self.project)]
+            )
+        serialized = output.getvalue()
+        self.assertEqual(0, code)
+        self.assertEqual("created", json.loads(serialized)["result"]["outcome"])
+        self.assertNotIn(str(self.project), serialized)
+
+    def test_state_root_inside_project_git_or_reparse_point_is_rejected(self) -> None:
+        (self.project / ".git").mkdir()
+        with self.assertRaisesRegex(project_adapter.AdapterError, "outside the project"):
+            project_adapter.validate_state_root(self.project / ".adapter", self.project)
+        with self.assertRaisesRegex(project_adapter.AdapterError, "Git repository"):
+            project_adapter.validate_state_root(self.project / ".adapter")
+
+        target = self.base / "redirected"
+        target.mkdir()
+        link = self.base / "linked-state"
+        self.make_directory_link(link, target)
+        with self.assertRaisesRegex(project_adapter.AdapterError, "reparse-point"):
+            project_adapter.validate_state_root(link, self.project)
+        with self.assertRaisesRegex(project_adapter.AdapterError, "reparse-point"):
+            project_adapter.validate_state_root(link / "nested", self.project)
+
+    def test_profile_and_total_capacity_are_enforced(self) -> None:
+        previous_records = project_adapter.MAX_RECORDS
+        project_adapter.MAX_RECORDS = 0
+        self.addCleanup(setattr, project_adapter, "MAX_RECORDS", previous_records)
+        with self.assertRaisesRegex(project_adapter.AdapterError, "exceeds 0 profiles"):
+            project_adapter.discover(self.root, self.project, now=self.now)
+
+        project_adapter.MAX_RECORDS = previous_records
+        previous_store = project_adapter.MAX_STORE_BYTES
+        project_adapter.MAX_STORE_BYTES = 1
+        self.addCleanup(setattr, project_adapter, "MAX_STORE_BYTES", previous_store)
+        with self.assertRaisesRegex(project_adapter.AdapterError, "store exceeds 1 bytes"):
+            project_adapter.discover(self.root, self.project, now=self.now)
+
+    def test_default_root_uses_stable_harness_state(self) -> None:
+        previous = os.environ.get("PERSONAL_AGENT_HARNESS_HOME")
+        os.environ["PERSONAL_AGENT_HARNESS_HOME"] = str(self.base / "home")
+        self.addCleanup(self._restore_env, "PERSONAL_AGENT_HARNESS_HOME", previous)
+        self.assertEqual(self.base / "home" / "project-adapters", project_adapter.default_state_root())
+
+        os.environ.pop("PERSONAL_AGENT_HARNESS_HOME", None)
+        xdg_home = os.environ.pop("XDG_STATE_HOME", None)
+        self.addCleanup(self._restore_env, "XDG_STATE_HOME", xdg_home)
+        with mock.patch.object(project_adapter.Path, "home", return_value=self.base / "profile"):
+            self.assertEqual(
+                self.base / "profile" / ".local" / "state" / "personal-agent-harness" / "project-adapters",
+                project_adapter.default_state_root(),
+            )
+
+    @staticmethod
+    def _restore_env(name: str, value: str | None) -> None:
+        if value is None:
+            os.environ.pop(name, None)
+        else:
+            os.environ[name] = value
+
+
+if __name__ == "__main__":
+    unittest.main()

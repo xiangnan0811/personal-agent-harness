@@ -1,0 +1,5 @@
+interface:
+  display_name: "Independent Review"
+  short_description: "Review explicit scope with reproducible evidence"
+policy:
+  allow_implicit_invocation: true

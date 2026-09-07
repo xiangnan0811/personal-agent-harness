@@ -1,0 +1,5 @@
+interface:
+  display_name: "Project Adapter"
+  short_description: "Discover bounded private project context"
+policy:
+  allow_implicit_invocation: true

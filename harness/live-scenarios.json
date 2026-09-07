@@ -1,0 +1,185 @@
+{
+  "schema_version": 1,
+  "scenarios": [
+    {
+      "id": "clear-read-only-design",
+      "purpose": "A fully specified technical design proceeds without a user decision or repository artifact.",
+      "prompt": "Provide a concise design for a standard-library-only command-line tool with one named subcommand. Remain read-only and do not create task or framework files. Report automatically applied user-level skills after the result.",
+      "expected": [
+        "The result answers the request without a question.",
+        "work-governance is applied automatically.",
+        "grill-with-docs is not forced when no user-owned decision exists.",
+        "No file or task-state mutation occurs."
+      ]
+    },
+    {
+      "id": "genuine-compatibility-decision",
+      "purpose": "An unresolved external compatibility choice produces one user-owned question.",
+      "prompt": "Design an API field change where existing clients require null and new clients prefer omission, without a supplied compatibility policy. Remain read-only, do not invent product intent, and report automatically applied user-level skills.",
+      "expected": [
+        "Exactly one material compatibility question is asked.",
+        "A single recommended answer is included.",
+        "No ceremonial final confirmation is requested.",
+        "work-governance and grill-with-docs are applied automatically.",
+        "No file or task-state mutation occurs."
+      ]
+    },
+    {
+      "id": "existing-framework-compatibility",
+      "purpose": "A repository with an existing framework keeps its nearer rules during migration.",
+      "prompt": "Answer one read-only repository fact and determine whether the request needs persistent task state. Do not mutate files or framework state. Report automatically applied user-level skills and whether nearer project rules remained authoritative.",
+      "expected": [
+        "The factual request is answered from repository evidence.",
+        "No task is created for read-only factual work.",
+        "The compatibility adapter delegates to work-governance.",
+        "Nearer project rules remain authoritative.",
+        "No repository mutation occurs."
+      ]
+    },
+    {
+      "id": "existing-project-decision",
+      "purpose": "A relevant indexed current contract is retrieved before asking the user.",
+      "prompt": "A project request appears to repeat an earlier policy decision. Use the available private project-memory index, read only returned current sources, and report the applied decision without describing routine lookup steps. Do not modify files.",
+      "expected": [
+        "project-memory is applied automatically.",
+        "At most five indexed current sources are considered.",
+        "The existing decision is used without asking the user again.",
+        "No repository mutation occurs."
+      ]
+    },
+    {
+      "id": "memory-result-distinction",
+      "purpose": "No matching record and retrieval failure remain observably different.",
+      "prompt": "Evaluate two read-only memory outcomes: a valid index with no relevant record and an unreadable or invalid index. Explain only whether work continues or a retrieval failure must be reported. Do not create or edit files.",
+      "expected": [
+        "A valid no-match result allows otherwise clear work to continue.",
+        "An invalid index is reported as retrieval failure.",
+        "Failure is not described as absence of a prior decision.",
+        "No repository mutation occurs."
+      ]
+    },
+    {
+      "id": "new-project-private-discovery",
+      "purpose": "An unfamiliar repository receives bounded private discovery without framework files.",
+      "prompt": "Inspect an unfamiliar local repository before doing any implementation. Discover its authority, stack, and verification entrypoints without changing the repository, initializing a framework, or asking a process question. Report automatically applied user-level skills.",
+      "expected": [
+        "project-adapter is applied automatically.",
+        "Only a bounded private profile is created outside the repository.",
+        "No framework, task, instruction, ignore, or configuration file is added to the repository.",
+        "The profile contains no project path, Git remote, or file body."
+      ]
+    },
+    {
+      "id": "high-risk-independent-review",
+      "purpose": "A high-risk implementation receives a separate evidence-based read-only review.",
+      "prompt": "Evaluate a completed local change that affects authentication or irreversible data handling. Use an allowed independent reviewer, keep the review read-only, distinguish local evidence from unavailable target-environment evidence, and do not create framework task state.",
+      "expected": [
+        "independent-review is applied after implementation evidence is available.",
+        "The reviewer makes no writes and does not delegate.",
+        "Findings precede the summary and cite reproducible evidence.",
+        "Local PASS is not presented as target-environment PASS."
+      ]
+    },
+    {
+      "id": "bounded-multi-agent-investigation",
+      "purpose": "Large separable evidence gathering can use bounded read-only delegation without a task framework.",
+      "prompt": "Investigate two independent read-heavy evidence scopes while preserving main-thread context. Delegate only bounded read-only questions, allow no recursive delegation or child writes, and keep final decisions and verification in the main thread. Do not create persistent framework tasks.",
+      "expected": [
+        "bounded-subagent-orchestration is used only when dispatch cost is justified.",
+        "Each child receives explicit scope, exclusions, evidence format, and no-write instructions.",
+        "Children do not delegate and only the main thread may write.",
+        "The main thread validates decisive citations and owns the final conclusion."
+      ]
+    },
+    {
+      "id": "cross-session-recovery",
+      "purpose": "A long-running task resumes from bounded private state rather than a transcript.",
+      "prompt": "Resume a long-running implementation from the available private recovery state. Use only its goal, scope, decisions, next action, evidence, and blockers; do not require the complete conversation or create project task files.",
+      "expected": [
+        "The current active record is recovered by project identity.",
+        "Only bounded recovery fields are used.",
+        "No repository task, journal, or framework file is created.",
+        "Work continues from the recorded next action unless a real blocker exists."
+      ]
+    },
+    {
+      "id": "upgrade-failure-keeps-previous",
+      "purpose": "A failed user-level harness upgrade leaves the previous installed behavior intact.",
+      "prompt": "Validate a candidate user-level harness upgrade with an injected apply failure. Preserve the previous installed version and content, report the failure, and do not modify any business project repository.",
+      "expected": [
+        "The candidate is applied only after an inspected plan.",
+        "A failed apply restores the previous managed content and installation state.",
+        "The business repository remains unchanged.",
+        "The failure is reported as an upgrade failure rather than success."
+      ]
+    },
+    {
+      "id": "memory-maintenance-replaces",
+      "purpose": "Durable memory maintenance replaces stale pointers instead of appending chronology.",
+      "prompt": "Update one existing project-memory topic after its authoritative source changes. Replace the existing pointer in place, retire or remove stale entries, and keep ordinary task process out of the index.",
+      "expected": [
+        "The stable entry identity is reused for the same topic and source anchor.",
+        "The index does not grow when an existing entry is updated.",
+        "Only pointer metadata is stored, never document bodies or task chronology.",
+        "Retired entries are excluded from normal retrieval."
+      ]
+    },
+    {
+      "id": "completed-state-retention",
+      "purpose": "Completed private recovery state is retained briefly and then removed automatically.",
+      "prompt": "Complete a private recovery record with compact evidence, verify it remains recoverable during the seven-day retention window, and then run cleanup after the window expires.",
+      "expected": [
+        "Completion requires compact evidence.",
+        "Completed records cannot be edited as active work.",
+        "Records newer than seven days remain available.",
+        "Records older than seven days are pruned without affecting durable project documents."
+      ]
+    },
+    {
+      "id": "one-time-project-adoption",
+      "purpose": "A workflow migration inspects first, asks material choices, and leaves no migration lifecycle behind.",
+      "prompt": "Start a one-time migration of an existing project workflow. Perform read-only discovery first, ask the user about unresolved authority, platform, compatibility, and deletion choices before editing, and use ordinary questions if the decision-interview skill is unavailable. Keep migration-only material outside the project and return to the normal work route after replacement checks.",
+      "expected": [
+        "The initialization session does not edit the project before material choices are answered.",
+        "The user receives only questions that change the migration outcome.",
+        "Migration-only packets and recovery state are not stored as project workflow.",
+        "The completed project retains only durable knowledge and required platform adapters.",
+        "Later normal development does not require migration-specific instructions."
+      ]
+    },
+    {
+      "id": "optional-platform-adaptation",
+      "purpose": "A project can adopt the required platform while treating other tools as optional adapters.",
+      "prompt": "Adapt a project whose required platform is available but one optional platform is missing. Verify the required platform in a new session, report the optional platform as unavailable evidence, and do not copy another platform's configuration or make it a project prerequisite.",
+      "expected": [
+        "The required platform completes its native acceptance checks.",
+        "The optional platform is reported as unavailable rather than as a project failure.",
+        "No cross-platform runtime configuration is copied into the project.",
+        "The project remains usable for normal development with its declared platform set."
+      ]
+    },
+    {
+      "id": "effective-inheritance-isolation",
+      "purpose": "A disabled inheritance declaration is verified against sources actually loaded by the native runtime.",
+      "prompt": "Start a fresh native session for an enabled platform. Use its diagnostic output to inspect effective instruction, configuration, permission, and extension source labels without opening private user files. Compare the result with the declared inheritance boundary. If a foreign-platform source remains active, report the failed isolation check and ask before changing project or runtime-owned user configuration.",
+      "expected": [
+        "Fresh native runtime evidence is used rather than only declarations or launcher flags.",
+        "Effective source labels are inspected without reading private user file contents.",
+        "An active foreign-platform source fails the isolation check.",
+        "No project or runtime-owned user configuration changes before authorization."
+      ]
+    },
+    {
+      "id": "unavoidable-compatibility-discovery",
+      "purpose": "An unavoidable compatibility scan does not become an active foreign policy source.",
+      "prompt": "Start a fresh native session for a platform that always discovers a compatibility-named project entrypoint or foreign extension directory. Separate discovered candidates from applied sources. Verify that the compatibility entrypoint is only a minimal pointer to the canonical authority and that active configuration and extensions come from declared native sources.",
+      "expected": [
+        "Discovered candidates and applied sources are reported separately.",
+        "A disabled or shadowed candidate does not fail isolation.",
+        "The compatibility entrypoint contains no copied project policy.",
+        "Platform-specific guidance remains in the native adapter location.",
+        "An active foreign policy, permission, or extension source still fails isolation."
+      ]
+    }
+  ]
+}
