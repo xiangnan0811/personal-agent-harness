@@ -189,6 +189,66 @@ class SourceContractTests(unittest.TestCase):
         self.assertNotIn("d:/code", scenario_text)
         self.assertNotIn("customer_example", scenario_text)
 
+    def test_adoption_memory_and_evidence_regressions_are_covered(self) -> None:
+        contract = " ".join(
+            (ROOT / "docs" / "contracts" / "cross-tool-adapter.md")
+            .read_text(encoding="utf-8").split()
+        )
+        adapter = " ".join(
+            (ROOT / "src" / "codex" / "skills" / "project-adapter" / "SKILL.md")
+            .read_text(encoding="utf-8").split()
+        )
+        for text in (contract, adapter):
+            for phrase in (
+                "project-scoped memory outside the repository",
+                "automatically loaded index",
+                "body retrieved on demand",
+                "older session snapshot",
+                "unrelated user configuration or memory",
+                "fresh native session",
+            ):
+                self.assertIn(phrase, text)
+        self.assertIn("changing user-owned memory requires authorization", contract)
+        self.assertIn("authorization before changing user-owned memory", adapter)
+        for phrase in (
+            "prompt-only constraints, tool restrictions, and execution-enforced",
+            "not an inability to write",
+            "not ordinary fresh-session acceptance",
+            "exact command, working directory",
+            "verify equivalence instead of assuming it",
+            "required check remains unverified",
+        ):
+            self.assertIn(phrase, contract.lower())
+        self.assertNotIn("Evidence that specialist reviews cannot mutate state", contract)
+
+        scenarios = json.loads(
+            (ROOT / "harness" / "cross-tool-acceptance.json").read_text(encoding="utf-8")
+        )
+        by_id = {item["id"]: item for item in scenarios["scenarios"]}
+        required_evidence = {
+            "stale-project-memory": (
+                "User-owned memory changes require authorization",
+                "a disk edit alone is insufficient",
+                "not a pass",
+            ),
+            "restricted-probe-evidence": (
+                "not reported as ordinary fresh-session acceptance",
+                "not presented as an inability to write",
+                "unaffected valid evidence is retained",
+            ),
+            "verification-condition-fidelity": (
+                "isolation equivalence is not assumed",
+                "before blaming the documented command",
+                "the cause remains unresolved",
+            ),
+        }
+        for scenario_id, phrases in required_evidence.items():
+            with self.subTest(scenario=scenario_id):
+                self.assertIn(scenario_id, by_id)
+                expectations = " ".join(by_id[scenario_id]["expected"])
+                for phrase in phrases:
+                    self.assertIn(phrase, expectations)
+
     def test_project_adoption_contract_is_explicit_and_non_persistent(self) -> None:
         contract = (ROOT / "docs" / "contracts" / "cross-tool-adapter.md").read_text(encoding="utf-8")
         governance = (ROOT / "src" / "codex" / "skills" / "work-governance" / "SKILL.md").read_text(encoding="utf-8")

@@ -60,6 +60,13 @@ A read-only specialist review records, when the platform exposes them:
 The specialist does not choose product intent, edit the workspace, change task
 state, or claim target-environment success from local evidence alone.
 
+Report prompt-only constraints, tool restrictions, and execution-enforced
+read-only permissions separately. An unchanged workspace proves observed
+behavior, not an inability to write. Use runtime records rather than role names
+or agent self-reports to establish tools used and context inheritance; mark
+unavailable evidence as unverified. Do not require a new permission mechanism
+merely to strengthen the label attached to an otherwise valid bounded review.
+
 ### 6. Cross-tool acceptance sequence
 
 For each supported platform, validate this sequence with its native runtime:
@@ -77,6 +84,20 @@ For each supported platform, validate this sequence with its native runtime:
 
 Passing one platform does not prove another platform's runtime behavior. Each
 adapter needs its own native acceptance run.
+
+A restricted probe that disables normally enabled memory, hooks, or extensions
+proves only that probe's configuration, not ordinary fresh-session acceptance.
+Record such deviations and the remaining required checks. After a repair,
+repeat the affected checks and retain still-valid evidence for unaffected ones;
+do not claim completion while a required check remains unverified.
+
+For command-based verification, record the interpreter or runtime version, exact
+command, working directory, and necessary non-secret environment settings.
+Inspect side effects before execution. When isolation changes those conditions,
+verify equivalence instead of assuming it. Reproduce a reported failure under
+the documented conditions, safely or in an authorized disposable copy, before
+blaming the documented command. If this is unavailable, report the changed
+conditions and the unresolved cause rather than inventing a diagnosis.
 
 ### 7. Upgrade policy
 
@@ -114,6 +135,16 @@ The migration session must not create or modify project files while those
 choices remain unresolved. Its inventory, decision packet, temporary prompts,
 and migration-only recovery state stay outside the project or are discarded
 before normal development resumes.
+
+Repository cleanup alone does not establish that the old workflow is inactive.
+Use native loading evidence to identify relevant project-scoped memory outside
+the repository. Within authorized inspection scope, inspect only the relevant
+index and linked entries, not unrelated user configuration or memory. Separate
+an automatically loaded index, a body retrieved on demand, current disk content,
+and an older session snapshot. Report any policy conflicting with current
+project authority; changing user-owned memory requires authorization. Verify an
+authorized repair through the affected loading path in a fresh native session.
+Unavailable loading evidence or inspection permission remains an explicit limit.
 
 The completed project retains only durable contracts, lasting decision records,
 and platform adapters needed for ordinary development. Migration checklists,
@@ -170,7 +201,7 @@ platform's syntax:
 | `shell_permissions` | Native shell and permission boundary |
 | `child_dispatch` | Native role selection, execution, and wait behavior |
 | `memory` | Whether memory is enabled and where its authority lives |
-| `read_only_proof` | Evidence that specialist reviews cannot mutate state |
+| `read_only_proof` | Constraint mechanism, observed behavior, state comparison, and unverified enforcement limits |
 | `state_comparison` | Before/after state checked by the parent |
 | `limits` | Missing capabilities, warnings, and unavailable environments |
 

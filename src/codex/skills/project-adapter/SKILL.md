@@ -65,6 +65,17 @@ canonical authority and move platform-specific guidance to the platform's
 native adapter location. Do not let the pointer copy policy or become a second
 authority.
 
+Use native loading evidence to identify project-scoped memory outside the
+repository that may still impose the retired workflow. Within the authorized
+inspection scope, read only the relevant index and linked entries; do not scan
+unrelated user configuration or memory. Distinguish an automatically loaded
+index from a body retrieved on demand, and current disk content from an older
+session snapshot. Report conflicts with current project authority and obtain
+authorization before changing user-owned memory. After an authorized repair,
+verify the affected loading path in a fresh native session; a disk edit alone
+does not prove that an existing session stopped using stale context. If native
+loading evidence or inspection permission is unavailable, report that limit.
+
 ## Boundaries
 
 Read [references/private-profile.md](references/private-profile.md) before
