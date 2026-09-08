@@ -81,9 +81,20 @@ or missing scope identity invalidate affected evidence. Retain unaffected
 results and perform only missing or invalidated checks. Prior instruction
 wording or an unsupported completion claim is not sufficient evidence.
 
-Missing or failed required checks block committing; not-applicable checks need
-a reason. A gate cannot silently waive requirements, make unauthorized repairs,
-or initiate installation, services, commits, or pushes. Recheck the final index
+A commit request includes necessary in-scope repairs by the main agent.
+Preserve earlier repair authorization across follow-up commit requests.
+Review, test, formatting, lint, and hook failures require immediate repair,
+affected revalidation, and continuation, not routine approval questions.
+Never ignore failures, bypass hooks, or weaken tests to obtain a pass.
+Read-only reviewers return findings to the main agent without writing; their
+restriction must not stop the authorized repair workflow.
+Explicit no-modification instructions, unrelated edits, and independently
+restricted destructive, dependency, database/schema, permission, deployment,
+and remote operations remain outside implied repair authorization.
+
+Unresolved required checks block committing after in-scope repair attempts;
+not-applicable checks need a reason. A gate cannot silently waive requirements
+or initiate independently unauthorized operations. Recheck the final index
 before the caller executes an authorized commit. READY is not authorization.
 Instruction-level gates are not claimed as Git hook or CI enforcement.
 

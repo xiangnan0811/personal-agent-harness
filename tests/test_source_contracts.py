@@ -9,6 +9,26 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceContractTests(unittest.TestCase):
+    def test_commit_request_repairs_continue_in_all_delivery_surfaces(self) -> None:
+        """Static regression; native behavior requires the acceptance probes."""
+        for path in (
+            "src/codex/skills/pre-commit-review/SKILL.md",
+            "src/codex/skills/work-governance/SKILL.md",
+            "src/codex/agents-blocks/work-governance.md",
+            "docs/contracts/cross-tool-adapter.md",
+        ):
+            text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
+            with self.subTest(path=path):
+                self.assertIn("A commit request includes necessary in-scope repairs by the main agent.", text)
+                self.assertIn("Read-only reviewers", text)
+                self.assertIn("bypass hooks", text)
+                self.assertIn("independently", text)
+                self.assertNotIn("A commit-only request does not authorize fixes", text)
+        scenarios = json.loads((ROOT / "harness/cross-tool-acceptance.json").read_text(encoding="utf-8"))
+        ids = {case["id"] for case in scenarios["scenarios"]}
+        self.assertIn("pre-commit-repair-and-continue", ids)
+        self.assertIn("pre-commit-readonly-review-handoff", ids)
+
     def test_spec_sync_gate_is_present_in_each_delivery_surface(self) -> None:
         """Static regression only: these assertions do not prove agent behavior."""
         surfaces = {

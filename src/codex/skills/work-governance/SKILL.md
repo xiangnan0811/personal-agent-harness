@@ -77,6 +77,13 @@ failed. Report verified scope separately from unavailable environment evidence.
 
 ## Specification synchronization gate
 
+A commit request includes necessary in-scope repairs by the main agent.
+Preserve earlier repair authorization; fix findings from review, tests,
+formatting, lint, or hooks immediately, rerun affected checks, and continue
+the authorized commit without routine approval questions. Never ignore
+failures or bypass hooks. Read-only reviewers hand findings to the main agent;
+unrelated changes and independently restricted operations remain unauthorized.
+
 When a commit is requested or an authorized commit is about to occur, use
 `$pre-commit-review` to check candidate scope and evidence coverage. Reuse valid
 review and post-repair verification; do not repeat checks merely because the

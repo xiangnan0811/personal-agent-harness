@@ -74,7 +74,12 @@ candidate, spec synchronization, review, verification, and applicable acceptance
 Completed review and post-repair verification are reused when the candidate and
 conditions are unchanged; only missing or invalidated checks run again. This
 is instruction-level governance, not an installed Git hook or CI enforcement.
-The gate does not authorize commits, pushes, repairs, or deployment.
+Version 0.5.1 clarifies that a commit request includes necessary in-scope
+repairs by the main agent: fix findings, rerun affected checks, and continue
+without routine approval questions. Never ignore failures or bypass hooks.
+Read-only reviewers return findings to the main agent; their restrictions do
+not stop authorized repairs. The gate alone does not authorize unrelated
+changes, independently restricted operations, pushes, or deployment.
 
 Python 3.11 or newer and Git are required for the complete validation set.
 The helpers use only the standard library. Current local acceptance is on

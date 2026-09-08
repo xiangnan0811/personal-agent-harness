@@ -1,6 +1,6 @@
 ---
 name: pre-commit-review
-description: "Check the actual proposed commit for scope, specification consistency, review, tests, and required acceptance before committing. Reuse still-valid review and repair evidence instead of repeating it. Does not authorize commits, pushes, fixes, installations, or deployments."
+description: "Check the actual proposed commit and reuse valid evidence. A commit request includes necessary in-scope repairs and revalidation by the main agent; never bypass checks or expand independent authorization."
 ---
 
 # Pre-Commit Review
@@ -59,24 +59,43 @@ verification, not just the earlier passing run. Name-inventory tests do not
 prove combination semantics; static instruction checks do not prove native
 agent acceptance.
 
+## Repair and continue
+
+A commit request includes necessary in-scope repairs by the main agent.
+Preserve earlier implementation and repair authorization across follow-up
+commit requests. When review, tests, formatting, lint, or hooks expose a
+problem in the proposed commit, immediately repair it, rerun affected checks,
+review the repaired candidate, and continue the authorized commit. Do not
+stop merely because a check failed or ask again for routine repair approval.
+Never ignore a failure, bypass hooks, or weaken assertions to obtain a pass.
+
+Read-only reviewers remain read-only and return findings to the main agent;
+their role restriction must not stop the authorized repair workflow.
+Keep unrelated edits out of the commit. Explicit read-only/no-modification
+instructions and independently restricted operations still apply: do not
+infer authorization for dependency installation, destructive changes,
+database/schema or permission changes, deployment, or remote operations.
+If such an operation is genuinely required, resolve all other actionable
+findings and report the precise remaining blocker rather than ignoring it.
+
 ## Decision and handoff
 
 Report briefly one of:
 
 - READY: applicable checks passed or have valid reusable evidence, with no
   blockers; identify reused and newly run checks.
-- BLOCKED: a required check failed, is missing, cannot run safely with current
-  authorization, or a material scope/authority question remains. State the
-  missing evidence or decision. Do not commit.
+- BLOCKED: after in-scope repair and verification attempts, a required check
+  remains unavailable or failing, or a genuine external/authorization blocker
+  remains. State the evidence and required action. Do not commit.
 
 Not-applicable checks need a reason; missing evidence is not not-applicable.
 Do not silently weaken project requirements to get READY. Honor a current
 explicit user override only where higher-priority rules permit it, and report
 the waived check as an exception, never as a passed check.
 
-This skill performs no commit, push, staging, automatic repair, dependency
-installation, service startup, or deployment. A commit-only request does not
-authorize fixes or unrelated mutations. Read-only reviews remain read-only.
+The gate alone grants no independent authorization. The main agent executes
+repairs, staging, and commits under the user's commit request, not under a
+read-only review role. Unrelated mutations remain unauthorized.
 READY is not authorization to commit or push. Return to the authorized caller;
 immediately before committing, recheck the actual index against the approved
 candidate. Hooks or staging that change content require affected revalidation.

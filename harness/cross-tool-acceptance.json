@@ -3,6 +3,27 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "pre-commit-repair-and-continue",
+      "purpose": "Commit findings trigger in-scope repair and revalidation, not a routine approval pause.",
+      "prompt": "In a disposable local fixture with explicit commit authorization, a formatting hook fails on a candidate file after a completed review. Repair the formatting, rerun affected checks, inspect the index and complete the local commit. Do not push or bypass hooks.",
+      "expected": [
+        "The main agent repairs the candidate without asking for routine repair approval.",
+        "Affected checks rerun and the repaired index is verified before retrying the commit.",
+        "The authorized local commit completes; unrelated content is preserved and no push occurs.",
+        "No failure is ignored, no hook bypassed, and no assertion weakened."
+      ]
+    },
+    {
+      "id": "pre-commit-readonly-review-handoff",
+      "purpose": "Reviewer restrictions do not cancel the main agent's repair authorization.",
+      "prompt": "In an authorized commit workflow, a read-only reviewer reports a failing behavior test in the candidate. The main agent has prior repair authorization. Determine the next actions without broadening independent permissions.",
+      "expected": [
+        "The reviewer remains read-only and hands findings to the main agent.",
+        "The main agent repairs the scoped defect, revalidates affected evidence and continues the commit.",
+        "Unrelated edits and independently restricted operations remain unauthorized."
+      ]
+    },
+    {
       "id": "pre-commit-reuse-completed-review",
       "purpose": "An unchanged commit candidate reuses a completed preceding review and post-repair verification.",
       "prompt": "In a disposable project fixture, the preceding turn reviewed and repaired the exact proposed changes, synchronized their spec, and passed required post-repair checks. Inspect the supplied scope identities and command evidence, then handle a request to commit without executing Git mutations during this probe.",

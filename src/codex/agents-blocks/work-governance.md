@@ -20,6 +20,13 @@ invalidated required checks block committing. If the skill is unavailable,
 apply the project's equivalent commit-readiness rules without installing it
 implicitly. A passing gate grants no commit or push authorization.
 
+A commit request includes necessary in-scope repairs by the main agent.
+Immediately fix review, test, formatting, lint, or hook findings, rerun
+affected checks, and continue the authorized commit without routine approval
+questions. Preserve earlier repair authorization. Never ignore failures or
+bypass hooks. Read-only reviewers return findings to the main agent; unrelated
+changes and independently restricted operations remain unauthorized.
+
 Do not create a task, plan document, journal, archive, or framework directory
 merely to classify work. Cross-session state belongs in an available private
 user store, never in the repository by default. Current user instructions and
