@@ -6,6 +6,20 @@ directly when the goal, scope, authorization, and completion evidence are
 already clear. Increase research and verification only for the affected scope
 when uncertainty or risk justifies it.
 
+For authorized changes, apply the specification synchronization gate in
+`$work-governance`: update the existing authoritative spec and regression
+evidence when behavior changes; otherwise give an evidence-based no-change
+reason. Do not declare completion with required specs or tests missing or
+contradictory. This gate never authorizes writes during read-only work.
+
+When the user requests a commit or before an authorized commit, use
+`$pre-commit-review`. Reuse completed review, repair, and post-repair verification
+from the preceding turn when they cover the unchanged proposed commit; check
+scope and evidence rather than repeating full review and tests. Missing or
+invalidated required checks block committing. If the skill is unavailable,
+apply the project's equivalent commit-readiness rules without installing it
+implicitly. A passing gate grants no commit or push authorization.
+
 Do not create a task, plan document, journal, archive, or framework directory
 merely to classify work. Cross-session state belongs in an available private
 user store, never in the repository by default. Current user instructions and

@@ -74,6 +74,7 @@ def main() -> int:
         "skills/grill-with-docs",
         "skills/bounded-subagent-orchestration",
         "skills/independent-review",
+        "skills/pre-commit-review",
         "skills/trellis-requirement-routing",
         "AGENTS.md",
     }
@@ -109,6 +110,12 @@ def main() -> int:
         ROOT / "src" / "codex" / "skills" / "trellis-requirement-routing" / "SKILL.md",
         "trellis-requirement-routing",
     )
+    pre_commit = validate_skill(
+        ROOT / "src" / "codex" / "skills" / "pre-commit-review" / "SKILL.md",
+        "pre-commit-review",
+    )
+    if "READY is not authorization" not in pre_commit or "post-repair" not in pre_commit:
+        fail("Pre-commit review must preserve authorization and evidence reuse")
 
     if ".trellis" in work.lower() or "trellis" in work.lower():
         fail("Generic work-governance must not depend on Trellis")

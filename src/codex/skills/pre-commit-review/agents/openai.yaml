@@ -1,0 +1,5 @@
+interface:
+  display_name: "Pre-Commit Review"
+  short_description: "Check commit readiness and reuse valid evidence"
+policy:
+  allow_implicit_invocation: true

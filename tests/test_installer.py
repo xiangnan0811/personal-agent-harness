@@ -53,7 +53,7 @@ class InstallerTests(unittest.TestCase):
         plan = install_codex.build_plan(home, ROOT)
         result = install_codex.apply_plan(home, plan["plan_id"], repo_root=ROOT)
 
-        self.assertEqual("0.4.4", result["harness_version"])
+        self.assertEqual("0.5.0", result["harness_version"])
         self.assertIn("Keep this text.", agents.read_text(encoding="utf-8"))
         self.assertIn("<!-- personal-harness:work-governance:begin -->", agents.read_text(encoding="utf-8"))
         self.assertTrue((home / "skills" / "work-governance" / "SKILL.md").is_file())
@@ -61,10 +61,46 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue((home / "skills" / "project-adapter" / "SKILL.md").is_file())
         self.assertTrue((home / "skills" / "bounded-subagent-orchestration" / "SKILL.md").is_file())
         self.assertTrue((home / "skills" / "independent-review" / "SKILL.md").is_file())
+        self.assertEqual(
+            (ROOT / "src/codex/skills/pre-commit-review/SKILL.md").read_bytes(),
+            (home / "skills/pre-commit-review/SKILL.md").read_bytes(),
+        )
         self.assertTrue((home / "skills" / "project-memory" / "scripts" / "project_memory.py").is_file())
         self.assertTrue(
             (home / "skills" / "work-governance" / "scripts" / "private_work_state.py").is_file()
         )
+        verified = install_codex.build_plan(home, ROOT)
+        self.assertTrue(all(action["status"] == "unchanged" for action in verified["actions"]))
+
+    def test_upgrade_adds_pre_commit_skill_without_touching_user_config(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        previous = Path(temporary.name) / "previous-source"
+        shutil.copytree(ROOT / "src", previous / "src")
+        shutil.copytree(ROOT / "harness", previous / "harness")
+        manifest_path = previous / "harness/manifest.json"
+        manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+        manifest["harness_version"] = "0.4.4"
+        manifest["managed_directories"] = [
+            item for item in manifest["managed_directories"]
+            if item["target"] != "skills/pre-commit-review"
+        ]
+        manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+        plan = install_codex.build_plan(home, previous)
+        install_codex.apply_plan(home, plan["plan_id"], repo_root=previous)
+        self.assertFalse((home / "skills/pre-commit-review").exists())
+        config = home / "config.toml"
+        config.write_text("# user-owned configuration\n", encoding="utf-8")
+
+        plan = install_codex.build_plan(home, ROOT)
+        install_codex.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+        for relative in ("SKILL.md", "agents/openai.yaml"):
+            self.assertEqual(
+                (ROOT / "src/codex/skills/pre-commit-review" / relative).read_bytes(),
+                (home / "skills/pre-commit-review" / relative).read_bytes(),
+            )
+        self.assertEqual("# user-owned configuration\n", config.read_text(encoding="utf-8"))
+        self.assertIn("$pre-commit-review", (home / "AGENTS.md").read_text(encoding="utf-8"))
         verified = install_codex.build_plan(home, ROOT)
         self.assertTrue(all(action["status"] == "unchanged" for action in verified["actions"]))
 

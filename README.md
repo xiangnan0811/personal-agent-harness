@@ -8,7 +8,7 @@ The current release manages only:
 
 - the generic `work-governance`, `project-adapter`, `project-memory`,
   `grill-with-docs`, `bounded-subagent-orchestration`, and
-  `independent-review` skills;
+  `independent-review`, and `pre-commit-review` skills;
 - the temporary `trellis-requirement-routing` compatibility adapter;
 - two marked blocks in the Codex user `AGENTS.md` file.
 
@@ -46,6 +46,13 @@ requirements, decisions, writes, and final verification remain with the main
 agent. High-risk changes receive a separate read-only review when the platform
 provides an allowed independent reviewer.
 
+Authorized behavior changes also pass a specification synchronization gate:
+reuse the project's existing contract, catalog, or guide, update it with focused
+regression evidence, and report the spec/checks or an evidence-based no-change
+reason. Missing or contradictory required specs/tests prevent completion.
+This adds no task journal or framework. The tool-neutral requirements are in
+[the adapter contract](docs/contracts/cross-tool-adapter.md#specification-synchronization).
+
 It does not manage Codex configuration, system skills, agents, project files,
 secrets, caches, or task history.
 
@@ -61,6 +68,13 @@ code targets, and cross-platform inheritance boundaries are declared per
 project rather than assumed globally.
 
 ## Validate
+
+Version 0.5.0 adds the pre-commit readiness gate. Commit requests check the exact
+candidate, spec synchronization, review, verification, and applicable acceptance.
+Completed review and post-repair verification are reused when the candidate and
+conditions are unchanged; only missing or invalidated checks run again. This
+is instruction-level governance, not an installed Git hook or CI enforcement.
+The gate does not authorize commits, pushes, repairs, or deployment.
 
 Python 3.11 or newer and Git are required for the complete validation set.
 The helpers use only the standard library. Current local acceptance is on

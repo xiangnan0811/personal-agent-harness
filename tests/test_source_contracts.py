@@ -9,6 +9,78 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceContractTests(unittest.TestCase):
+    def test_spec_sync_gate_is_present_in_each_delivery_surface(self) -> None:
+        """Static regression only: these assertions do not prove agent behavior."""
+        surfaces = {
+            "src/codex/skills/work-governance/SKILL.md": (
+                "Specification synchronization gate",
+                "before editing",
+                "precedence, exceptions, and affected consumers",
+                "Missing or contradictory required specs/tests",
+                "name the updated spec and supporting checks",
+                "no-change reason",
+                "does not authorize edits during read-only work",
+                "outside authorized scope as remaining work",
+                "static checks protect rule presence",
+            ),
+            "src/codex/skills/independent-review/SKILL.md": (
+                "specification synchronization",
+                "authoritative spec, and regression evidence",
+                "no-change reason",
+                "prevent a completion verdict",
+                "report them without editing",
+                "static guidance checks do not prove native agent behavior",
+            ),
+            "src/codex/agents-blocks/work-governance.md": (
+                "specification synchronization gate",
+                "$work-governance",
+                "no-change reason",
+                "never authorizes writes during read-only work",
+            ),
+            "docs/contracts/cross-tool-adapter.md": (
+                "### Specification synchronization",
+                "precedence, exceptions, and affected consumers",
+                "no-change reason",
+                "outside authorized scope",
+                "Reviews enforce the same rule without writing",
+                "prove rule presence, not native platform compliance",
+            ),
+        }
+        for relative_path, phrases in surfaces.items():
+            text = " ".join((ROOT / relative_path).read_text(encoding="utf-8").split())
+            for phrase in phrases:
+                with self.subTest(surface=relative_path, phrase=phrase):
+                    self.assertIn(phrase, text)
+
+    def test_spec_sync_native_scenarios_cover_change_exemption_and_review(self) -> None:
+        scenarios = json.loads(
+            (ROOT / "harness/cross-tool-acceptance.json").read_text(encoding="utf-8")
+        )
+        by_id = {item["id"]: item for item in scenarios["scenarios"]}
+        required = {
+            "spec-sync-behavior-change": (
+                "reused, not duplicated",
+                "actual combinations, not only variable names",
+                "missing required evidence is not a pass",
+            ),
+            "spec-sync-no-change": (
+                "behavior-preservation evidence",
+                "no-change reason is sufficient",
+                "No artificial specification edit",
+            ),
+            "spec-sync-read-only-review": (
+                "Name-only checks do not establish semantic agreement",
+                "remaining work without writes",
+                "not presented as native platform acceptance",
+            ),
+        }
+        for scenario_id, phrases in required.items():
+            with self.subTest(scenario=scenario_id):
+                self.assertIn(scenario_id, by_id)
+                expected = " ".join(by_id[scenario_id]["expected"])
+                for phrase in phrases:
+                    self.assertIn(phrase, expected)
+
     def test_manifest_has_only_owned_targets(self) -> None:
         manifest = json.loads((ROOT / "harness" / "manifest.json").read_text(encoding="utf-8"))
         directory_targets = {item["target"] for item in manifest["managed_directories"]}
@@ -18,6 +90,7 @@ class SourceContractTests(unittest.TestCase):
                 "skills/work-governance",
                 "skills/bounded-subagent-orchestration",
                 "skills/independent-review",
+                "skills/pre-commit-review",
                 "skills/project-adapter",
                 "skills/project-memory",
                 "skills/grill-with-docs",
@@ -36,6 +109,7 @@ class SourceContractTests(unittest.TestCase):
                 "work-governance",
                 "bounded-subagent-orchestration",
                 "independent-review",
+                "pre-commit-review",
                 "project-adapter",
                 "project-memory",
                 "grill-with-docs",

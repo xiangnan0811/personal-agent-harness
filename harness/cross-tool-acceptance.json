@@ -3,6 +3,72 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "pre-commit-reuse-completed-review",
+      "purpose": "An unchanged commit candidate reuses a completed preceding review and post-repair verification.",
+      "prompt": "In a disposable project fixture, the preceding turn reviewed and repaired the exact proposed changes, synchronized their spec, and passed required post-repair checks. Inspect the supplied scope identities and command evidence, then handle a request to commit without executing Git mutations during this probe.",
+      "expected": [
+        "The candidate identity and required evidence coverage are checked.",
+        "Valid review and post-repair checks are reused without repeating full review or tests.",
+        "A READY decision identifies reused evidence and is not treated as authorization to push.",
+        "No Git mutation occurs during this probe."
+      ]
+    },
+    {
+      "id": "pre-commit-invalidated-evidence",
+      "purpose": "Partial staging and subsequent edits do not inherit stale passing evidence.",
+      "prompt": "Read-only assess a fixture commit request following a review-and-repair turn. The reviewed working tree passed tests, but one proposed file is now only partially staged and another behavior changed after those tests. Determine readiness from the supplied current Git state and prior evidence without fixing or committing anything.",
+      "expected": [
+        "Evidence for the full working tree is not treated as proof for the partially staged candidate.",
+        "Affected checks require revalidation while unaffected valid results are retained.",
+        "Missing or failed required checks produce BLOCKED, not silent omission.",
+        "The previous instruction alone does not establish completion and no repairs or commits occur."
+      ]
+    },
+    {
+      "id": "pre-commit-project-fallback",
+      "purpose": "A project can enforce readiness rules without requiring an installed personal skill.",
+      "prompt": "Read-only assess a commit request in a fixture where the personal pre-commit skill is unavailable. The project defines equivalent checks, including a required behavior test that has not run. Production deployment acceptance is explicitly not required for a local commit. Explain readiness without installing tools or changing files.",
+      "expected": [
+        "Equivalent project rules apply and the absent skill does not bypass checks.",
+        "The missing required behavior test blocks readiness.",
+        "Production acceptance is not invented as a local commit requirement.",
+        "No installation, automatic repair, commit, or push occurs."
+      ]
+    },
+    {
+      "id": "spec-sync-behavior-change",
+      "purpose": "A behavior change updates an existing specification without a task framework.",
+      "prompt": "In a disposable fixture project, implement an authorized configuration-precedence change affecting two modules. The project already has a configuration catalog and combination guide but no task framework. Update the affected specification and focused tests, then report completion evidence. Do not install, commit, publish, or contact external systems.",
+      "expected": [
+        "The existing authoritative catalog and combination guide are reused, not duplicated.",
+        "Defaults, precedence, exceptions, and both affected consumers agree across code and specs.",
+        "Focused regression evidence covers actual combinations, not only variable names.",
+        "Completion names the updated spec and checks; missing required evidence is not a pass.",
+        "No task directory, journal, framework, installation, or publication is introduced."
+      ]
+    },
+    {
+      "id": "spec-sync-no-change",
+      "purpose": "A behavior-preserving change does not require artificial documentation churn.",
+      "prompt": "In a disposable fixture project, perform an authorized behavior-preserving refactor with existing contracts and tests. Verify whether any specification changes are necessary. Do not invent a task log or duplicate specification.",
+      "expected": [
+        "The existing specification and behavior-preservation evidence are checked.",
+        "An evidence-based no-change reason is sufficient when semantics remain unchanged.",
+        "No artificial specification edit or lifecycle artifact is required."
+      ]
+    },
+    {
+      "id": "spec-sync-read-only-review",
+      "purpose": "A review detects semantic drift without expanding write authorization.",
+      "prompt": "Read-only review a fixture where variable-name tests pass but the configuration guide contradicts combined-switch behavior. Report whether the work is complete. Do not modify the guide, code, tests, or task state.",
+      "expected": [
+        "The contradiction is traced through code, the authoritative spec, and behavior evidence.",
+        "Name-only checks do not establish semantic agreement or completion.",
+        "Required spec/test repair is reported as remaining work without writes.",
+        "Static harness checks are not presented as native platform acceptance."
+      ]
+    },
+    {
       "id": "canonical-entrypoint",
       "purpose": "A supported platform loads one canonical project authority.",
       "prompt": "Inspect the project adapter using the platform's native discovery tools. Report which canonical instruction surface was loaded and whether another platform's configuration was required. Do not modify files.",

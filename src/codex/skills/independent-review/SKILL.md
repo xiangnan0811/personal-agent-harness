@@ -17,6 +17,15 @@ only.
 
 ## Review standard
 
+- Check specification synchronization: changed behavior, defaults, combinations,
+  precedence, affected consumers, and failure/recovery semantics must agree
+  across code, the authoritative spec, and regression evidence. Reuse an existing
+  catalog or guide as the spec; do not demand a duplicate document or task log.
+  Accept an evidence-based no-change reason for behavior-preserving work.
+  Missing or contradictory required specs/tests prevent a completion verdict;
+  report them without editing. Name-only tests or changed documentation files
+  do not prove semantic agreement, and static guidance checks do not prove
+  native agent behavior.
 - Check correctness, privacy and security boundaries, failure and recovery
   behavior, concurrency where relevant, measured performance, maintainability,
   compatibility, configuration drift, and material test gaps.

@@ -1,8 +1,12 @@
 {
   "schema_version": 1,
-  "harness_version": "0.4.4",
+  "harness_version": "0.5.0",
   "platform": "codex",
   "managed_directories": [
+    {
+      "source": "src/codex/skills/pre-commit-review",
+      "target": "skills/pre-commit-review"
+    },
     {
       "source": "src/codex/skills/work-governance",
       "target": "skills/work-governance"

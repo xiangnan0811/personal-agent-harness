@@ -75,10 +75,44 @@ repairs, and diff inspection until one of these conditions holds:
 Do not stop merely because a plan was written, code was changed, or one check
 failed. Report verified scope separately from unavailable environment evidence.
 
+## Specification synchronization gate
+
+When a commit is requested or an authorized commit is about to occur, use
+`$pre-commit-review` to check candidate scope and evidence coverage. Reuse valid
+review and post-repair verification; do not repeat checks merely because the
+user now asks to commit. If unavailable, follow the project's equivalent gate
+without automatically installing skills or weakening required checks.
+
+For authorized implementation, identify the affected authoritative specification
+before editing. A spec may already be a contract, configuration catalog, or
+operational guide; reuse its project-defined location instead of creating a
+second spec. Record current behavior, not task chronology.
+
+Changes to external behavior, configuration meaning or defaults, interacting
+switches, cross-module effects, API/data contracts, or failure/recovery behavior
+require synchronized specs and focused regression evidence before completion.
+Document precedence, exceptions, and affected consumers, not just names. When a
+documentation-only correction describes existing behavior, verify it against
+implementation and relevant tests; do not change behavior to fit stale prose.
+For a behavior-preserving refactor or editorial change, a brief evidence-based
+explanation that no spec change is needed is sufficient.
+
+Before reporting completion, name the updated spec and supporting checks, or
+give the no-change reason. Missing or contradictory required specs/tests mean
+the work is not complete. A changed Markdown file or a name-inventory test is
+not semantic evidence. For guidance-only changes, static checks protect rule
+presence; native acceptance scenarios, when required, remain separate evidence.
+
+This gate does not authorize edits during read-only work, expand an explicit
+code-only scope, or permit unrelated publication or installation. Report a
+required spec update outside authorized scope as remaining work. Do not create
+a task directory, journal, plan, or framework merely to satisfy this gate.
+
 ## Durable information
 
-Persist only current contracts that cannot be recovered cheaply from code or
-tests, and major decisions whose rationale has lasting value. Update one
+Persist current behavior contracts needed for implementation or operation, even
+when their details can be recovered from code, and major decisions whose
+rationale has lasting value. Avoid duplicating incidental implementation details. Update one
 authoritative location instead of appending task chronology. The current request
 does not authorize documentation or repository mutation unless its scope or the
 project's rules do.

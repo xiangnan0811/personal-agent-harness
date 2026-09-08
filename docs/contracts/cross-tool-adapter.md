@@ -32,6 +32,61 @@ dispatch API, memory switch, or recovery storage format.
 The same role name may exist on several platforms, but role discovery,
 scheduling, permissions, isolation, and recovery remain platform-local.
 
+### Specification synchronization
+
+Removing a workflow framework does not remove the completion requirement to
+keep code, specifications, and regression evidence consistent. Each platform
+must apply this gate through its own instruction mechanism:
+
+1. Before authorized implementation, identify the existing authoritative spec.
+   A contract, configuration catalog, or operational guide can already be the
+   spec; do not create a duplicate document or task history.
+2. When external behavior, defaults, configuration combinations, cross-module
+   effects, API/data contracts, or failure/recovery semantics change, synchronize
+   that spec and focused regression evidence. Include precedence, exceptions,
+   and affected consumers. Correcting documentation of existing behavior must
+   be grounded in code and tests, not a rewrite of behavior to fit stale prose.
+3. At completion, name the updated spec and checks, or give an evidence-based
+   no-change reason for behavior-preserving or editorial work. Missing or
+   contradictory required specs/tests prevent completion. Required changes
+   outside authorized scope are reported as remaining work, not silently made.
+4. Reviews enforce the same rule without writing. Name-inventory tests and a
+   changed Markdown file do not prove semantic agreement. Static harness checks
+   prove rule presence, not native platform compliance; required native checks
+   are reported separately.
+
+This is a completion gate, not a mandatory task directory, plan, journal,
+archive, or additional installation. Nearer project authority and explicit
+read-only or limited scope remain controlling.
+
+### Commit readiness and evidence reuse
+
+On a commit request or before an authorized commit, invoke the available
+pre-commit review capability. If unavailable, apply equivalent project rules
+without silently installing a skill or skipping the gate. Check the actual
+candidate, not an assumed whole working tree: base revision, selected paths,
+staged content, and required unstaged/untracked material. Protect unrelated
+edits, temporary artifacts, and secrets.
+
+Check specification synchronization, proportional code review, required tests
+and builds, and applicable acceptance. Distinguish commit requirements from
+release requirements. Keep a compact scope/content identity and check evidence
+in the conversation or existing private state, not a repository receipt.
+
+If the immediately preceding turn completed review, repair, and post-repair
+verification, and those results cover the unchanged candidate with no blockers,
+only check scope identity and evidence coverage; do not repeat full review or
+tests. Partial staging, subsequent changes, changed verification conditions,
+or missing scope identity invalidate affected evidence. Retain unaffected
+results and perform only missing or invalidated checks. Prior instruction
+wording or an unsupported completion claim is not sufficient evidence.
+
+Missing or failed required checks block committing; not-applicable checks need
+a reason. A gate cannot silently waive requirements, make unauthorized repairs,
+or initiate installation, services, commits, or pushes. Recheck the final index
+before the caller executes an authorized commit. READY is not authorization.
+Instruction-level gates are not claimed as Git hook or CI enforcement.
+
 ### 3. Native capabilities first
 
 An adapter uses the platform's native file-inspection, search, shell, and
