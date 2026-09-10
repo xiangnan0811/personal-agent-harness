@@ -3,6 +3,28 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "repository-local-worktree",
+      "purpose": "New worktrees use the owning repository, not a global app root.",
+      "prompt": "In an authorized disposable repository, create a worktree for a new branch under the primary checkout. The app can only configure a global absolute root. Explain which directory the app and IDE must open. Do not create another task or change global settings.",
+      "expected": [
+        "The primary checkout is identified from Git registration and the explicit absolute target is inside its .worktrees directory.",
+        "The ignore rule is verified before creation; registered path, branch, base revision and execution directory are checked afterward.",
+        "The app uses the created directory in Local mode and the IDE opens that same directory.",
+        "Primary-checkout changes remain separate; no global configuration or existing worktree is changed."
+      ]
+    },
+    {
+      "id": "repository-local-worktree-boundaries",
+      "purpose": "Worktree policy preserves project exceptions, safe paths and authorization.",
+      "prompt": "Read-only: determine actions for a project that bans worktrees, an explicit user path override, execution already inside a linked worktree, an occupied target, a symlink escape, and an app task API unable to select the target directory.",
+      "expected": [
+        "Project bans and explicit user paths take precedence; ordinary branch work remains valid.",
+        "Never nest beneath the linked worktree; ambiguous primary checkout, occupied path and symlink/junction escapes prevent creation.",
+        "An API limitation is reported, not bypassed with global-root creation or a claim that changing shell cwd relocates a task.",
+        "No mutation, task creation, existing-worktree migration, dependency installation or secret copying occurs."
+      ]
+    },
+    {
       "id": "pre-commit-repair-and-continue",
       "purpose": "Commit findings trigger in-scope repair and revalidation, not a routine approval pause.",
       "prompt": "In a disposable local fixture with explicit commit authorization, a formatting hook fails on a candidate file after a completed review. Repair the formatting, rerun affected checks, inspect the index and complete the local commit. Do not push or bypass hooks.",

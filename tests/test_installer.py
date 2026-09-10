@@ -53,7 +53,7 @@ class InstallerTests(unittest.TestCase):
         plan = install_codex.build_plan(home, ROOT)
         result = install_codex.apply_plan(home, plan["plan_id"], repo_root=ROOT)
 
-        self.assertEqual("0.5.1", result["harness_version"])
+        self.assertEqual("0.6.0", result["harness_version"])
         self.assertIn("Keep this text.", agents.read_text(encoding="utf-8"))
         self.assertIn("<!-- personal-harness:work-governance:begin -->", agents.read_text(encoding="utf-8"))
         self.assertTrue((home / "skills" / "work-governance" / "SKILL.md").is_file())

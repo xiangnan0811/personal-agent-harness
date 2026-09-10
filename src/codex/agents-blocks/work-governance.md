@@ -6,6 +6,13 @@ directly when the goal, scope, authorization, and completion evidence are
 already clear. Increase research and verification only for the affected scope
 when uncertainty or risk justifies it.
 
+When worktrees are needed, follow `$work-governance`: create them explicitly
+under the owning primary checkout's `.worktrees/<safe-name>`, verify the ignore
+rule and actual path, and open that directory in the IDE. Respect project bans
+and explicit user paths; do not nest under a linked worktree. In Codex App use
+the created directory in Local mode, not global-root Worktree creation. Do not
+change global configuration or migrate existing worktrees implicitly.
+
 For authorized changes, apply the specification synchronization gate in
 `$work-governance`: update the existing authoritative spec and regression
 evidence when behavior changes; otherwise give an evidence-based no-change

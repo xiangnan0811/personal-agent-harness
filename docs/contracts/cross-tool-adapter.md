@@ -32,6 +32,32 @@ dispatch API, memory switch, or recovery storage format.
 The same role name may exist on several platforms, but role discovery,
 scheduling, permissions, isolation, and recovery remain platform-local.
 
+### Repository-local worktrees
+
+Worktree use is optional. Project prohibitions and explicit user path choices
+take precedence. When needed for authorized work, new worktrees belong under
+the owning primary checkout's `.worktrees/<safe-name>`, not a global shared
+root or another linked worktree. Identify the primary checkout from Git's
+registered worktrees before resolving the absolute target. An ambiguous or
+unavailable primary checkout must be resolved before creation.
+
+Use a filesystem-safe single directory component, reject traversal and
+symlink/junction escapes, and refuse occupied paths or branch conflicts.
+Ensure `/.worktrees/` is ignored before creation; changing ignore configuration
+requires appropriate scope and branch authorization. Create with an explicit
+absolute path and intended base revision. Verify Git registration, branch and
+actual execution directory before editing or testing. Missing local setup is
+not permission to copy secrets or install dependencies.
+
+The IDE must open or include the actual worktree directory; worktree edits do
+not become primary-checkout changes. Each platform adapter must use a supported
+explicit-directory workflow. A platform's global worktree setting is not a
+per-repository substitute. If the native task mechanism cannot select that
+directory, report the limit rather than silently using a different location
+or claiming that a shell directory change relocated the task. Task creation
+retains user authorization. Existing worktrees are not moved, deleted, or
+migrated implicitly. This contract does not change runtime settings.
+
 ### Specification synchronization
 
 Removing a workflow framework does not remove the completion requirement to

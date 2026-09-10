@@ -67,6 +67,21 @@ normal development. Required and optional platforms, the authority repository,
 code targets, and cross-platform inheritance boundaries are declared per
 project rather than assumed globally.
 
+## Repository-local worktrees
+
+Version 0.6.0 adds an optional worktree location policy: explicitly create new
+worktrees under the owning primary checkout's `.worktrees/<safe-name>`, verify
+ignore rules and Git registration, and open the actual directory in the IDE.
+Project bans and explicit user paths take precedence. Existing worktrees and
+global app settings are not migrated or modified.
+
+For Codex App, add the explicitly created directory as a project and use Local
+mode. App-managed Worktree creation is not used when it cannot select that
+directory. This is agent guidance, not an override of the App's UI settings.
+The installer updates user-level guidance; existing project authorities need
+their own narrow adaptation for other platforms. Static checks and Git fixture
+tests do not establish fresh-session native platform compliance.
+
 ## Validate
 
 Version 0.5.0 adds the pre-commit readiness gate. Commit requests check the exact

@@ -25,6 +25,41 @@ Use `$bounded-subagent-orchestration` only when independent read-only evidence
 gathering would materially reduce main-thread context. Keep requirements,
 decisions, edits, and final verification in the main thread.
 
+## Repository-local worktrees
+
+This is a location policy, not a requirement to use worktrees. Respect a
+project's prohibition on worktrees and explicit user path choices. Ordinary
+branch work remains valid. When an authorized task needs a new worktree:
+
+1. Identify the owning primary checkout with `git worktree list --porcelain`
+   and confirm the intended repository. Do not use a linked worktree as the
+   parent or recursively create `.worktrees` inside another worktree. If the
+   primary checkout is unavailable or ambiguous, resolve that before creation.
+2. Resolve `<primary-checkout>/.worktrees/<safe-name>` to an absolute path.
+   Use a single filesystem-safe directory name (normalize branch slashes),
+   reject traversal and symlink/junction escapes, and refuse an occupied path.
+   Check branch availability; never overwrite or forcibly reuse a worktree.
+3. Before creation, ensure `/.worktrees/` is ignored by the primary checkout;
+   verify with `git check-ignore`. Maintain the project's ignore file only
+   within authorized configuration scope and on a non-default branch when
+   required. If that is not authorized, request the necessary authorization.
+4. Create using Git with the explicit absolute target path and intended base
+   revision, then verify the registered path, branch, and actual working
+   directory before edits or tests. Do not copy secrets or install dependencies
+   merely because a new checkout lacks local setup.
+5. Open the actual worktree directory in the IDE, or add it to the IDE workspace.
+   Its changes remain separate from the primary checkout's Git change list.
+
+For Codex App, use the explicitly created directory as a project in **Local**
+mode. Do not use App-managed Worktree creation or handoff to Worktree for this
+policy when those operations cannot select the required absolute target.
+Do not change the global Worktree root or `CODEX_HOME` as a per-repository
+substitute. If a task API cannot select the directory, report the limitation
+and have the directory opened explicitly; never claim a task was relocated by
+changing a shell working directory. Do not create a new task without user
+authorization. Existing worktrees are not moved, deleted, or migrated by this
+policy; those operations retain separate authorization.
+
 ## Route the work
 
 - **Direct:** The requested outcome, scope, authorization, and verification are

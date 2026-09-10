@@ -1,6 +1,8 @@
 from __future__ import annotations
 
 import json
+import subprocess
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -9,6 +11,54 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceContractTests(unittest.TestCase):
+    def test_git_worktrees_stay_under_each_primary_checkout(self) -> None:
+        """Git mechanics in disposable fixtures, not native agent acceptance."""
+        def git(root: Path, *args: str) -> str:
+            return subprocess.check_output(
+                ["git", "-C", str(root), *args], text=True, stderr=subprocess.STDOUT
+            ).strip()
+
+        with tempfile.TemporaryDirectory() as directory:
+            for name in ("first", "second"):
+                root = Path(directory) / name
+                root.mkdir()
+                git(root, "init", "-b", "main")
+                (root / ".gitignore").write_text("/.worktrees/\n", encoding="utf-8")
+                (root / "example.txt").write_text("original\n", encoding="utf-8")
+                git(root, "add", ".")
+                git(root, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                    "-c", "commit.gpgsign=false", "commit", "-m", "fixture")
+                target = root / ".worktrees" / "feature-example"
+                self.assertEqual(".worktrees/probe", git(root, "check-ignore", ".worktrees/probe"))
+                git(root, "worktree", "add", str(target), "-b", "feature-example", "HEAD")
+                self.assertEqual(git(root, "rev-parse", "HEAD"), git(target, "rev-parse", "HEAD"))
+                self.assertEqual("feature-example", git(target, "branch", "--show-current"))
+                registered = git(target, "worktree", "list", "--porcelain")
+                self.assertIn(target.as_posix(), registered)
+                (target / "example.txt").write_text("changed\n", encoding="utf-8")
+                self.assertEqual("", git(root, "status", "--porcelain"))
+                self.assertIn("example.txt", git(target, "status", "--porcelain"))
+                self.assertEqual("original\n", (root / "example.txt").read_text(encoding="utf-8"))
+
+    def test_repository_local_worktree_delivery_and_boundaries(self) -> None:
+        """Instruction presence only; native acceptance is reported separately."""
+        for path in (
+            "src/codex/skills/work-governance/SKILL.md",
+            "src/codex/agents-blocks/work-governance.md",
+            "docs/contracts/cross-tool-adapter.md",
+        ):
+            text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
+            with self.subTest(path=path):
+                for phrase in (".worktrees/<safe-name>", "primary checkout", "explicit user path", "existing worktrees"):
+                    self.assertIn(phrase, text.lower())
+        skill = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
+        for phrase in ("git worktree list --porcelain", "git check-ignore", "symlink/junction escapes",
+                       "occupied path", "**Local**", "CODEX_HOME", "without user\nauthorization"):
+            self.assertIn(phrase, skill)
+        scenarios = json.loads((ROOT / "harness/cross-tool-acceptance.json").read_text(encoding="utf-8"))
+        ids = {case["id"] for case in scenarios["scenarios"]}
+        self.assertTrue({"repository-local-worktree", "repository-local-worktree-boundaries"} <= ids)
+
     def test_commit_request_repairs_continue_in_all_delivery_surfaces(self) -> None:
         """Static regression; native behavior requires the acceptance probes."""
         for path in (
