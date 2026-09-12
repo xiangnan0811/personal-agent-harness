@@ -10,10 +10,14 @@ scope is a branch or completed worktree, include the relevant base-to-HEAD diff,
 staged and unstaged changes, and untracked files. Do not expand a narrower scope
 without a material reason.
 
-Trace each changed contract through affected callers, data boundaries,
-configuration, tests, and operational behavior. Verify findings from current
-source or reproducible commands; history and summaries are supporting evidence
-only.
+Trace each changed contract through affected callers,
+data boundaries, configuration, tests, and operational behavior. For a full,
+release-readiness, or comprehensive review, expand from the reported symptom to
+all sibling behaviors and variants sharing the changed path, including related
+query types, modes, workflows, persistence, exports, retries, and batch paths.
+Build an explicit coverage inventory before concluding; an issue label does not
+limit the review scope. Verify findings from current source or reproducible
+commands; history and summaries are supporting evidence only.
 
 ## Review standard
 

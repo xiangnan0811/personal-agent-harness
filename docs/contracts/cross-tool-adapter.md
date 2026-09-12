@@ -138,6 +138,26 @@ mechanism. A shared role contract may require bounded scope, no recursion, no
 child writes, and parent-owned decisions, but it must not prescribe how a
 platform creates or waits for a child.
 
+### Project-memory retrieval before non-trivial decisions
+
+Before non-trivial implementation, diagnosis, or release work, retrieve the
+few relevant current project contracts and decision records before narrowing the
+scope or asking the user about a choice. This includes fixed dependency or
+runtime versions, compatibility constraints, and accepted behavior. Historical
+summaries are leads only. When the current authority already settles a choice,
+do not ask the user to repeat it; conflicts are investigated and reported.
+
+### Comprehensive independent review
+
+High-risk or release-readiness work requires an independent read-only review
+when an allowed reviewer is available. A comprehensive review starts from the
+complete relevant change, not only the reported symptom: inventory sibling
+behaviors and variants, shared callers, query or workflow modes, persistence,
+exports, retries, batch paths, contracts, tests, configuration, and operational
+evidence. The reviewer records coverage and evidence limits before concluding;
+missing coverage or target-environment evidence remains a blocker or explicit
+limit. The reviewer does not write or delegate the review.
+
 ### 5. Read-only specialist proof
 
 A read-only specialist review records, when the platform exposes them:

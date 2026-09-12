@@ -6,7 +6,12 @@ description: "Automatically retrieve a few relevant current project contracts or
 # Project Memory
 
 Use durable project knowledge without turning ordinary work into permanent
-history. Successful retrieval is silent and must help the work continue.
+history. Successful retrieval is silent and must help the work continue. For
+non-trivial implementation, diagnosis, or release work, retrieve relevant
+current project decisions and contracts before choosing scope or asking the
+user. This includes fixed dependency or runtime versions, known compatibility
+constraints, and previously accepted behavior. Do not rely on memory only when
+a decision can be recovered from the current project authority.
 
 ## Authority
 
