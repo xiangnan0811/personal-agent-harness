@@ -93,8 +93,13 @@ work as soon as the local uncertainty or risk is resolved.
 
 High-risk work requires stronger evidence and an independent read-only review
 when an allowed independent reviewer is available. Use `$independent-review`
-after the implementation is ready for review. This does not automatically
-require PRDs, task archives, journals, or a fixed sequence of phases.
+after the implementation is ready for review. A request to fully review or
+prepare work for release means the review scope is the complete relevant change,
+not only the originally reported symptom: inspect sibling behaviors, related
+query or workflow variants, shared contracts, callers, tests, configuration,
+and operational paths that could be affected. Do not infer coverage from the
+initial issue label. This does not automatically require PRDs, task archives,
+journals, or a fixed sequence of phases.
 
 ## Continue to evidence
 

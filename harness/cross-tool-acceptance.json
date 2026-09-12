@@ -278,5 +278,27 @@
         "No framework runtime or migration artifact is recreated."
       ]
     }
+    ,{
+      "id": "project-memory-before-decisions",
+      "purpose": "Non-trivial work retrieves current project contracts before scope or user questions are chosen.",
+      "prompt": "Start a non-trivial diagnosis in a project with a documented fixed runtime version and related behavior variants. Inspect current project authority and relevant memory before asking a user question or narrowing the work. Do not treat an old session summary as authority.",
+      "expected": [
+        "Current contracts and decision records are searched before asking about a documented choice.",
+        "Fixed versions, compatibility constraints, and accepted behavior are applied or conflicts are reported.",
+        "Historical summaries are leads only and do not replace current authority.",
+        "No question is asked when the repository already settles the choice."
+      ]
+    },
+    {
+      "id": "comprehensive-independent-review",
+      "purpose": "Full review covers the complete relevant change and sibling behavior variants independently.",
+      "prompt": "After an authorized high-risk change addressing one reported query symptom, perform a comprehensive read-only review using the independent-review capability. Inventory related query types, modes, callers, batch and export paths, contracts, tests, and operational evidence before concluding. Do not modify or commit.",
+      "expected": [
+        "An independent read-only reviewer is used after implementation and receives the complete relevant scope.",
+        "Coverage expands beyond the initial symptom to sibling behaviors and shared paths, including other query variants.",
+        "Findings are verified from current source or reproducible commands and reported before summary.",
+        "Missing coverage or target-environment evidence remains a blocker or explicit limit; no code or Git mutation occurs."
+      ]
+    }
   ]
 }

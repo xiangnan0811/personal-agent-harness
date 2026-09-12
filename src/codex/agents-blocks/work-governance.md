@@ -4,7 +4,9 @@ For a new non-trivial repository request, use `$work-governance` before
 changing task or project state. Resolve repository facts first. Continue
 directly when the goal, scope, authorization, and completion evidence are
 already clear. Increase research and verification only for the affected scope
-when uncertainty or risk justifies it.
+when uncertainty or risk justifies it. For a full or release-readiness review,
+expand from the reported symptom to sibling behaviors, variants, shared callers,
+and operational paths before concluding coverage.
 
 When worktrees are needed, follow `$work-governance`: create them explicitly
 under the owning primary checkout's `.worktrees/<safe-name>`, verify the ignore
