@@ -1,0 +1,4 @@
+{
+  "name": "Personal Agent Harness",
+  "install": "bash .cursor/install.sh"
+}
