@@ -1,5 +1,11 @@
 ## Adaptive work governance
 
+For requested harness upgrades without an explicit version, use the latest
+stable upstream release under `$work-governance`; verify its tag and commit,
+inspect the plan, and preserve local edits. Explicit user versions override
+this default. Project guidance must not pin a release; report resolved versions
+as execution evidence. Unavailable upstream evidence is not proof of latest.
+
 For a new non-trivial repository request, use `$work-governance` before
 changing task or project state. Resolve repository facts first. Continue
 directly when the goal, scope, authorization, and completion evidence are

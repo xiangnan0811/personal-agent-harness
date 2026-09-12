@@ -11,6 +11,25 @@ ROOT = Path(__file__).resolve().parents[1]
 
 
 class SourceContractTests(unittest.TestCase):
+    def test_upgrade_selection_policy_is_delivered(self) -> None:
+        """Static delivery check, not native agent behavior acceptance."""
+        for path in (
+            "src/codex/skills/work-governance/SKILL.md",
+            "src/codex/agents-blocks/work-governance.md",
+            "docs/contracts/cross-tool-adapter.md",
+            "README.md",
+        ):
+            text = " ".join((ROOT / path).read_text(encoding="utf-8").split()).lower()
+            with self.subTest(path=path):
+                self.assertIn("latest stable", text)
+                self.assertIn("explicit", text)
+                self.assertIn("tag", text)
+                self.assertIn("commit", text)
+        skill = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("exclude prereleases", skill)
+        self.assertIn("Do not downgrade implicitly", skill)
+        self.assertIn("local overlay", skill)
+
     def test_git_worktrees_stay_under_each_primary_checkout(self) -> None:
         """Git mechanics in disposable fixtures, not native agent acceptance."""
         def git(root: Path, *args: str) -> str:

@@ -107,6 +107,15 @@ python -m unittest discover -s tests -v
 
 ## Install for Codex
 
+For an upgrade request without a version, the agent selects the latest stable
+upstream tag by Semantic Version order, excluding prereleases. An explicit
+version overrides this default. Verify the tag and commit before running the
+installer from that source; do not assume the current checkout is latest.
+Project guidance follows this policy instead of pinning a release. The installer
+itself remains source-local: it does not fetch or choose releases. Report a tag
+and manifest version mismatch without rewriting the release. Authorized local
+source changes are identified separately as an overlay, not a released version.
+
 Always inspect a plan before applying it:
 
 ```powershell

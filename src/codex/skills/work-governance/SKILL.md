@@ -25,6 +25,25 @@ Use `$bounded-subagent-orchestration` only when independent read-only evidence
 gathering would materially reduce main-thread context. Keep requirements,
 decisions, edits, and final verification in the main thread.
 
+## Harness upgrade selection
+
+When the user requests a harness upgrade without a version, resolve the latest
+stable release from the configured upstream tags using Semantic Version order
+(optional `v` prefix; exclude prereleases). An explicit user version takes
+precedence. Verify the selected tag and commit against the source before
+planning installation; never equate a stale checkout or untagged main with the
+latest release. If upstream cannot be verified or no stable tag exists, report
+the unresolved selection rather than guessing. Do not downgrade implicitly.
+
+Project instructions track this selection policy, not a fixed release number.
+Keep the resolved tag, commit, and manifest version in execution evidence;
+report mismatches rather than silently rewriting the upstream manifest.
+Inspect the installation plan, preserve local edits and rollback, apply the
+selected source, then verify installed content and adapt project-owned shared
+contracts. Source changes explicitly authorized in this request may be applied
+as a local overlay, clearly distinguished from the released baseline. This is
+an agent workflow, not an automatic updater or a new installer CLI option.
+
 ## Repository-local worktrees
 
 This is a location policy, not a requirement to use worktrees. Respect a

@@ -213,6 +213,19 @@ conditions and the unresolved cause rather than inventing a diagnosis.
 
 ### 7. Upgrade policy
 
+A requested harness upgrade defaults to the latest stable upstream release by
+Semantic Version order (optional `v` prefix, excluding prereleases), unless the
+user specifies a version. Verify upstream tags and the selected commit; a stale
+checkout or untagged main is not proof of latest. If verification is unavailable
+or no stable release exists, report unresolved selection. Do not downgrade
+implicitly. Project instructions retain the selection policy rather than a
+fixed version. Record tag, commit, and manifest version in execution evidence;
+report mismatches without rewriting the upstream release. Preserve local edits,
+inspect the installation plan, retain rollback, and verify both installed
+content and project adaptation. Explicitly authorized local source changes may
+be applied as a disclosed overlay on the released baseline. This is agent
+guidance, not an automatic updater or installer version-selection option.
+
 Tool upgrades trigger revalidation of the affected adapter when they can change
 instruction loading, native tools, permissions, child dispatch, memory, model
 selection, or state reporting. Routine upgrades of a workflow framework are
