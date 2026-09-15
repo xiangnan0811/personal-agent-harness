@@ -937,6 +937,56 @@ def _backup_current(
     return backup_root
 
 
+BACKUP_INTEGRITY_FIELDS = {"metadata", "directories", "files"}
+# Backups written at this format always carry an integrity sidecar. A backup
+# without the marker predates the sidecar and keeps an explicit compatibility
+# path, so a missing sidecar on a current backup is an error rather than a
+# silent downgrade to legacy handling.
+BACKUP_FORMAT = 2
+
+
+def _write_backup_integrity(backup_root: Path, metadata: dict[str, Any], snapshot: dict[str, Any]) -> None:
+    """Bind a backup's metadata to the content digests it records."""
+    integrity = {
+        "metadata": _sha256(_json_bytes(metadata)),
+        "directories": dict(snapshot.get("directories", {})),
+        "files": dict(snapshot.get("files", {})),
+    }
+    _atomic_write(backup_root / "integrity.json", _json_bytes(integrity))
+
+
+def _backup_format(metadata: dict[str, Any]) -> int:
+    declared = metadata.get("backup_format")
+    if declared is None:
+        return 1
+    if type(declared) is not int or declared < 1:
+        raise InstallError("Backup format marker is invalid")
+    return declared
+
+
+def _verify_backup_integrity(backup_root: Path, metadata: dict[str, Any]) -> None:
+    """Require the sidecar for the current format; keep older backups readable."""
+    declared = _backup_format(metadata)
+    path = backup_root / "integrity.json"
+    if not path.exists():
+        if declared >= BACKUP_FORMAT:
+            raise InstallError(
+                f"Backup is missing its integrity sidecar: {path.name}"
+            )
+        return
+    _assert_no_reparse_points(path, "backup integrity")
+    integrity = _read_json(path)
+    snapshot = metadata.get("snapshot", {})
+    if (set(integrity) != BACKUP_INTEGRITY_FIELDS
+            or not isinstance(integrity.get("metadata"), str)
+            or HASH_PATTERN.fullmatch(integrity["metadata"]) is None
+            or integrity["metadata"] != _sha256(_json_bytes(metadata))):
+        raise InstallError("Backup metadata integrity check failed")
+    if (integrity.get("directories") != snapshot.get("directories", {})
+            or integrity.get("files") != snapshot.get("files", {})):
+        raise InstallError("Backup content integrity map is invalid")
+
+
 def _validate_backup_metadata(
     metadata: dict[str, Any],
     metadata_path: Path,

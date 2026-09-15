@@ -12,8 +12,9 @@ import re
 import stat
 import sys
 import tempfile
+import time
 import uuid
-from contextlib import contextmanager
+from contextlib import contextmanager, nullcontext
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from typing import Any, Iterable, Iterator
@@ -29,6 +30,15 @@ STATE_DIR_NAME = "private-work-state"
 ACTIVE_STATUSES = {"active", "blocked"}
 TERMINAL_STATUSES = {"completed", "cancelled"}
 ALL_STATUSES = {*ACTIVE_STATUSES, *TERMINAL_STATUSES}
+# Retention runs only when state is allowed to change. Read-only commands never
+# delete records, never create the store, never take its lock, and never finish a
+# pending write: they report an unfinished write instead of repairing it.
+READ_ONLY_COMMANDS = frozenset({"show", "current", "list"})
+PRUNE_ON_COMMANDS = frozenset({"create", "update", "complete", "cancel", "prune"})
+# A read retries this many times before reporting that the store kept changing.
+READ_ATTEMPTS = 3
+# Short backoff so a concurrent commit can finish between attempts.
+READ_BACKOFF_SECONDS = 0.005
 ID_PATTERN = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 FIELD_LIMITS = {
     "goal": 500,
@@ -387,6 +397,14 @@ def _staging_dir(root: Path) -> Path:
     return root / "staging"
 
 
+def _unfinished_writes(root: Path) -> list[Path]:
+    """Report commit markers from an interrupted write without repairing them."""
+    staging = _staging_dir(root)
+    if not staging.exists() or _is_reparse_point(staging) or not staging.is_dir():
+        return []
+    return sorted(staging.glob("*.commit"))
+
+
 def _finish_pending_writes(root: Path) -> None:
     staging = _staging_dir(root)
     if not staging.exists():
@@ -419,6 +437,7 @@ def _write_full_record(root: Path, record: dict[str, Any]) -> None:
         "status": record["status"],
         "cancelled_at": record.get("cancelled_at"),
         "updated_at": record["updated_at"],
+        "core_digest": _core_digest(core),
     }
     staging = _staging_dir(root)
     _secure_directory(staging)
@@ -434,6 +453,12 @@ def _write_full_record(root: Path, record: dict[str, Any]) -> None:
     os.replace(ext_tmp, _extension_path(root, record_id))
     os.replace(core_tmp, _record_path(root, record_id))
     commit.unlink(missing_ok=True)
+
+
+def _core_digest(core: dict[str, Any]) -> str:
+    """Bind an extension to the exact core content it was written with."""
+    payload = json.dumps(core, sort_keys=True, separators=(",", ":"), ensure_ascii=False)
+    return hashlib.sha256(payload.encode("utf-8")).hexdigest()
 
 
 def _core_observation_payload(core: dict[str, Any]) -> str:
@@ -461,7 +486,13 @@ def _observation_revision(extra_revision: object, core: dict[str, Any]) -> int:
     return base + mix
 
 
-def _persist_observation(root: Path, record: dict[str, Any]) -> None:
+def _persist_observation(root: Path, record: dict[str, Any], *, core_digest: str | None = None) -> None:
+    """Rewrite the extension so it matches this record.
+
+    `core_digest` must be the digest of the core as it exists on disk: the
+    reconciled record can differ from that core, and binding the projection
+    instead would leave a repaired extension permanently unmatchable.
+    """
     extra = {
         "schema_version": 2,
         "id": record["id"],
@@ -472,6 +503,8 @@ def _persist_observation(root: Path, record: dict[str, Any]) -> None:
         "status": record["status"],
         "cancelled_at": record.get("cancelled_at"),
         "updated_at": record["updated_at"],
+        "core_digest": core_digest if core_digest is not None
+        else _core_digest(_schema1_projection(record)),
     }
     try:
         _atomic_json_write(_extension_path(root, record["id"]), extra)
@@ -479,8 +512,8 @@ def _persist_observation(root: Path, record: dict[str, Any]) -> None:
         return
 
 
-def load_record(root: Path, record_id: str) -> dict[str, Any]:
-    _assert_no_reparse_points(root, "private state root")
+def _read_record_files(root: Path, record_id: str) -> tuple[dict[str, Any], dict[str, Any] | None]:
+    """Read the core record and its optional extension as one candidate snapshot."""
     path = _record_path(root, record_id)
     if not path.is_file() or _is_reparse_point(path):
         raise StateError(f"Private state record not found: {record_id}")
@@ -489,38 +522,86 @@ def load_record(root: Path, record_id: str) -> dict[str, Any]:
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StateError(f"Cannot read private state record: {record_id}") from exc
     extension_path = _extension_path(root, record_id)
-    persist_observation = False
-    if extension_path.is_file() and not _is_reparse_point(extension_path):
-        try:
-            extra = json.loads(extension_path.read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
-            raise StateError(f"Cannot read private state extension: {record_id}") from exc
-        if isinstance(extra, dict):
-            for field in ("repo_key", "workspace_key", "workspace_rel"):
-                if field in extra:
-                    value[field] = extra[field]
-            if extra.get("updated_at") == value.get("updated_at"):
-                consistent = True
-            elif extra.get("updated_at") is None and extra.get("status") == value.get("status"):
-                consistent = True
-            else:
-                consistent = False
-            if consistent:
-                for field in ("revision", "status", "cancelled_at"):
-                    if field in extra:
-                        value[field] = extra[field]
-            else:
-                value["revision"] = _observation_revision(extra.get("revision", 1), value)
-                if value.get("status") != "cancelled":
-                    value["cancelled_at"] = None
-                persist_observation = True
-    record = _validate_record(value, record_id)
-    if persist_observation:
-        _persist_observation(root, record)
-    return record
+    if not extension_path.is_file() or _is_reparse_point(extension_path):
+        return value, None
+    try:
+        extra = json.loads(extension_path.read_text(encoding="utf-8"))
+    except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+        raise StateError(f"Cannot read private state extension: {record_id}") from exc
+    return value, extra if isinstance(extra, dict) else None
 
 
-def list_records(root: Path, project: Path | None = None) -> list[dict[str, Any]]:
+def _reconcile_snapshot(value: dict[str, Any], extra: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+    """Merge an extension into its core record.
+
+    Returns the merged value and whether the pair disagrees the way a schema 1
+    file written by an older helper can disagree with a newer extension.
+    """
+    # The digest is computed from the core exactly as stored, before any
+    # extension-only field is merged into it.
+    declared = extra.get("core_digest")
+    witnessed = isinstance(declared, str)
+    digest_matches = witnessed and declared == _core_digest(value)
+    timestamp_matches = (extra.get("updated_at") == value.get("updated_at")
+                         or (extra.get("updated_at") is None and extra.get("status") == value.get("status")))
+    for field in ("repo_key", "workspace_key", "workspace_rel"):
+        if field in extra:
+            value[field] = extra[field]
+    if digest_matches or (not witnessed and timestamp_matches):
+        for field in ("revision", "status", "cancelled_at"):
+            if field in extra:
+                value[field] = extra[field]
+        return value, False
+    value["revision"] = _observation_revision(extra.get("revision", 1), value)
+    if value.get("status") != "cancelled":
+        value["cancelled_at"] = None
+    return value, True
+
+
+def load_record(root: Path, record_id: str, *, persist: bool = True) -> dict[str, Any]:
+    """Read one record from a snapshot whose consistency is witnessed.
+
+    The core file and its extension are separate, and a writer replaces them one
+    at a time while its `.commit` marker exists. A read therefore checks that
+    marker immediately before and after the pair, and treats an inconsistent pair
+    as a legacy schema 1 record only when no write was in flight and the same
+    pair was read twice. A newer extension also carries a digest of the core it
+    was written with, which detects a mixed pair directly instead of inferring it
+    from a possibly equal timestamp. `persist=False` keeps a read-only caller
+    from writing the legacy reconciliation.
+    """
+    _assert_no_reparse_points(root, "private state root")
+    previous: str | None = None
+    for attempt in range(READ_ATTEMPTS):
+        in_flight = bool(_unfinished_writes(root))
+        value, extra = _read_record_files(root, record_id)
+        in_flight = in_flight or bool(_unfinished_writes(root))
+        if not in_flight:
+            if extra is None:
+                return _validate_record(value, record_id)
+            signature = json.dumps([value, extra], sort_keys=True, ensure_ascii=False)
+            on_disk_digest = _core_digest(value)
+            merged, legacy_mismatch = _reconcile_snapshot(value, extra)
+            if not legacy_mismatch:
+                return _validate_record(merged, record_id)
+            if signature == previous:
+                record = _validate_record(merged, record_id)
+                if persist:
+                    _persist_observation(root, record, core_digest=on_disk_digest)
+                return record
+            previous = signature
+        if attempt + 1 < READ_ATTEMPTS:
+            time.sleep(READ_BACKOFF_SECONDS)
+    if _unfinished_writes(root):
+        raise StateError(
+            "Private state has an unfinished write from a concurrent or interrupted "
+            "operation; retry shortly, or run a mutating command (create, update, "
+            "complete, cancel, or prune) to complete recovery"
+        )
+    raise StateError(f"Private state kept changing while reading {record_id}; retry the command")
+
+
+def list_records(root: Path, project: Path | None = None, *, persist: bool = True) -> list[dict[str, Any]]:
     _assert_no_reparse_points(root, "private state root")
     records = _records_dir(root)
     if not records.exists():
@@ -536,7 +617,7 @@ def list_records(root: Path, project: Path | None = None) -> list[dict[str, Any]
     for path in sorted(records.glob("*.json")):
         if _is_reparse_point(path) or not path.is_file():
             raise StateError(f"Unsafe private state entry: {path}")
-        record = load_record(root, path.stem)
+        record = load_record(root, path.stem, persist=persist)
         if keys is None or record["project_key"] in keys or record.get("repo_key") in keys:
             result.append(record)
     return sorted(result, key=lambda item: item["updated_at"], reverse=True)
@@ -779,10 +860,11 @@ def resolve_current(
     *,
     record_id: str | None = None,
     goal: str | None = None,
+    persist: bool = True,
 ) -> dict[str, Any]:
     identity = inspect_workspace(project)
     if record_id:
-        record = load_record(root, record_id)
+        record = load_record(root, record_id, persist=persist)
         applies = _repo_identity().baseline_applies(project, record.get("evidence") or [])
         return {
             "outcome": "current",
@@ -790,7 +872,7 @@ def resolve_current(
             "candidates": [_summary(record)],
             "baseline_applies": applies,
         }
-    active = [record for record in list_records(root, project) if record["status"] in ACTIVE_STATUSES]
+    active = [record for record in list_records(root, project, persist=persist) if record["status"] in ACTIVE_STATUSES]
     if goal:
         active = [record for record in active if record["goal"] == goal]
     workspace_hits = [
@@ -911,8 +993,16 @@ def main(argv: list[str] | None = None) -> int:
     project = getattr(args, "project", None)
     try:
         root = validate_state_root(args.state_root, project)
-        with state_lock(root):
-            removed = prune_completed(root)
+        read_only = args.command in READ_ONLY_COMMANDS
+        if read_only and _unfinished_writes(root):
+            raise StateError(
+                "Private state has an unfinished write from a concurrent or "
+                "interrupted operation; retry shortly, or run a mutating command "
+                "(create, update, complete, cancel, or prune) to complete recovery"
+            )
+        store = nullcontext() if read_only else state_lock(root)
+        with store:
+            removed = prune_completed(root) if args.command in PRUNE_ON_COMMANDS else []
             if args.command == "create":
                 result: Any = create_record(
                     root,
@@ -925,13 +1015,17 @@ def main(argv: list[str] | None = None) -> int:
                     blockers=args.blockers,
                 )
             elif args.command == "show":
-                result = load_record(root, args.id)
+                result = load_record(root, args.id, persist=not read_only)
             elif args.command == "current":
                 result = resolve_current(
-                    root, args.project, record_id=args.id, goal=args.goal
+                    root, args.project, record_id=args.id, goal=args.goal,
+                    persist=not read_only,
                 )
             elif args.command == "list":
-                result = [_summary(record) for record in list_records(root, args.project)]
+                result = [
+                    _summary(record)
+                    for record in list_records(root, args.project, persist=not read_only)
+                ]
             elif args.command == "update":
                 for clear, values, name in (
                     (args.clear_decision_refs, args.decision_refs, "decision references"),

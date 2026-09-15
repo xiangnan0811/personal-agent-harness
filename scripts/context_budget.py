@@ -2,8 +2,9 @@
 """Report modeled source loading, not measured native-session tokens.
 
 Counts use UTF-8 bytes and str.split() words, including frontmatter. Route files
-are counted once. Catalog descriptions are reported separately: platform catalog
-serialization, project files, user rules, tool outputs and repeated reads vary.
+are counted once. The always-on skill catalog (each skill's name and description
+together) is reported separately: platform catalog serialization, project files,
+user rules, tool outputs and repeated reads vary.
 """
 from __future__ import annotations
 
@@ -65,14 +66,20 @@ def build_report(root: Path = ROOT) -> dict:
                           selected_plus_available_words=measure(root, result["files"] + available)["words"])
             routes[name] = result
         platforms[platform] = {"entrypoints": measure(root, entrypoints), "routes": routes}
-    descriptions = []
-    for path in (root / SKILLS).glob("*/SKILL.md"):
+    # A skill's name and description both load before any routing decision, so
+    # the catalog budget counts both. See "Bounded instruction loading" in the
+    # adapter contract.
+    catalog: list[str] = []
+    for path in sorted((root / SKILLS).glob("*/SKILL.md")):
         text = path.read_text(encoding="utf-8")
-        match = re.search(r"(?m)^description:\s*(.+)$", text)
-        if match:
-            descriptions.append(match.group(1))
+        fields: list[str] = []
+        for field in ("name", "description"):
+            match = re.search(rf"(?m)^{field}:\s*(.+)$", text)
+            if match:
+                fields.append(match.group(1).strip("\"'"))
+        catalog.append(" ".join(fields))
     return {"measurement": "modeled selected source files; not whole-session context or native tokens",
-            "catalog_description_words": sum(len(value.split()) for value in descriptions),
+            "catalog_words": sum(len(value.split()) for value in catalog),
             "platforms": platforms}
 
 

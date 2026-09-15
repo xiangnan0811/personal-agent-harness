@@ -97,6 +97,32 @@ class ProjectMemoryTests(unittest.TestCase):
         no_match = project_memory.search_index(self.root, self.project, "database migration", now=self.now)
         self.assertEqual("no_relevant_records", no_match["outcome"])
 
+    def test_non_success_outcomes_carry_an_actionable_hint(self) -> None:
+        empty = project_memory.search_index(self.root, self.project, "anything", now=self.now)
+        self.assertIn("seed --project", empty["hint"])
+        self.assertEqual("no_index", project_memory.list_entries(self.root, self.project)["outcome"])
+        self.assertIn("seed --project", project_memory.list_entries(self.root, self.project)["hint"])
+
+        self.register()
+        matched = project_memory.search_index(self.root, self.project, "partner API", now=self.now)
+        self.assertEqual("matches", matched["outcome"])
+        self.assertIsNone(matched["hint"])
+
+        unmatched = project_memory.search_index(self.root, self.project, "database migration", now=self.now)
+        self.assertEqual("no_relevant_records", unmatched["outcome"])
+        self.assertIn("authority directly", unmatched["hint"])
+        self.assertNotIn("seed --project", unmatched["hint"])
+
+    def test_inflected_query_terms_match_lexically(self) -> None:
+        self.register()
+        for query in ("APIs", "compatibilities"):
+            with self.subTest(query=query):
+                result = project_memory.search_index(self.root, self.project, query, now=self.now)
+                self.assertEqual("matches", result["outcome"])
+        # Retrieval stays lexical: a paraphrase with no shared term does not match.
+        unmatched = project_memory.search_index(self.root, self.project, "unrelated topic", now=self.now)
+        self.assertEqual("no_relevant_records", unmatched["outcome"])
+
     def test_search_rejects_anchor_substrings_but_accepts_an_explicit_source_path(self) -> None:
         frontend = self.project / "docs" / "frontend-index.md"
         frontend.write_text("Frontend release contract.\n", encoding="utf-8")
@@ -193,12 +219,15 @@ class ProjectMemoryTests(unittest.TestCase):
         self.assertTrue(result["degraded"])
         self.assertEqual(1, len(result["stale_pointers"]))
         self.assertEqual("docs/decisions/api-compatibility.md", result["results"][0]["source"])
+        self.assertIn("incomplete", result["hint"])
         second.unlink()
         empty = project_memory.search_index(self.root, self.project, "API compatibility", now=self.now)
         self.assertEqual("degraded", empty["outcome"])
         self.assertEqual([], empty["results"])
+        self.assertIn("incomplete", empty["hint"])
         audit = project_memory.audit_index(self.root, self.project)
         self.assertEqual("issues", audit["outcome"])
+        self.assertIn("Repair or retire", audit["hint"])
         self.assertGreaterEqual(len(audit["issues"]), 1)
 
     def test_seed_previews_authority_files_and_skips_task_history(self) -> None:

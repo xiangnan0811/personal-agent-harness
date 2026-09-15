@@ -15,9 +15,9 @@ interviews. Settled work needs no questions. On a commit request or before an
 authorized commit, load `pre-commit-review`; reuse valid candidate evidence.
 READY is not authorization.
 
-A read-only request stays read-only. Do not create tasks, plans, journals or
-frameworks merely to classify work. Keep recovery state private. Verify actual
-outcomes and synchronize affected specs.
+A read-only request stays read-only. Do not create tasks, plans, journals, or
+framework directories merely to classify work. Keep recovery state private.
+Verify actual outcomes and synchronize affected specs.
 
 For upgrades, recovery, worktrees, installation diagnostics or native command
 selection, read the corresponding references in the installed `work-governance`

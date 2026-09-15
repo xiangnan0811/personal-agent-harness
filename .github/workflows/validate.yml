@@ -1,0 +1,48 @@
+name: validate
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    name: ${{ matrix.os }} / py${{ matrix.python-version }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+        python-version: ["3.11", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Static harness contracts
+        run: python scripts/verify_static.py
+
+      - name: Manifest synchronization
+        run: python scripts/sync_manifests.py --check
+
+      - name: Helper and installer tests
+        run: python -m unittest discover -s tests
+
+      - name: Instruction budget report
+        run: python scripts/context_budget.py
+
+      - name: Public snapshot preflight
+        run: python scripts/check_public.py
+
+      - name: Checkout must stay unmodified
+        shell: bash
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "Validation modified the checkout:"
+            git status --porcelain
+            exit 1
+          fi

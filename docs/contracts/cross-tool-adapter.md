@@ -41,7 +41,9 @@ rules: at most 875 words on each platform. This is an absolute design budget,
 not a measured historical reduction; the earlier percentage target had no
 preserved source baseline and is withdrawn. These are source budgets, not native
 token guarantees. Report catalog
-metadata separately; project documents, tool outputs and repeated reads are not
+metadata separately; the installed skill catalog of names and descriptions is
+itself an always-on surface and stays at most 250 words in total. Project
+documents, tool outputs and repeated reads are not
 covered. Native acceptance must record actual loaded files and extra reads,
 verify retained behaviors, and disclose unavailable platforms. Static assertions
 and simulated agents do not establish installed fresh-session compliance.

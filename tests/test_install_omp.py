@@ -79,5 +79,19 @@ class InstallOmpTests(unittest.TestCase):
         self.assertEqual("keep: true\n", (home / "config.yml").read_text(encoding="utf-8"))
 
 
+    def test_shared_base_is_the_codex_installer(self) -> None:
+        self.assertEqual("install_codex.py", install_omp.BASE_MODULE_NAME)
+        self.assertEqual(
+            (ROOT / "scripts" / "install_codex.py").resolve(),
+            Path(install_omp.ic.__file__).resolve(),
+        )
+
+    def test_missing_shared_base_is_reported_clearly(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        with self.assertRaisesRegex(RuntimeError, "Shared installer base is missing"):
+            install_omp._load_codex_installer(Path(temporary.name))
+
+
 if __name__ == "__main__":
     unittest.main()

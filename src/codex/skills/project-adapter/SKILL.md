@@ -1,6 +1,6 @@
 ---
 name: project-adapter
-description: "Automatically establish or refresh a bounded private project profile when entering an unfamiliar repository or when its authority, stack, or verification entrypoints are not yet known. Do not use when the relevant project context is already available."
+description: "Establish or refresh a bounded private project profile when entering an unfamiliar repository or when its authority, stack, or verification entrypoints are unknown. Skip when the relevant context is already available."
 ---
 
 # Project Adapter

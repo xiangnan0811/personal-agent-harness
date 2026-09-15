@@ -18,7 +18,10 @@ The current working tree provides installers for Codex, Grok, and OMP. They mana
 `work-governance` includes a standard-library helper for minimal cross-session
 recovery state. The data stays under the user's stable local state directory
 (`~/.local/state` by default), never under a project repository or the versioned
-source, and completed records expire after seven days.
+source. Completed records expire after seven days and are removed by the next
+mutating command. Read-only commands never create, lock, or modify the store:
+they check the writer's commit marker around the read and verify a core digest
+where one exists, and report an interrupted write rather than repairing it.
 
 `project-memory` provides bounded two-stage retrieval. Its private topic index
 stores only project keys and pointers to authoritative repository files, never
@@ -110,10 +113,16 @@ platform diagnostics and recovery details load only for the matching operation.
 The ownership and size budgets are in the
 [adapter contract](docs/contracts/cross-tool-adapter.md#bounded-instruction-loading).
 
+`python scripts/sync_manifests.py --check` verifies that the Grok and OMP
+manifests carry the same managed skill list as the canonical Codex manifest;
+`--write` propagates an edit to that one list. Static checks also fail when a
+shared behavioral rule drifts out of any platform entrypoint.
+
 `python scripts/context_budget.py` reports file lists, UTF-8 bytes and word counts
 for modeled routes on all three adapters. It includes extracted completion rules
-and reports skill catalog
-descriptions separately. These are not measured session tokens: native loading,
+and reports skill catalog descriptions separately; that always-on catalog is
+capped at 250 words, like each platform's always-on block. These are not measured
+session tokens: native loading,
 project context, tool output and repeat reads require separate observation.
 Reuse routes assume the completion reference is already current in context;
 their selected-file count excludes that previous content. The report lists
@@ -140,18 +149,35 @@ Read-only reviewers return findings to the main agent; their restrictions do
 not stop authorized repairs. The gate alone does not authorize unrelated
 changes, independently restricted operations, pushes, or deployment.
 
-Python 3.11 or newer and Git are required for the complete validation set.
-The helpers use only the standard library. Static checks and helper tests
-currently pass on Linux. Native coding-tool sessions, including Grok
-user-rule versus always-applied workspace rules and OMP AGENTS.md shadowing,
-need their own checks; they are not implied by a passing unit suite.
+Requirements are tiered. The governance itself is plain Markdown, so an
+installed harness still guides a session with no Python at all. The installers
+need only a Python 3.11+ interpreter and use the standard library exclusively.
+Git is required for the repository-aware helpers (identity, memory, recovery) and
+for the validation set. The three helper scripts (`private_work_state.py`,
+`project_adapter.py`, `project_memory.py`) and every installer and check are
+Python programs; when one cannot run it reports failure instead of silently
+returning an empty result. Static checks and helper tests currently pass on
+Linux, and CI runs the same suite on Linux and Windows across the supported
+interpreter range. Native coding-tool sessions, including Grok user-rule versus
+always-applied workspace rules and OMP AGENTS.md shadowing, need their own
+checks; they are not implied by a passing unit suite.
 
-Installer protection is not identical across platforms. Codex validates exact
-state fields and uses schema 3 backup metadata with `integrity.json`. Grok and
-OMP currently accept schema 1 state with defaulted collections; their snapshots
-check content hashes, and active transactions record a metadata digest, but
-standalone rollback has no equivalent integrity sidecar. Do not infer equal
-state-corruption or metadata-tampering protection from the shared helpers.
+Installer protection is still not identical across platforms. Codex validates
+exact state fields and records a schema 3 backup plus an `integrity.json`
+sidecar that binds metadata, actions, and content digests. Grok and OMP accept
+schema 1 state with defaulted collections; their backups carry an `integrity.json`
+sidecar plus a format marker, and that sidecar binds metadata and content
+digests. Standalone rollback and recovery require the sidecar for a backup at
+the current format, so a lost or damaged sidecar fails closed instead of
+degrading to legacy handling. Only backups written before the format marker keep
+that compatibility path. Do not infer identical state validation from the shared
+helpers.
+
+The three installers share one platform-neutral primitive layer. Grok and OMP
+load `scripts/install_codex.py` by name as that base through
+`BASE_MODULE_NAME`, a deliberate and tested dependency rather than a second copy
+of path, locking, atomic-write, and backup logic. A missing or renamed base is
+reported explicitly instead of failing obscurely.
 
 ```powershell
 python scripts/verify_static.py

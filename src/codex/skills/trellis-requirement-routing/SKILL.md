@@ -1,6 +1,6 @@
 ---
 name: trellis-requirement-routing
-description: "Compatibility adapter for an existing Trellis-managed repository. Apply the generic work-governance route first, then obey only the nearer project's still-active Trellis commands and gates; never initialize Trellis in another project."
+description: "Compatibility adapter for an existing Trellis-managed repository. Apply the work-governance route first, then only the nearer project's active Trellis commands and gates; never initialize it elsewhere."
 ---
 
 # Trellis Requirement Routing Compatibility

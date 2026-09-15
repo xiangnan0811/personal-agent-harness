@@ -1,6 +1,6 @@
 ---
 name: work-governance
-description: "Use before editing for a new implementation request, including small changes, or for a new non-trivial investigation. Skip only previously routed continuations, trivial answers, and direct specialist roles."
+description: "Use before editing for a new implementation request, including small changes, or for a new non-trivial investigation. Skip previously routed continuations, trivial answers, and direct specialist roles."
 ---
 
 # Work Governance

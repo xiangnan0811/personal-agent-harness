@@ -41,6 +41,31 @@ ENTRY_FIELDS = {
     "updated_at",
 }
 OPTIONAL_ENTRY_FIELDS = {"source_base"}
+# Actionable next step reported alongside a non-success outcome, so an empty,
+# unmatched, or incomplete result is not silently read as "no convention here".
+SEED_HINT = (
+    "No private index exists for this checkout. Current project authority must still be "
+    "searched directly. Preview pointers from authority files with `seed --project <repo>`, "
+    "then re-run with --apply."
+)
+NO_MATCH_HINT = (
+    "No indexed pointer matches this query. Search current project authority directly; "
+    "an unmatched index is not evidence that no convention exists."
+)
+DEGRADED_HINT = (
+    "Some matching pointers are missing, so these results are incomplete. Repair the "
+    "listed sources with register or audit before relying on them."
+)
+AUDIT_HINT = "Repair or retire the listed pointers with register, retire, or remove."
+LINK_HINT = (
+    "Records stored under a remote or root-commit key are not this checkout's memory. "
+    "Associate them explicitly with link_identity.py --kind memory."
+)
+SEARCH_HINTS = {
+    "no_index": SEED_HINT,
+    "no_relevant_records": NO_MATCH_HINT,
+    "degraded": DEGRADED_HINT,
+}
 FIELD_LIMITS = {
     "topic": 160,
     "scope": 500,
@@ -646,10 +671,39 @@ def _tokens(value: str) -> list[str]:
     return [token.casefold() for token in re.findall(r"[^\W_]+(?:[._/-][^\W_]+)*", value, re.UNICODE)]
 
 
+def _stem(token: str) -> str:
+    """Conservative English suffix folding, for lexical recall only.
+
+    This is not linguistics: it only widens matching for common inflection
+    (`tests`/`testing`/`tested` -> `test`, `policies` -> `policy`). Exact token
+    equality is still checked first, so it can add matches but never remove one.
+    Non-ASCII tokens are returned unchanged; those match by substring instead.
+    """
+    if len(token) <= 3 or not token.isascii():
+        return token
+    if token.endswith("ies"):
+        return token[:-3] + "y"
+    if token.endswith("sses"):
+        return token[:-4] + "ss"
+    if token.endswith("ss"):
+        return token
+    if token.endswith("ing") and len(token) > 5:
+        return token[:-3]
+    if token.endswith("ed") and len(token) > 4:
+        return token[:-2]
+    if token.endswith("s"):
+        return token[:-1]
+    return token
+
+
 def _term_matches(term: str, value: str) -> bool:
     if any(ord(character) > 127 for character in term):
         return term in value
-    return term in set(_tokens(value))
+    tokens = set(_tokens(value))
+    if term in tokens:
+        return True
+    stem = _stem(term)
+    return any(_stem(token) == stem for token in tokens)
 
 
 def _phrase_matches(phrase: str, value: str) -> bool:
@@ -712,6 +766,7 @@ def search_index(
             "results": [],
             "stale_pointers": [],
             "degraded": False,
+            "hint": LINK_HINT,
         }
     local_keys = _local_index_keys(root, identity)
     stale_pointers: list[dict[str, str]] = []
@@ -761,6 +816,7 @@ def search_index(
         "results": results,
         "stale_pointers": stale_pointers,
         "degraded": degraded,
+        "hint": DEGRADED_HINT if degraded else SEARCH_HINTS.get(outcome),
     }
 
 
@@ -769,10 +825,11 @@ def list_entries(state_root: Path, project: Path, *, include_inactive: bool = Fa
     identity = inspect_workspace(project)
     key, kind = _select_index(root, identity)
     if kind == "foreign":
-        return {"status": "ok", "outcome": "needs_link", "previous_key": key, "entries": []}
+        return {"status": "ok", "outcome": "needs_link", "previous_key": key,
+                "entries": [], "hint": LINK_HINT}
     local_keys = _local_index_keys(root, identity)
     if not local_keys:
-        return {"status": "ok", "outcome": "no_index", "entries": []}
+        return {"status": "ok", "outcome": "no_index", "entries": [], "hint": SEED_HINT}
     entries: list[dict[str, Any]] = []
     seen: set[str] = set()
     for index_key in local_keys:
@@ -795,10 +852,11 @@ def audit_index(state_root: Path, project: Path) -> dict[str, Any]:
     key, kind = _select_index(root, identity)
     issues: list[dict[str, str]] = []
     if kind == "foreign":
-        return {"status": "ok", "outcome": "needs_link", "previous_key": key, "issues": []}
+        return {"status": "ok", "outcome": "needs_link", "previous_key": key,
+                "issues": [], "hint": LINK_HINT}
     local_keys = _local_index_keys(root, identity)
     if not local_keys:
-        return {"status": "ok", "outcome": "no_index", "issues": []}
+        return {"status": "ok", "outcome": "no_index", "issues": [], "hint": SEED_HINT}
     seen: set[str] = set()
     for index_key in local_keys:
         index = _load_index(root, index_key)
@@ -826,7 +884,12 @@ def audit_index(state_root: Path, project: Path) -> dict[str, Any]:
                         "error": "Heading or exact-line anchor was not found",
                     }
                 )
-    return {"status": "ok", "outcome": "issues" if issues else "valid", "issues": issues}
+    return {
+        "status": "ok",
+        "outcome": "issues" if issues else "valid",
+        "issues": issues,
+        "hint": AUDIT_HINT if issues else None,
+    }
 
 
 SEED_FILES = (

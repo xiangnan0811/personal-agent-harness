@@ -16,9 +16,9 @@ authorized commit, load `pre-commit-review`; reuse valid candidate evidence.
 READY is not authorization. Repair reviews use `independent-review` for closure
 and impact, expanding only when warranted.
 
-A read-only request stays read-only. Do not create tasks, plans, journals or
-frameworks merely to classify work. Keep recovery state private. Verify actual
-outcomes and synchronize affected specs.
+A read-only request stays read-only. Do not create tasks, plans, journals, or
+framework directories merely to classify work. Keep recovery state private.
+Verify actual outcomes and synchronize affected specs.
 
 Before installation diagnostics, native review/commit selection or worktrees,
 read `references/platform-adapters.md` in the installed `work-governance` skill.

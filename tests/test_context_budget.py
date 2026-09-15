@@ -47,6 +47,17 @@ class ContextBudgetTests(unittest.TestCase):
             with self.subTest(platform=relative):
                 self.assertLessEqual(words(ROOT / relative), 250)
 
+    def test_skill_catalog_budget(self) -> None:
+        # A skill's name and description both load before any routing decision.
+        total = 0
+        for path in sorted(SKILLS.glob("*/SKILL.md")):
+            text = path.read_text(encoding="utf-8")
+            for field in ("name", "description"):
+                match = re.search(rf"(?m)^{field}:\s*(.+)$", text)
+                self.assertIsNotNone(match, f"Missing {field}: {path}")
+                total += len(match.group(1).strip("\"'").split())
+        self.assertLessEqual(total, 250)
+
     def test_known_project_implementation_includes_completion_rules(self) -> None:
         # Absolute source budget; no unverifiable historical percentage claim.
         # Include the extracted gate: relocation alone must not pass this check.
@@ -98,7 +109,7 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertIn("src/codex/skills/work-governance/references/completion.md", route["files"])
         self.assertEqual(sum(words(ROOT / p) for p in route["files"]), route["words"])
         self.assertEqual(len(route["files"]), route["file_count"])
-        self.assertGreater(report["catalog_description_words"], 0)
+        self.assertGreater(report["catalog_words"], 0)
         reuse = report["platforms"]["codex"]["routes"]["commit_reuse"]
         self.assertEqual(reuse["words"] + words(SKILLS / "work-governance/references/completion.md"),
                          reuse["selected_plus_available_words"])

@@ -64,17 +64,193 @@ class PrivateWorkStateTests(unittest.TestCase):
         else:
             self.addCleanup(link.unlink, missing_ok=True)
 
-    def test_process_lock_rejects_a_second_process(self) -> None:
+    def test_process_lock_rejects_a_second_writer_but_not_a_reader(self) -> None:
         self.create()
         with private_work_state.state_lock(self.root):
-            result = subprocess.run(
+            writer = subprocess.run(
+                [sys.executable, "-B", str(HELPER), "prune", "--state-root", str(self.root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            reader = subprocess.run(
                 [sys.executable, "-B", str(HELPER), "list", "--state-root", str(self.root)],
                 capture_output=True,
                 text=True,
                 check=False,
             )
-        self.assertEqual(2, result.returncode)
-        self.assertIn("busy", result.stderr.lower())
+        self.assertEqual(2, writer.returncode)
+        self.assertIn("busy", writer.stderr.lower())
+        # Read commands never take the write lock, so a writer does not block them.
+        self.assertEqual(0, reader.returncode)
+
+    def test_read_commands_do_not_create_the_store(self) -> None:
+        missing = self.base / "absent-state"
+
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(0, private_work_state.main(["list", "--state-root", str(missing)]))
+
+        self.assertFalse(missing.exists())
+
+    def test_read_reports_an_unfinished_write_instead_of_repairing_it(self) -> None:
+        record = self.create()
+        staged = dict(record)
+        staged["next_action"] = "new"
+        staged["revision"] = record["revision"] + 1
+        staging = private_work_state._staging_dir(self.root)
+        staging.mkdir(parents=True, exist_ok=True)
+        (staging / f"{record['id']}.core").write_text(
+            json.dumps(private_work_state._schema1_projection(staged)), encoding="utf-8"
+        )
+        (staging / f"{record['id']}.commit").write_text("{}", encoding="utf-8")
+
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            code = private_work_state.main(["list", "--state-root", str(self.root)])
+
+        self.assertEqual(2, code)
+        stored = json.loads((self.root / "records" / f"{record['id']}.json").read_text(encoding="utf-8"))
+        self.assertEqual(record["next_action"], stored["next_action"])
+        self.assertTrue((staging / f"{record['id']}.commit").exists())
+
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(0, private_work_state.main(["prune", "--state-root", str(self.root)]))
+        recovered = json.loads((self.root / "records" / f"{record['id']}.json").read_text(encoding="utf-8"))
+        self.assertEqual("new", recovered["next_action"])
+
+    def test_reads_do_not_repair_a_stale_legacy_extension(self) -> None:
+        record = self.create()
+        extension = self.root / "extensions" / f"{record['id']}.json"
+        stale = json.loads(extension.read_text(encoding="utf-8"))
+        # An extension written before the core digest existed binds only by timestamp.
+        stale.pop("core_digest", None)
+        stale["updated_at"] = "2000-01-01T00:00:00+00:00"
+        stale["status"] = "blocked"
+        extension.write_text(json.dumps(stale), encoding="utf-8")
+        before = extension.read_bytes()
+
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(
+                0,
+                private_work_state.main(["show", record["id"], "--state-root", str(self.root)]),
+            )
+        self.assertEqual(before, extension.read_bytes())
+
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(0, private_work_state.main(["prune", "--state-root", str(self.root)]))
+        self.assertNotEqual(before, extension.read_bytes())
+
+        # The repaired extension binds the core as it exists, so it is not
+        # repaired again on every later read.
+        repaired = extension.read_bytes()
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(0, private_work_state.main(["prune", "--state-root", str(self.root)]))
+        self.assertEqual(repaired, extension.read_bytes())
+
+    def test_writer_paused_between_replacements_is_not_a_legacy_record(self) -> None:
+        record = self.create()
+        core_path = self.root / "records" / f"{record['id']}.json"
+        old_core = core_path.read_bytes()
+        completed = private_work_state.complete_record(
+            self.root,
+            record["id"],
+            evidence=["all checks passed"],
+            expected_revision=record["revision"],
+            now=self.now + timedelta(minutes=5),
+        )
+        # The writer replaced the extension but not yet the core, and its commit
+        # marker is still present, so the mixed pair is stable on disk.
+        core_path.write_bytes(old_core)
+        staging = private_work_state._staging_dir(self.root)
+        staging.mkdir(parents=True, exist_ok=True)
+        (staging / f"{record['id']}.commit").write_text("1", encoding="utf-8")
+
+        # A data-only check sees a stable mismatch, which is exactly why the
+        # commit marker and the core digest have to decide.
+        mixed = json.loads(core_path.read_text(encoding="utf-8"))
+        extra = json.loads(
+            (self.root / "extensions" / f"{record['id']}.json").read_text(encoding="utf-8")
+        )
+        _, legacy_looking = private_work_state._reconcile_snapshot(dict(mixed), dict(extra))
+        self.assertTrue(legacy_looking)
+
+        with self.assertRaisesRegex(private_work_state.StateError, "unfinished write"):
+            private_work_state.load_record(self.root, record["id"], persist=False)
+        self.assertEqual(old_core, core_path.read_bytes())
+        with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
+            self.assertEqual(
+                2,
+                private_work_state.main(["show", record["id"], "--state-root", str(self.root)]),
+            )
+        self.assertEqual(old_core, core_path.read_bytes())
+
+        # Once the writer finishes, the committed state is what a read returns.
+        core_path.write_bytes(
+            json.dumps(
+                private_work_state._schema1_projection(completed), ensure_ascii=False
+            ).encode("utf-8")
+        )
+        (staging / f"{record['id']}.commit").unlink()
+        loaded = private_work_state.load_record(self.root, record["id"], persist=False)
+        self.assertEqual("completed", loaded["status"])
+        self.assertEqual(completed["revision"], loaded["revision"])
+        self.assertEqual(completed["completed_at"], loaded["completed_at"])
+
+    def test_torn_read_is_retried_and_not_treated_as_a_legacy_record(self) -> None:
+        record = self.create()
+        completed = private_work_state.complete_record(
+            self.root,
+            record["id"],
+            evidence=["all checks passed"],
+            expected_revision=record["revision"],
+            now=self.now + timedelta(minutes=5),
+        )
+        # A writer replaces the extension before the core, so one read can pair
+        # the old content with the new metadata.
+        old_core = private_work_state._schema1_projection(record)
+        new_extra = json.loads(
+            (self.root / "extensions" / f"{record['id']}.json").read_text(encoding="utf-8")
+        )
+        real_read = private_work_state._read_record_files
+        calls = {"count": 0}
+
+        def torn(root: Path, record_id: str):
+            calls["count"] += 1
+            if calls["count"] == 1:
+                return dict(old_core), dict(new_extra)
+            return real_read(root, record_id)
+
+        with mock.patch.object(private_work_state, "_read_record_files", torn):
+            loaded = private_work_state.load_record(self.root, record["id"], persist=False)
+
+        self.assertEqual(2, calls["count"])
+        self.assertEqual("completed", loaded["status"])
+        self.assertEqual(completed["revision"], loaded["revision"])
+        self.assertEqual(completed["completed_at"], loaded["completed_at"])
+
+    def test_persistent_tearing_is_reported_instead_of_fabricated(self) -> None:
+        record = self.create()
+        private_work_state.complete_record(
+            self.root,
+            record["id"],
+            evidence=["all checks passed"],
+            expected_revision=record["revision"],
+            now=self.now + timedelta(minutes=5),
+        )
+        old_core = private_work_state._schema1_projection(record)
+        seen = {"count": 0}
+
+        def always_torn(root: Path, record_id: str):
+            seen["count"] += 1
+            extra = json.loads((root / "extensions" / f"{record_id}.json").read_text(encoding="utf-8"))
+            mixed = dict(old_core)
+            mixed["next_action"] = f"attempt {seen['count']}"
+            return mixed, extra
+
+        with mock.patch.object(private_work_state, "_read_record_files", always_torn):
+            with self.assertRaisesRegex(private_work_state.StateError, "kept changing"):
+                private_work_state.load_record(self.root, record["id"], persist=False)
+
+        self.assertEqual(private_work_state.READ_ATTEMPTS, seen["count"])
 
     def test_create_stores_a_project_key_but_not_the_project_path(self) -> None:
         record = self.create()
@@ -129,6 +305,59 @@ class PrivateWorkStateTests(unittest.TestCase):
             [record["id"]],
             private_work_state.prune_completed(self.root, now=self.now + timedelta(days=7)),
         )
+        self.assertFalse((self.root / "records" / f"{record['id']}.json").exists())
+
+    def test_read_only_commands_never_delete_records(self) -> None:
+        record = self.create()
+        private_work_state.complete_record(
+            self.root,
+            record["id"],
+            evidence=["all checks passed"],
+            expected_revision=record["revision"],
+            now=self.now,
+        )
+        expired = self.now + timedelta(days=30)
+        with mock.patch.object(private_work_state, "utc_now", return_value=expired):
+            for command in (
+                ["list"],
+                ["show", record["id"]],
+                ["current", "--project", str(self.project)],
+            ):
+                with redirect_stdout(io.StringIO()):
+                    self.assertEqual(
+                        0,
+                        private_work_state.main([*command, "--state-root", str(self.root)]),
+                    )
+        self.assertTrue((self.root / "records" / f"{record['id']}.json").exists())
+
+    def test_mutating_commands_apply_retention(self) -> None:
+        record = self.create()
+        private_work_state.complete_record(
+            self.root,
+            record["id"],
+            evidence=["all checks passed"],
+            expected_revision=record["revision"],
+            now=self.now,
+        )
+        expired = self.now + timedelta(days=30)
+        with mock.patch.object(private_work_state, "utc_now", return_value=expired):
+            with redirect_stdout(io.StringIO()):
+                code = private_work_state.main(
+                    [
+                        "create",
+                        "--project",
+                        str(self.project),
+                        "--goal",
+                        "Next task",
+                        "--scope",
+                        "Another change",
+                        "--next-action",
+                        "Start",
+                        "--state-root",
+                        str(self.root),
+                    ]
+                )
+        self.assertEqual(0, code)
         self.assertFalse((self.root / "records" / f"{record['id']}.json").exists())
 
     def test_limits_reject_unbounded_or_duplicate_content(self) -> None:

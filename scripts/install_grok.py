@@ -20,12 +20,22 @@ REPO_ROOT = Path(__file__).resolve().parents[1]
 MANIFEST_PATH = REPO_ROOT / "harness" / "grok-manifest.json"
 STATE_NAME = ".personal-agent-harness-state.json"
 TRANSACTION_NAME = ".personal-agent-harness-transaction.json"
+# Grok deliberately reuses the platform-neutral primitives that the Codex
+# installer owns (path safety, locking, atomic writes, block editing, backup
+# integrity) instead of duplicating them. Keep this name in sync with
+# scripts/install_codex.py; the dependency fails with an explicit message.
+BASE_MODULE_NAME = "install_codex.py"
 
 
-def _load_codex_installer():
-    spec = importlib.util.spec_from_file_location(
-        "install_codex", Path(__file__).with_name("install_codex.py")
-    )
+def _load_codex_installer(base_dir: Path | None = None):
+    directory = Path(__file__).resolve().parent if base_dir is None else base_dir
+    path = directory / BASE_MODULE_NAME
+    if not path.is_file():
+        raise RuntimeError(
+            f"Shared installer base is missing: {path}. "
+            f"The Grok and OMP adapters require scripts/{BASE_MODULE_NAME}."
+        )
+    spec = importlib.util.spec_from_file_location("install_codex", path)
     assert spec and spec.loader
     module = importlib.util.module_from_spec(spec)
     sys.modules[spec.name] = module
@@ -415,11 +425,13 @@ def apply_plan(
                 snapshot["files"][action["target"]] = ic._sha256(stored.read_bytes())
         metadata = {
             "schema_version": 1,
+            "backup_format": ic.BACKUP_FORMAT,
             "previous_state": previous_state,
             "snapshot": snapshot,
             "manifest": manifest,
         }
         ic._atomic_write(backup / "metadata.json", json.dumps(metadata, ensure_ascii=False, indent=2).encode() + b"\n")
+        ic._write_backup_integrity(backup, metadata, snapshot)
         _write_transaction(home, backup, plan["actions"], committed=False)
         try:
             for action in plan["actions"]:
@@ -480,7 +492,9 @@ def apply_plan(
         return {"plan_id": plan["plan_id"], "backup": str(backup), "harness_version": manifest["harness_version"]}
 
 
-def _verify_snapshot(backup: Path, snapshot: dict[str, Any]) -> None:
+def _verify_snapshot(backup: Path, metadata: dict[str, Any]) -> None:
+    ic._verify_backup_integrity(backup, metadata)
+    snapshot = metadata.get("snapshot", {})
     for relative, digest in snapshot.get("directories", {}).items():
         stored = backup / "directories" / relative
         if ic._tree_hash(stored) != digest:
@@ -521,7 +535,7 @@ def _restore_backup(home: Path, backup: Path) -> None:
     metadata = ic._read_json(backup / "metadata.json")
     snapshot = metadata.get("snapshot", {})
     ignores = _source_ignores(metadata.get("manifest") or {})
-    _verify_snapshot(backup, snapshot)
+    _verify_snapshot(backup, metadata)
     for relative in snapshot.get("created", []):
         target = ic._safe_target(home, relative)
         stash = ic.unmanaged_stash_dir(backup, relative)
@@ -569,7 +583,7 @@ def rollback(home: Path) -> dict[str, Any]:
         _installed_matches_state(home, state)
         backup = Path(state["last_backup"])
         metadata = ic._read_json(backup / "metadata.json")
-        _verify_snapshot(backup, metadata.get("snapshot", {}))
+        _verify_snapshot(backup, metadata)
         previous = metadata.get("previous_state")
         actions = [
             {

@@ -1,6 +1,6 @@
 ---
 name: project-memory
-description: "Automatically retrieve a few relevant current project contracts or major decision records before asking the user about an issue that may already be decided. Do not use for facts cheaply recoverable from current code and tests or when the relevant authority is already open."
+description: "Retrieve relevant current project contracts or major decision records before asking about an issue that may already be decided. Skip facts recoverable from code and tests, or when the relevant authority is open."
 ---
 
 # Project Memory

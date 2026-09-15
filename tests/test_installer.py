@@ -172,15 +172,19 @@ class InstallerTests(unittest.TestCase):
     def test_managed_directories_ignore_python_cache_files(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)
-        source_cache = ROOT / "src" / "codex" / "skills" / "work-governance" / "__pycache__"
-        source_cache.mkdir(exist_ok=True)
-        cache_file = source_cache / "temporary.pyc"
-        cache_file.write_bytes(b"not-managed")
-        self.addCleanup(source_cache.rmdir)
-        self.addCleanup(cache_file.unlink, missing_ok=True)
+        # Use a disposable copy so the check never writes inside the checkout.
+        portable_repo = Path(temporary.name) / "cache-harness"
+        shutil.copytree(
+            ROOT,
+            portable_repo,
+            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "*.pyo"),
+        )
+        source_cache = portable_repo / "src" / "codex" / "skills" / "work-governance" / "__pycache__"
+        source_cache.mkdir()
+        (source_cache / "temporary.pyc").write_bytes(b"not-managed")
 
-        plan = install_codex.build_plan(home, ROOT)
-        install_codex.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+        plan = install_codex.build_plan(home, portable_repo)
+        install_codex.apply_plan(home, plan["plan_id"], repo_root=portable_repo)
 
         self.assertFalse((home / "skills" / "work-governance" / "__pycache__").exists())
 

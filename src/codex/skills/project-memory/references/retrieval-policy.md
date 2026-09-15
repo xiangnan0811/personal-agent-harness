@@ -43,6 +43,14 @@ identity alias is written; a size or validation failure leaves no alias.
 An occupied destination is rejected rather than merged. The optional
 identity-link file is separately bounded to 200 links and 32 KiB.
 
+## Matching
+
+Search is lexical, not semantic. Case-folded terms are matched against topic,
+keywords, anchor, scope, and source, with conservative English suffix folding so
+that `tests`, `testing`, and `tested` still reach `test`. Non-ASCII terms match
+by substring. A paraphrase that shares no term does not match, so an empty
+result is not evidence that no convention exists.
+
 ## Result meanings
 
 - `matches`: read only the returned current sources, up to the requested limit.
@@ -59,6 +67,11 @@ identity-link file is separately bounded to 200 links and 32 KiB.
   `docs/contracts/`, and `docs/decisions/` without scanning task history.
 - `needs_link`: an unscoped remote or root-commit index exists. Do not treat it
   as this checkout's memory; associate it explicitly with `link_identity.py`.
+- Non-success outcomes also carry a `hint` field naming the next step: seed
+  pointers (`no_index`), search current authority directly rather than re-seeding
+  (`no_relevant_records`), repair the listed sources (any `degraded` result with
+  stale pointers, and audit `issues`), or link the identity (`needs_link`).
+  Report that hint instead of concluding that the project has no convention.
 - command error with exit code 2: the index structure is unreadable. Do not
   translate this into "the project has no decision."
 

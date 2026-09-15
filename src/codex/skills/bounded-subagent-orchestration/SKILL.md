@@ -1,6 +1,6 @@
 ---
 name: bounded-subagent-orchestration
-description: "Coordinate bounded, read-only subagent delegation for separable investigations that would otherwise consume substantial main-thread context. Use only when the compression benefit exceeds dispatch cost; keep requirements, decisions, writes, and final verification in the main thread."
+description: "Coordinate bounded, read-only subagent delegation for separable investigations that would otherwise consume substantial main-thread context. Use only when compression exceeds dispatch cost; keep requirements, decisions, writes, and verification in the main thread."
 ---
 
 # Bounded Subagent Orchestration

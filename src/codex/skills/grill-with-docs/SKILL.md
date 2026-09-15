@@ -1,6 +1,6 @@
 ---
 name: grill-with-docs
-description: "Automatically investigate and resolve material user-owned decisions for non-trivial features, behavior changes, architecture, APIs, data models, migrations, compatibility, failure policy, rollback, or risk. Exit silently when repository evidence and prior decisions already settle the work; do not trigger for factual answers, evidence-only review, fully specified low-risk work, or technical choices the agent can verify. When the user explicitly asks to grill, stress-test, or push on a design, run the explicit deep interview instead of the silent auto check."
+description: "Resolve material user-owned decisions on non-trivial behavior, architecture, APIs, data models, migrations, compatibility, or risk. Exit silently when evidence and prior decisions settle it; skip factual answers, evidence-only review, fully specified low-risk work, and agent-verifiable choices. An explicit grill or stress-test request runs the deep interview."
 ---
 
 # Grill With Docs

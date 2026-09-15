@@ -281,6 +281,46 @@ class ReviewRegressionTests(unittest.TestCase):
             install_grok.rollback(home)
         self.assertEqual(original, (home / "skills" / "work-governance" / "SKILL.md").read_bytes())
 
+    def test_backup_metadata_tampering_is_detected(self) -> None:
+        for name, module in (("grok", install_grok), ("omp", install_omp)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-metadata-tamper"
+                home.mkdir()
+                plan = module.build_plan(home, ROOT)
+                module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                backup = Path(json.loads((home / module.STATE_NAME).read_text(encoding="utf-8"))["last_backup"])
+                metadata = json.loads((backup / "metadata.json").read_text(encoding="utf-8"))
+                metadata["previous_state"] = {"harness_version": "0.0.1"}
+                (backup / "metadata.json").write_text(
+                    json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
+                with self.assertRaisesRegex(module.InstallError, "integrity"):
+                    module.rollback(home)
+
+    def test_missing_integrity_sidecar_blocks_rollback(self) -> None:
+        for name, module in (("grok", install_grok), ("omp", install_omp)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-no-sidecar"
+                home.mkdir()
+                plan = module.build_plan(home, ROOT)
+                module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                backup = Path(json.loads((home / module.STATE_NAME).read_text(encoding="utf-8"))["last_backup"])
+                # A current-format backup without its sidecar must not silently fall
+                # back to legacy handling, which trusted `created` and deleted paths.
+                (backup / "integrity.json").unlink()
+                victim = home / "not-managed-by-harness.txt"
+                victim.write_text("keep me\n", encoding="utf-8")
+                metadata = json.loads((backup / "metadata.json").read_text(encoding="utf-8"))
+                metadata["snapshot"].setdefault("created", []).append(victim.name)
+                (backup / "metadata.json").write_text(
+                    json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
+                )
+
+                with self.assertRaisesRegex(module.InstallError, "missing its integrity sidecar"):
+                    module.rollback(home)
+
+                self.assertTrue(victim.exists())
+
     def test_recover_refuses_edits_after_interrupt(self) -> None:
         home = self.base / "grok-recover-edit"
         home.mkdir()
@@ -346,6 +386,8 @@ class ReviewRegressionTests(unittest.TestCase):
             item for item in metadata["snapshot"].get("created", []) if item != target_rel
         ]
         (backup / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # Keep the backup internally consistent after the rewrite.
+        install_omp.ic._write_backup_integrity(backup, metadata, metadata["snapshot"])
 
         def partial_restore(home_path: Path, backup_path: Path) -> None:
             snapshot = json.loads((Path(backup_path) / "metadata.json").read_text(encoding="utf-8"))["snapshot"]
@@ -656,9 +698,12 @@ class ReviewRegressionTests(unittest.TestCase):
         metadata["previous_state"] = {**state, "harness_version": "0.0.1"}
         metadata["snapshot"]["files"] = {"AGENTS.md": install_omp.ic._sha256(stored.read_bytes())}
         metadata["snapshot"]["blocks"] = {}
+        # A backup written before the format marker and its sidecar existed.
+        metadata.pop("backup_format", None)
         (backup / "metadata.json").write_text(
             json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8"
         )
+        (backup / "integrity.json").unlink(missing_ok=True)
         original_write = install_omp.ic._atomic_write
 
         def write(path: Path, data: bytes) -> None:
@@ -695,7 +740,10 @@ class ReviewRegressionTests(unittest.TestCase):
         if "AGENTS.md" not in created:
             created.append("AGENTS.md")
         metadata["snapshot"] = {"directories": {}, "created": created}
+        # A backup written before the format marker and its sidecar existed.
+        metadata.pop("backup_format", None)
         (backup / "metadata.json").write_text(json.dumps(metadata, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        (backup / "integrity.json").unlink(missing_ok=True)
         install_omp.rollback(home)
         self.assertFalse((home / "skills" / "work-governance").exists())
         self.assertFalse((home / install_omp.STATE_NAME).exists())

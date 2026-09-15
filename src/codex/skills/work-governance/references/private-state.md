@@ -24,7 +24,8 @@ data, source bodies, command logs, or routine chronology in a record.
 
 Schema 1 record files remain the compatibility view for older helpers: they
 contain only the original fields. Revision, workspace identity, and cancelled
-status live in a sibling `extensions/` file that older helpers ignore.
+status live in a sibling `extensions/` file that older helpers ignore; a current
+extension also carries `core_digest`, the digest of the core it was written with.
 Cancelled records appear as `blocked` in the schema 1 file. If an older helper
 updates the schema 1 file after a newer helper wrote the extension, the next
 read records a new revision bound to that observed core so a stale observation
@@ -54,10 +55,22 @@ metadata. The installer does not migrate this private store.
    At least one compact evidence item is required. A revision mismatch is a
    conflict. Run `cancel <id> --expected-revision <n>` for explicit abandonment;
    cancelled is not completed. Terminal records are immutable and are deleted
-   automatically after seven days on a later command.
-5. After recovery, compare `baseline:head=` evidence with the current tree
+   automatically after seven days by the next mutating command.
+5. Read-only commands (`show`, `current`, `list`) never create the store, never
+   take its lock, never finish a pending write, and never reconcile an extension
+   file. The core record and its extension are separate files that a writer
+   replaces one at a time, so a read proves the pair belongs together rather than
+   trusting two identical reads: the writer's `.commit` marker must be absent
+   immediately before and after the pair, and a newer extension's `core_digest`
+   must match the core. A pair that fails either witness is retried, and a store
+   that keeps changing, or an interrupted write that is still pending, is
+   reported with a non-zero exit instead of returning a hybrid record or a
+   fabricated revision: retry, or run any mutating command (`create`, `update`,
+   `complete`, `cancel`, `prune`) to complete recovery. A read on a store that
+   does not exist returns no records and creates nothing.
+6. After recovery, compare `baseline:head=` evidence with the current tree
    before executing the recorded next action.
-6. `list` returns compact summaries; `show <id>` returns one complete record.
+7. `list` returns compact summaries; `show <id>` returns one complete record.
 
 Every command accepts `--state-root` for isolated verification. A state root
 inside a Git repository is rejected.

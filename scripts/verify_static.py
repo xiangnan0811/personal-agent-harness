@@ -17,6 +17,27 @@ LIVE_SCENARIOS = ROOT / "harness" / "live-scenarios.json"
 CROSS_TOOL_CONTRACT = ROOT / "docs" / "contracts" / "cross-tool-adapter.md"
 CROSS_TOOL_SCENARIOS = ROOT / "harness" / "cross-tool-acceptance.json"
 
+# Behavioral rules every platform entrypoint must carry in the same words.
+# Platform-specific syntax (skill-reference prefixes, native command names) and
+# platform-only paragraphs stay outside this list on purpose.
+SHARED_ENTRYPOINT_RULES = (
+    "A read-only request stays read-only",
+    "Skip only if routed earlier in this session",
+    "Use it also for new non-trivial investigations",
+    "Direct specialist requests and assigned child roles use their own skill "
+    "without restarting routing",
+    "Do not create tasks, plans, journals, or framework directories merely to "
+    "classify work",
+    "Keep recovery state private",
+    "Verify actual outcomes and synchronize affected specs",
+    "READY is not authorization",
+)
+ENTRYPOINTS = {
+    "codex": ROOT / "src" / "codex" / "agents-blocks" / "work-governance.md",
+    "grok": ROOT / "src" / "grok" / "rules" / "personal-agent-harness.md",
+    "omp": ROOT / "src" / "omp" / "agents-blocks" / "personal-agent-harness.md",
+}
+
 
 def fail(message: str) -> None:
     raise AssertionError(message)
@@ -24,6 +45,22 @@ def fail(message: str) -> None:
 
 def read(path: Path) -> str:
     return path.read_text(encoding="utf-8")
+
+
+def normalized(text: str) -> str:
+    """Collapse wrapping so a rule can be compared across differently wrapped files."""
+    return " ".join(text.split())
+
+
+def entrypoint_rule_drift(texts: dict[str, str]) -> dict[str, list[str]]:
+    """Return the shared rules missing from each platform entrypoint."""
+    drift = {}
+    for platform, text in texts.items():
+        body = normalized(text)
+        missing = [rule for rule in SHARED_ENTRYPOINT_RULES if rule not in body]
+        if missing:
+            drift[platform] = missing
+    return drift
 
 
 def validate_skill(path: Path, expected_name: str) -> str:
@@ -152,6 +189,10 @@ def main() -> int:
         fail("Codex and Grok manifests must share harness_version")
     if omp_manifest.get("harness_version") != manifest.get("harness_version"):
         fail("Codex and OMP manifests must share harness_version")
+    if grok_manifest.get("managed_directories") != manifest.get("managed_directories"):
+        fail("Grok managed_directories must match the canonical Codex list")
+    if omp_manifest.get("managed_directories") != manifest.get("managed_directories"):
+        fail("OMP managed_directories must match the canonical Codex list")
     if grok_manifest.get("ignored_source_names") != ["agents"]:
         fail("Grok adapter must ignore Codex agents descriptors")
     if omp_manifest.get("ignored_source_names") != ["agents"]:
@@ -179,6 +220,12 @@ def main() -> int:
     ):
         if required not in omp_rule:
             fail(f"Missing OMP adapter trigger: {required}")
+    drift = entrypoint_rule_drift({name: read(path) for name, path in ENTRYPOINTS.items()})
+    if drift:
+        details = "; ".join(
+            f"{platform} is missing {missing[0]!r}" for platform, missing in drift.items()
+        )
+        fail(f"Shared entrypoint rules have drifted: {details}")
     platform_notes = read(ROOT / "src/codex/skills/work-governance/references/platform-adapters.md")
     for required in ("grok inspect", "Native capabilities are candidates", "omp commit",
                      "/review", "~/.omp/wt", "Do not write `config.yml`",

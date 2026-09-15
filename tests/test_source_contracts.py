@@ -1,13 +1,38 @@
+"""Contracts for the shipped skills and harness documents.
+
+Two assertion kinds live here on purpose:
+
+- Prose pins (`assertIn` on rule text) guard wording that the always-on
+  entrypoints and the adapter contract refer to, so a rephrase is a deliberate
+  contract change rather than an accident.
+- Value and behavior assertions import the bundled helper and check what it
+  actually enforces, so refactoring the source cannot fail a test whose behavior
+  is unchanged.
+
+Prefer the second kind whenever the fact is observable from code or a command.
+"""
 from __future__ import annotations
 
+import importlib.util
 import json
 import subprocess
+import sys
 import tempfile
 import unittest
 from pathlib import Path
 
 
 ROOT = Path(__file__).resolve().parents[1]
+
+
+def load_module(name: str, path: Path):
+    """Load a bundled helper so contracts can assert behavior and values."""
+    spec = importlib.util.spec_from_file_location(name, path)
+    assert spec and spec.loader
+    module = importlib.util.module_from_spec(spec)
+    sys.modules[name] = module
+    spec.loader.exec_module(module)
+    return module
 
 
 class SourceContractTests(unittest.TestCase):
@@ -228,24 +253,25 @@ class SourceContractTests(unittest.TestCase):
         skill_root = ROOT / "src" / "codex" / "skills" / "work-governance"
         skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
         reference = (skill_root / "references" / "private-state.md").read_text(encoding="utf-8")
-        helper = (skill_root / "scripts" / "private_work_state.py").read_text(encoding="utf-8")
+        helper = load_module("contract_private_work_state", skill_root / "scripts" / "private_work_state.py")
 
         self.assertIn("references/private-state.md", skill)
         self.assertIn("from the loaded skill root, never from the project cwd", reference)
         self.assertIn("seven days", reference)
         self.assertIn("must never be created merely to classify", reference)
         self.assertIn("inside a Git repository is rejected", reference)
-        self.assertIn("RETENTION_DAYS = 7", helper)
-        self.assertIn("MAX_RECORDS = 200", helper)
-        self.assertIn("MAX_RECORD_BYTES = 32 * 1024", helper)
-        self.assertIn("MAX_STORE_BYTES = 2 * 1024 * 1024", helper)
-        self.assertIn('STATE_DIR_NAME = "private-work-state"', helper)
+        # Assert the enforced values, not the source formatting of the constants.
+        self.assertEqual(7, helper.RETENTION_DAYS)
+        self.assertEqual(200, helper.MAX_RECORDS)
+        self.assertEqual(32 * 1024, helper.MAX_RECORD_BYTES)
+        self.assertEqual(2 * 1024 * 1024, helper.MAX_STORE_BYTES)
+        self.assertEqual("private-work-state", helper.STATE_DIR_NAME)
 
     def test_project_memory_is_pointer_only_bounded_and_implicitly_available(self) -> None:
         skill_root = ROOT / "src" / "codex" / "skills" / "project-memory"
         skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
         policy = (skill_root / "references" / "retrieval-policy.md").read_text(encoding="utf-8")
-        helper = (skill_root / "scripts" / "project_memory.py").read_text(encoding="utf-8")
+        helper = load_module("contract_project_memory", skill_root / "scripts" / "project_memory.py")
         metadata = (skill_root / "agents" / "openai.yaml").read_text(encoding="utf-8")
 
         self.assertIn("Two-stage retrieval", skill)
@@ -253,25 +279,25 @@ class SourceContractTests(unittest.TestCase):
         self.assertIn("no relevant match is not a failure", skill)
         self.assertIn("never copies document bodies", policy)
         self.assertIn("Read, search, and audit operations do not write state", policy)
-        self.assertIn("MAX_ENTRIES = 128", helper)
-        self.assertIn("MAX_INDEX_BYTES = 128 * 1024", helper)
-        self.assertIn("MAX_STORE_BYTES = 4 * 1024 * 1024", helper)
-        self.assertIn('STATE_DIR_NAME = "project-memory"', helper)
+        self.assertEqual(128, helper.MAX_ENTRIES)
+        self.assertEqual(128 * 1024, helper.MAX_INDEX_BYTES)
+        self.assertEqual(4 * 1024 * 1024, helper.MAX_STORE_BYTES)
+        self.assertEqual("project-memory", helper.STATE_DIR_NAME)
         self.assertIn("allow_implicit_invocation: true", metadata)
 
     def test_project_adapter_is_private_bounded_and_implicitly_available(self) -> None:
         skill_root = ROOT / "src" / "codex" / "skills" / "project-adapter"
         skill = (skill_root / "SKILL.md").read_text(encoding="utf-8")
         reference = (skill_root / "references" / "private-profile.md").read_text(encoding="utf-8")
-        helper = (skill_root / "scripts" / "project_adapter.py").read_text(encoding="utf-8")
+        helper = load_module("contract_project_adapter", skill_root / "scripts" / "project_adapter.py")
         metadata = (skill_root / "agents" / "openai.yaml").read_text(encoding="utf-8")
 
         self.assertIn("without initializing a\nframework or writing into the repository", skill)
         self.assertIn("never stores the project path", reference)
-        self.assertIn("MAX_RECORDS = 200", helper)
-        self.assertIn("MAX_RECORD_BYTES = 32 * 1024", helper)
-        self.assertIn("MAX_STORE_BYTES = 2 * 1024 * 1024", helper)
-        self.assertIn('STATE_DIR_NAME = "project-adapters"', helper)
+        self.assertEqual(200, helper.MAX_RECORDS)
+        self.assertEqual(32 * 1024, helper.MAX_RECORD_BYTES)
+        self.assertEqual(2 * 1024 * 1024, helper.MAX_STORE_BYTES)
+        self.assertEqual("project-adapters", helper.STATE_DIR_NAME)
         self.assertIn("allow_implicit_invocation: true", metadata)
 
     def test_orchestration_and_review_are_decoupled_and_bounded(self) -> None:
