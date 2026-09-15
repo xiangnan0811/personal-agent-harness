@@ -47,6 +47,13 @@ class PrivateWorkStateTests(unittest.TestCase):
         values.update(overrides)
         return private_work_state.create_record(self.root, **values)
 
+    def published_store_bytes(self) -> int:
+        return sum(
+            item.stat().st_size
+            for folder in ("records", "extensions")
+            for item in (self.root / folder).glob("*.json")
+        )
+
     def make_directory_link(self, link: Path, target: Path) -> None:
         if os.name == "nt":
             result = subprocess.run(
@@ -408,6 +415,81 @@ class PrivateWorkStateTests(unittest.TestCase):
 
         with self.assertRaisesRegex(private_work_state.StateError, "store exceeds 100 bytes"):
             self.create()
+
+    def test_two_staged_halves_cannot_overshoot_the_store_budget(self) -> None:
+        record = self.create()
+        core_size = (self.root / "records" / f"{record['id']}.json").stat().st_size
+        extension_size = (self.root / "extensions" / f"{record['id']}.json").stat().st_size
+        for folder in ("records", "extensions"):
+            for item in (self.root / folder).glob("*.json"):
+                item.unlink()
+
+        previous = private_work_state.MAX_STORE_BYTES
+        # Each half fits on its own, so only the whole-record projection fits.
+        private_work_state.MAX_STORE_BYTES = max(core_size, extension_size) + 5
+        self.addCleanup(setattr, private_work_state, "MAX_STORE_BYTES", previous)
+
+        with self.assertRaisesRegex(private_work_state.StateError, "store exceeds"):
+            self.create()
+        # The rejected write published nothing.
+        self.assertEqual([], list((self.root / "records").glob("*.json")))
+        self.assertEqual([], list((self.root / "extensions").glob("*.json")))
+
+    def test_update_that_shrinks_is_not_refused_by_the_store_budget(self) -> None:
+        record = self.create(scope="x" * 400)
+        before = self.published_store_bytes()
+        updated = private_work_state.update_record(
+            self.root, record["id"], scope="tiny", expected_revision=record["revision"]
+        )
+        after = self.published_store_bytes()
+        self.assertLess(after, before)
+
+        previous = private_work_state.MAX_STORE_BYTES
+        # Below the current published size: only the replaced files may be
+        # deducted, otherwise a shrinking update is refused.
+        private_work_state.MAX_STORE_BYTES = after + 10
+        self.addCleanup(setattr, private_work_state, "MAX_STORE_BYTES", previous)
+
+        private_work_state.update_record(
+            self.root, updated["id"], next_action="smaller", expected_revision=updated["revision"]
+        )
+        self.assertLessEqual(self.published_store_bytes(), private_work_state.MAX_STORE_BYTES)
+
+    def test_named_record_from_another_project_is_not_current(self) -> None:
+        other = self.base / "other-project"
+        other.mkdir()
+        record = self.create()
+
+        resolved = private_work_state.resolve_current(self.root, other, record_id=record["id"])
+
+        self.assertEqual("other_project", resolved["outcome"])
+        self.assertIsNone(resolved["record"])
+        self.assertEqual(record["id"], resolved["candidates"][0]["id"])
+        self.assertIsNone(
+            private_work_state.current_record(self.root, other, record_id=record["id"])
+        )
+        # The same id still resolves where it belongs.
+        self.assertEqual(
+            record["id"],
+            private_work_state.current_record(self.root, self.project, record_id=record["id"])["id"],
+        )
+
+    def test_terminal_record_is_not_resolved_as_current_by_id(self) -> None:
+        record = self.create()
+        private_work_state.cancel_record(
+            self.root, record["id"], expected_revision=record["revision"]
+        )
+
+        resolved = private_work_state.resolve_current(
+            self.root, self.project, record_id=record["id"]
+        )
+
+        self.assertEqual("inactive", resolved["outcome"])
+        self.assertIsNone(resolved["record"])
+        self.assertEqual(record["id"], resolved["candidates"][0]["id"])
+        self.assertIsNone(
+            private_work_state.current_record(self.root, self.project, record_id=record["id"])
+        )
 
     def test_completion_requires_compact_evidence(self) -> None:
         record = self.create(evidence=[])

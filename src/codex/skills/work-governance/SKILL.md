@@ -29,8 +29,9 @@ skill; they need not load this one first.
   research when allowed; keep decisions, writes, and final verification with
   the main agent unless an implementation role is explicitly authorized.
 - **Recovery needed:** cross-session or long-running work uses
-  [private state](references/private-state.md). Reuse matching state and verify
-  its current baseline. No state facility: continue in the thread.
+  [private state](references/private-state.md). Reuse matching state and
+  re-verify the current tree and change set before continuing. No state
+  facility: continue in the thread.
 - **User decision:** after research, an unresolved material behavior, scope,
   risk, or authorization choice uses `$grill-with-docs`. If `$grill-with-docs`
   is unavailable, use ordinary user interaction with the same boundary.

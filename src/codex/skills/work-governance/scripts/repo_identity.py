@@ -235,7 +235,14 @@ def recorded_head(evidence: list[str]) -> str | None:
     return None
 
 
-def baseline_applies(project: Path, evidence: list[str], *, git_text_fn: GitText | None = None) -> bool | None:
+def head_matches(project: Path, evidence: list[str], *, git_text_fn: GitText | None = None) -> bool | None:
+    """Whether the recorded HEAD still matches the current HEAD.
+
+    Deliberately narrower than "the recorded baseline still applies". Branch,
+    module, staged content, unstaged edits, and untracked files are not compared,
+    so a True result is not evidence that an earlier verification still holds and
+    must not be reused as one. `None` means the evidence carries no usable HEAD.
+    """
     recorded = recorded_head(evidence)
     if recorded is None:
         return None

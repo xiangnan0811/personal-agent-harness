@@ -64,7 +64,7 @@ This adds no task journal or framework. The tool-neutral requirements are in
 It does not manage Codex configuration, system skills, agents, project files,
 secrets, caches, or task history.
 
-This source targets release `0.9.0`; all three installer manifests use that
+This source targets release `0.9.1`; all three installer manifests use that
 version. Verify the upstream tag and commit when selecting a release; local
 tags alone do not establish the latest upstream version. An installation at
 `0.9.0-local.21` can upgrade to `0.9.0`. Installing an older 0.8.x version is

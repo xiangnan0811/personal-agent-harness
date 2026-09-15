@@ -26,6 +26,7 @@ def load(name: str, path: Path):
 adapter = load("round1_adapter", SKILLS / "project-adapter/scripts/project_adapter.py")
 memory = load("round1_memory", SKILLS / "project-memory/scripts/project_memory.py")
 state = load("round1_state", SKILLS / "work-governance/scripts/private_work_state.py")
+linker = load("round1_linker", SKILLS / "work-governance/scripts/link_identity.py")
 
 
 def git(root: Path, *args: str) -> str:
@@ -138,6 +139,242 @@ class Round1IdentityTests(unittest.TestCase):
             first["id"],
             state.current_record(state_root, project, record_id=first["id"])["id"],
         )
+
+    def test_named_record_from_a_sibling_worktree_is_flagged_not_denied(self) -> None:
+        repo = self.base / "repo"
+        init_repo(repo)
+        (repo / "AGENTS.md").write_text("rules\n", encoding="utf-8")
+        git(repo, "add", ".")
+        git(repo, "commit", "-m", "fixture")
+        worktree = repo / ".worktrees" / "feature"
+        git(repo, "worktree", "add", str(worktree), "-b", "feature", "HEAD")
+        state_root = self.base / "state"
+
+        feature = state.create_record(
+            state_root, project=worktree, goal="feature change", scope="feature", next_action="edit"
+        )
+        resolved = state.resolve_current(state_root, repo, record_id=feature["id"])
+
+        # A sibling worktree is a continuation of the same repository, but the
+        # caller must not assume this workspace's paths or change set.
+        self.assertEqual("current", resolved["outcome"])
+        self.assertFalse(resolved["workspace_match"])
+        self.assertEqual(feature["id"], resolved["record"]["id"])
+
+    def test_named_record_from_an_independent_clone_is_other_project(self) -> None:
+        origin = self.base / "origin"
+        init_repo(origin)
+        (origin / "AGENTS.md").write_text("rules\n", encoding="utf-8")
+        git(origin, "add", ".")
+        git(origin, "commit", "-m", "fixture")
+        clone = self.base / "clone"
+        subprocess.check_output(
+            ["git", "clone", str(origin), str(clone)], text=True, stderr=subprocess.STDOUT
+        )
+        state_root = self.base / "state"
+        head = git(origin, "rev-parse", "HEAD")[:12]
+        record = state.create_record(
+            state_root,
+            project=origin,
+            goal="origin work",
+            scope="origin",
+            next_action="edit",
+            evidence=[f"baseline:head={head}"],
+        )
+
+        resolved = state.resolve_current(state_root, clone, record_id=record["id"])
+
+        self.assertEqual("other_project", resolved["outcome"])
+        self.assertIsNone(resolved["record"])
+        # An identical HEAD is not a reason to resume another checkout's work.
+        self.assertTrue(resolved["head_matches"])
+        self.assertIsNone(state.current_record(state_root, clone, record_id=record["id"]))
+
+    def test_head_matches_proves_only_head_equality(self) -> None:
+        repo = self.base / "repo"
+        init_repo(repo)
+        tracked = repo / "tracked.txt"
+        tracked.write_text("committed\n", encoding="utf-8")
+        git(repo, "add", ".")
+        git(repo, "commit", "-m", "fixture")
+        state_root = self.base / "state"
+        head = git(repo, "rev-parse", "HEAD")[:12]
+        record = state.create_record(
+            state_root,
+            project=repo,
+            goal="dirty tree",
+            scope="dirty",
+            next_action="edit",
+            evidence=[f"baseline:head={head}"],
+        )
+
+        self.assertTrue(
+            state.resolve_current(state_root, repo, record_id=record["id"])["head_matches"]
+        )
+
+        tracked.write_text("modified after the baseline\n", encoding="utf-8")
+        self.assertNotEqual("", git(repo, "status", "--porcelain"))
+        # HEAD still matches on a dirty tree, so the field must not be read as
+        # "the recorded baseline still applies".
+        self.assertTrue(
+            state.resolve_current(state_root, repo, record_id=record["id"])["head_matches"]
+        )
+
+        bare = state.create_record(
+            state_root, project=repo, goal="no baseline", scope="no-baseline", next_action="edit"
+        )
+        self.assertTrue(
+            state.resolve_current(state_root, repo, record_id=bare["id"])["head_matches"]
+        )
+
+        # A non-Git project records no baseline, so there is nothing to compare.
+        plain = self.base / "plain"
+        plain.mkdir()
+        plain_record = state.create_record(
+            state_root, project=plain, goal="no baseline at all", scope="plain", next_action="edit"
+        )
+        self.assertIsNone(
+            state.resolve_current(state_root, plain, record_id=plain_record["id"])["head_matches"]
+        )
+
+    def test_schema_one_record_is_current_by_id_in_its_own_checkout(self) -> None:
+        repo = self.base / "repo"
+        init_repo(repo)
+        (repo / "AGENTS.md").write_text("rules\n", encoding="utf-8")
+        git(repo, "add", ".")
+        git(repo, "commit", "-m", "fixture")
+        state_root = self.base / "state"
+        record_id = "20260912T120000Z-abcd1234"
+        records = state_root / "records"
+        records.mkdir(parents=True)
+        (records / f"{record_id}.json").write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "id": record_id,
+                    "project_key": state.inspect_workspace(repo).legacy_cwd_key,
+                    "goal": "legacy",
+                    "scope": "old",
+                    "status": "active",
+                    "decision_refs": [],
+                    "next_action": "continue",
+                    "evidence": ["ok"],
+                    "blockers": [],
+                    "created_at": "2026-09-12T12:00:00Z",
+                    "updated_at": "2026-09-12T12:00:00Z",
+                    "completed_at": None,
+                }
+            ),
+            encoding="utf-8",
+        )
+
+        self.assertEqual("current", state.resolve_current(state_root, repo)["outcome"])
+
+        # An explicit id must agree with auto-discovery about the same checkout.
+        # A legacy record's project key is a path hash, not a repository key.
+        resolved = state.resolve_current(state_root, repo, record_id=record_id)
+        self.assertEqual("current", resolved["outcome"])
+        self.assertEqual(record_id, resolved["record"]["id"])
+        self.assertTrue(resolved["workspace_match"])
+
+        # A legacy record from another directory is still another project.
+        other = self.base / "other"
+        other.mkdir()
+        self.assertEqual(
+            "other_project",
+            state.resolve_current(state_root, other, record_id=record_id)["outcome"],
+        )
+
+        # The same checkout's subdirectory is a continuation, not this workspace:
+        # a legacy path key still distinguishes the directory that recorded it.
+        subdirectory = repo / "sub"
+        subdirectory.mkdir()
+        at_subdirectory = state.resolve_current(state_root, subdirectory, record_id=record_id)
+        self.assertEqual("current", at_subdirectory["outcome"])
+        self.assertFalse(at_subdirectory["workspace_match"])
+
+    def test_repository_link_does_not_claim_the_source_worktree(self) -> None:
+        origin = self.base / "origin"
+        init_repo(origin)
+        (origin / "AGENTS.md").write_text("rules\n", encoding="utf-8")
+        git(origin, "add", ".")
+        git(origin, "commit", "-m", "fixture")
+        origin_worktree = origin / ".worktrees" / "feature"
+        git(origin, "worktree", "add", str(origin_worktree), "-b", "feature", "HEAD")
+        clone = self.base / "clone"
+        subprocess.check_output(
+            ["git", "clone", str(origin), str(clone)], text=True, stderr=subprocess.STDOUT
+        )
+        state_root = self.base / "state"
+        state_root.mkdir()
+
+        record = state.create_record(
+            state_root,
+            project=origin_worktree,
+            goal="feature work",
+            scope="feature",
+            next_action="edit",
+        )
+        # Associate the clone with the origin's records, as a relocation would.
+        linker.link(
+            "work-state",
+            clone,
+            state.project_key(origin),
+            state_root=state_root,
+            apply=True,
+            expected_key=state.project_key(clone),
+        )
+
+        resolved = state.resolve_current(state_root, clone, record_id=record["id"])
+        self.assertEqual("current", resolved["outcome"])
+        # A repository-level association does not say which checkout recorded
+        # the work, so it cannot claim the clone's workspace.
+        self.assertFalse(resolved["workspace_match"])
+        # The auto-discovery path must not claim it either.
+        auto = state.resolve_current(state_root, clone)
+        self.assertEqual("current", auto["outcome"])
+        self.assertFalse(auto["workspace_match"])
+
+    def test_linked_repository_keeps_worktrees_as_separate_workspaces(self) -> None:
+        origin = self.base / "origin"
+        init_repo(origin)
+        (origin / "AGENTS.md").write_text("rules\n", encoding="utf-8")
+        git(origin, "add", ".")
+        git(origin, "commit", "-m", "fixture")
+        clone = self.base / "clone"
+        subprocess.check_output(
+            ["git", "clone", str(origin), str(clone)], text=True, stderr=subprocess.STDOUT
+        )
+        worktree = clone / ".worktrees" / "feature"
+        git(clone, "worktree", "add", str(worktree), "-b", "feature", "HEAD")
+        state_root = self.base / "state"
+        state_root.mkdir()
+
+        # Associate the clone with the origin's records, as a relocation would.
+        state.create_record(
+            state_root, project=origin, goal="origin work", scope="origin", next_action="edit"
+        )
+        linker.link(
+            "work-state",
+            clone,
+            state.project_key(origin),
+            state_root=state_root,
+            apply=True,
+            expected_key=state.project_key(clone),
+        )
+        record = state.create_record(
+            state_root, project=clone, goal="clone work", scope="clone", next_action="edit"
+        )
+
+        at_clone = state.resolve_current(state_root, clone, record_id=record["id"])
+        self.assertEqual("current", at_clone["outcome"])
+        self.assertTrue(at_clone["workspace_match"])
+
+        # The linked repository is shared, but a worktree of that same checkout
+        # is still a different workspace.
+        at_worktree = state.resolve_current(state_root, worktree, record_id=record["id"])
+        self.assertEqual("current", at_worktree["outcome"])
+        self.assertFalse(at_worktree["workspace_match"])
 
     def test_revision_conflict_and_cancel(self) -> None:
         project = self.base / "project"

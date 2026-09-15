@@ -40,7 +40,18 @@ metadata. The installer does not migrate this private store.
    otherwise `--goal` plus the current workspace. The helper returns `current`,
    `none`, or `ambiguous` with named candidates; it does not pick the newest
    active record when more than one still matches, and it does not select a
-   record from another workspace when the current workspace has none. Reuse a
+   record from another workspace when the current workspace has none. `--id`
+   narrows the candidates and never bypasses those checks: a completed or
+   cancelled id returns `inactive`, and an id recorded in another repository
+   returns `other_project` with no record to resume. Read such a record with
+   `show` instead of continuing it here. A `current` result also carries
+   `workspace_match`; false means the same repository recorded the work in a
+   different workspace — another worktree, another module path, or a checkout
+   associated with this repository after it moved — so treat it as a
+   continuation and re-check that tree rather than assuming this workspace's
+   paths. Only the recorded workspace key, or an identity link that maps it,
+   proves a match: a repository-level association does not identify the source
+   checkout. Reuse a
    matching active record rather than duplicating it. The helper rejects a
    second active record with the same project key, goal, and scope.
 2. Run `create` only when recovery state is justified. Creation must not pause
@@ -68,8 +79,12 @@ metadata. The installer does not migrate this private store.
    fabricated revision: retry, or run any mutating command (`create`, `update`,
    `complete`, `cancel`, `prune`) to complete recovery. A read on a store that
    does not exist returns no records and creates nothing.
-6. After recovery, compare `baseline:head=` evidence with the current tree
-   before executing the recorded next action.
+6. `current` reports `head_matches`, which is true when the recorded
+   `baseline:head=` still equals the current HEAD. That is all it proves: the
+   branch, module, staged content, unstaged edits, and untracked files are not
+   compared, so a true result is not evidence that an earlier verification still
+   holds. Compare the tree and the relevant change set before executing the
+   recorded next action.
 7. `list` returns compact summaries; `show <id>` returns one complete record.
 
 Every command accepts `--state-root` for isolated verification. A state root

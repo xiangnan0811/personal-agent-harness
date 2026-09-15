@@ -24,12 +24,18 @@ It never stores the project path, Git remote, repository name, file contents,
 script bodies, environment values, credentials, prompts, conversations, task
 history, or command output.
 
-Identity preference is explicit local id, hashed Git remote, hashed root commit,
-then a hashed local path. A single existing root-commit profile remains readable
-after adding a remote; multiple candidates require explicit resolution. An
-explicit id is itself hashed and is never written to the profile. A changed
-remote or local path may require the explicit identity-link helper described in
-the source README. Links store only keys, not paths, and never merge records.
+New identities are keyed, in order, by an explicit local id, the local Git
+common directory, then a hashed local path. The common-directory key is per
+repository, so worktrees of one repository share a repository key while two
+independent clones of the same remote do not. A workspace key derived from the
+checkout and the module path inside it distinguishes subdirectories and
+worktrees. Hashed Git remote and root-commit keys do not create new identities;
+they are read only as fallbacks, so a profile written by an earlier version
+stays usable when it is the single matching candidate, while multiple
+candidates require explicit resolution. An explicit id is itself hashed and is
+never written to the profile. Moving a project or associating two clones
+requires the explicit identity-link helper described in the source README.
+Links store only keys, not paths, and never merge records.
 
 One profile is limited to 32 KiB. A store accepts at most 200 profiles and 2 MiB.
 Discovery replaces the profile for the same project key instead of appending

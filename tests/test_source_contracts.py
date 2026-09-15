@@ -268,6 +268,10 @@ class SourceContractTests(unittest.TestCase):
         self.assertEqual(32 * 1024, helper.MAX_RECORD_BYTES)
         self.assertEqual(2 * 1024 * 1024, helper.MAX_STORE_BYTES)
         self.assertEqual("private-work-state", helper.STATE_DIR_NAME)
+        identity = (skill_root / "scripts" / "repo_identity.py").read_text(encoding="utf-8")
+        # Recovery reports HEAD equality under a name that says only that much.
+        self.assertIn("def head_matches", identity)
+        self.assertNotIn("baseline_applies", identity)
 
     def test_project_memory_is_pointer_only_bounded_and_implicitly_available(self) -> None:
         skill_root = ROOT / "src" / "codex" / "skills" / "project-memory"

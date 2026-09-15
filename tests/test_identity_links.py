@@ -60,6 +60,26 @@ class IdentityTests(unittest.TestCase):
                     expected_key=state.project_key(self.new))
         self.assertEqual(record["id"], state.current_record(self.root, self.new)["id"])
 
+    def test_work_state_move_governs_a_named_record(self):
+        self.root.mkdir()
+        record = state.create_record(self.root, project=self.old, goal="finish", scope="test", next_action="verify")
+
+        # A known id does not make another project's record resumable here.
+        self.assertEqual(
+            "other_project",
+            state.resolve_current(self.root, self.new, record_id=record["id"])["outcome"],
+        )
+
+        linker.link("work-state", self.new, state.project_key(self.old), state_root=self.root, apply=True,
+                    expected_key=state.project_key(self.new))
+
+        resolved = state.resolve_current(self.root, self.new, record_id=record["id"])
+        self.assertEqual("current", resolved["outcome"])
+        # The association makes the record resumable, but it does not prove that
+        # this checkout is the workspace that recorded it.
+        self.assertFalse(resolved["workspace_match"])
+        self.assertEqual(record["id"], state.current_record(self.root, self.new, record_id=record["id"])["id"])
+
     def test_adapter_move_keeps_existing_profile(self):
         created = adapter.discover(self.root, self.old)["profile"]
         preview = linker.link("adapter", self.new, created["project_key"], state_root=self.root)

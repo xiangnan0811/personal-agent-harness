@@ -258,16 +258,44 @@ def _store_bytes(root: Path) -> int:
     return total
 
 
-def _atomic_json_write(path: Path, value: dict[str, Any]) -> None:
+def _encode_json(value: dict[str, Any]) -> bytes:
     payload = json.dumps(value, ensure_ascii=False, indent=2).encode("utf-8") + b"\n"
     if len(payload) > MAX_RECORD_BYTES:
         raise StateError(f"Private state record exceeds {MAX_RECORD_BYTES} bytes")
-    _assert_no_reparse_points(path, "private state record")
-    store_root = path.parent.parent
-    existing_size = path.stat().st_size if path.exists() else 0
-    total_size = _store_bytes(store_root)
-    if total_size - existing_size + len(payload) > MAX_STORE_BYTES:
+    return payload
+
+
+def _published_bytes(root: Path, path: Path) -> int:
+    """Bytes a path contributes to the published store today.
+
+    Staging files live outside `records/` and `extensions/`, so `_store_bytes`
+    never counted them and they contribute nothing here.
+    """
+    if path.parent not in {_records_dir(root), root / "extensions"}:
+        return 0
+    if _is_reparse_point(path) or not path.is_file():
+        return 0
+    return path.stat().st_size
+
+
+def _check_store_budget(root: Path, planned: Iterable[tuple[Path, int]]) -> None:
+    """Reject a write whose published result would exceed the store budget.
+
+    One projection covers the whole write: every replaced published file is
+    deducted and every new file is added before anything is staged. Measuring
+    staged halves separately would let two individually acceptable writes exceed
+    the limit together, and charging a staging path would reject an update that
+    actually shrinks the store.
+    """
+    projected = _store_bytes(root)
+    for path, size in planned:
+        projected += size - _published_bytes(root, path)
+    if projected > MAX_STORE_BYTES:
         raise StateError(f"Private state store exceeds {MAX_STORE_BYTES} bytes")
+
+
+def _write_json_payload(path: Path, payload: bytes) -> None:
+    _assert_no_reparse_points(path, "private state record")
     _secure_directory(path.parent)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     temporary = Path(temporary_name)
@@ -283,6 +311,13 @@ def _atomic_json_write(path: Path, value: dict[str, Any]) -> None:
         os.replace(temporary, path)
     finally:
         temporary.unlink(missing_ok=True)
+
+
+def _atomic_json_write(path: Path, value: dict[str, Any]) -> None:
+    payload = _encode_json(value)
+    store_root = path.parent.parent
+    _check_store_budget(store_root, [(path, len(payload))])
+    _write_json_payload(path, payload)
 
 
 def _validate_record(value: Any, expected_id: str | None = None) -> dict[str, Any]:
@@ -447,8 +482,18 @@ def _write_full_record(root: Path, record: dict[str, Any]) -> None:
     core_tmp = staging / f"{record_id}.core"
     ext_tmp = staging / f"{record_id}.ext"
     commit = staging / f"{record_id}.commit"
-    _atomic_json_write(core_tmp, core)
-    _atomic_json_write(ext_tmp, extra)
+    core_payload = _encode_json(core)
+    ext_payload = _encode_json(extra)
+    # Both halves publish together, so they are measured as one record.
+    _check_store_budget(
+        root,
+        [
+            (_record_path(root, record_id), len(core_payload)),
+            (_extension_path(root, record_id), len(ext_payload)),
+        ],
+    )
+    _write_json_payload(core_tmp, core_payload)
+    _write_json_payload(ext_tmp, ext_payload)
     commit.write_text("1", encoding="utf-8")
     os.replace(ext_tmp, _extension_path(root, record_id))
     os.replace(core_tmp, _record_path(root, record_id))
@@ -854,6 +899,67 @@ def _summary(record: dict[str, Any]) -> dict[str, Any]:
     }
 
 
+def _legacy_record_in_checkout(record: dict[str, Any], identity) -> bool:
+    """Whether a schema 1 record was created under this checkout's path.
+
+    Schema 1 records predate repository keys: loading one seeds `repo_key` from
+    `project_key`, which is a hash of the path that created it. Comparing that
+    against a repository key would report the record's own directory as another
+    project, so legacy records are matched by either local legacy key instead.
+    """
+    if record.get("schema_version") != LEGACY_SCHEMA_VERSION:
+        return False
+    return record.get("project_key") in {identity.legacy_cwd_key, identity.legacy_root_key}
+
+
+def _record_in_workspace(record: dict[str, Any], identity) -> bool:
+    """Whether a record belongs to this exact workspace, including legacy keys."""
+    if record.get("workspace_key") == identity.workspace_key:
+        return True
+    return (
+        record.get("workspace_key") in {None, record.get("project_key")}
+        and record.get("project_key") == identity.legacy_cwd_key
+    )
+
+
+def _resolved_key(root: Path, key: str | None) -> str | None:
+    """Resolve one established identity link without writing state."""
+    if not key:
+        return None
+    try:
+        return _repo_identity().resolve_key(root, key)
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
+
+
+def _same_repo(root: Path, identity, record: dict[str, Any]) -> bool:
+    """Repository-level affiliation, honoring legacy keys and identity links."""
+    if _record_in_workspace(record, identity) or _legacy_record_in_checkout(record, identity):
+        return True
+    record_repo = record.get("repo_key") or record.get("project_key")
+    if not record_repo:
+        return False
+    return _resolved_key(root, record_repo) == _resolved_key(root, identity.repo_key)
+
+
+def _workspace_matches(root: Path, identity, record: dict[str, Any]) -> bool:
+    """Whether a record's workspace is provably this one.
+
+    Only the record's own workspace key, or an identity link that maps it, proves
+    a match. A repository-level association never does: it does not identify the
+    checkout that recorded the work, so an equal module path cannot distinguish a
+    relocated workspace from a sibling worktree.
+    """
+    if _record_in_workspace(record, identity):
+        return True
+    if _legacy_record_in_checkout(record, identity):
+        # A legacy path key names the directory that created the record, so any
+        # other directory in this checkout is a different workspace.
+        return False
+    record_workspace = record.get("workspace_key") or record.get("project_key")
+    return _resolved_key(root, record_workspace) == _resolved_key(root, identity.workspace_key)
+
+
 def resolve_current(
     root: Path,
     project: Path,
@@ -865,31 +971,38 @@ def resolve_current(
     identity = inspect_workspace(project)
     if record_id:
         record = load_record(root, record_id, persist=persist)
-        applies = _repo_identity().baseline_applies(project, record.get("evidence") or [])
+        head_matches = _repo_identity().head_matches(project, record.get("evidence") or [])
+        if record["status"] in TERMINAL_STATUSES:
+            # A finished record is history: `show` reads it, but it is never the
+            # active work of any workspace.
+            return {
+                "outcome": "inactive",
+                "record": None,
+                "candidates": [_summary(record)],
+                "head_matches": head_matches,
+            }
+        if not _same_repo(root, identity, record):
+            # Knowing an id is not a reason to continue work that belongs to
+            # another repository. The summary stays visible for traceability.
+            return {
+                "outcome": "other_project",
+                "record": None,
+                "candidates": [_summary(record)],
+                "head_matches": head_matches,
+            }
         return {
             "outcome": "current",
             "record": record,
             "candidates": [_summary(record)],
-            "baseline_applies": applies,
+            "head_matches": head_matches,
+            "workspace_match": _workspace_matches(root, identity, record),
         }
     active = [record for record in list_records(root, project, persist=persist) if record["status"] in ACTIVE_STATUSES]
     if goal:
         active = [record for record in active if record["goal"] == goal]
-    workspace_hits = [
-        record
-        for record in active
-        if record.get("workspace_key") == identity.workspace_key
-        or (
-            record.get("workspace_key") in {None, record.get("project_key")}
-            and record.get("project_key") == identity.legacy_cwd_key
-        )
-    ]
+    workspace_hits = [record for record in active if _record_in_workspace(record, identity)]
     if not workspace_hits:
-        previous = identity.repo_key
-        try:
-            previous = _repo_identity().resolve_key(root, identity.repo_key)
-        except _repo_identity().IdentityError:
-            previous = identity.repo_key
+        previous = _resolved_key(root, identity.repo_key) or identity.repo_key
         if previous != identity.repo_key:
             workspace_hits = [
                 record
@@ -899,20 +1012,21 @@ def resolve_current(
             ]
     pool = workspace_hits
     if not pool:
-        return {"outcome": "none", "record": None, "candidates": [], "baseline_applies": None}
+        return {"outcome": "none", "record": None, "candidates": [], "head_matches": None}
     if len(pool) == 1:
         record = pool[0]
         return {
             "outcome": "current",
             "record": record,
             "candidates": [_summary(record)],
-            "baseline_applies": _repo_identity().baseline_applies(project, record.get("evidence") or []),
+            "head_matches": _repo_identity().head_matches(project, record.get("evidence") or []),
+            "workspace_match": _workspace_matches(root, identity, record),
         }
     return {
         "outcome": "ambiguous",
         "record": None,
         "candidates": [_summary(record) for record in pool],
-        "baseline_applies": None,
+        "head_matches": None,
     }
 
 
