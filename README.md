@@ -64,16 +64,14 @@ This adds no task journal or framework. The tool-neutral requirements are in
 It does not manage Codex configuration, system skills, agents, project files,
 secrets, caches, or task history.
 
-The local repository contains tags `0.7.0` and `0.8.0`; local tags alone do not
-establish the latest upstream release. The current implementation extends beyond
-those tags and is not a tagged release. All three installer manifests currently use
-`0.9.0-local.21`, a prerelease identifier, not evidence of a published release
-or a historical sequence of implementation versions. A published 0.9.0 or later is
-not refused as a downgrade. A later 0.8.x patch would still be refused; the
-recorded rollback remains the way to restore the preceding release. Authorized
-local source changes remain an overlay, not a released version.
+This source targets release `0.9.0`; all three installer manifests use that
+version. Verify the upstream tag and commit when selecting a release; local
+tags alone do not establish the latest upstream version. An installation at
+`0.9.0-local.21` can upgrade to `0.9.0`. Installing an older 0.8.x version is
+refused as a downgrade; use the recorded rollback to restore the preceding
+installation. Authorized local source changes remain an overlay, not a release.
 
-This overlay adds three-layer identity, recoverable private state with a
+Version `0.9.0` adds three-layer identity, recoverable private state with a
 schema 1 compatibility view, memory search degradation, Grok and OMP source
 adapters, and on-demand upgrade and worktree procedures. Native Grok and OMP
 session loading is not established by the helper suite.

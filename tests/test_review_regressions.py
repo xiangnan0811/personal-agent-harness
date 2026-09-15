@@ -669,7 +669,10 @@ class ReviewRegressionTests(unittest.TestCase):
             remaining -= delta
         indexes = store / "indexes"
         indexes.mkdir(parents=True)
-        (indexes / f"{key}.json").write_text(json.dumps(index, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+        # Match payload_size exactly on Windows too: text writes translate LF to CRLF.
+        payload = (json.dumps(index, ensure_ascii=False, indent=2) + "\n").encode("utf-8")
+        (indexes / f"{key}.json").write_bytes(payload)
+        self.assertEqual(memory.MAX_INDEX_BYTES - 10, len(payload))
         preview = linker.link("memory", new, key, state_root=store)
         self.assertEqual("preview", preview["outcome"])
         self.assertFalse((store / "identity-links.json").exists())

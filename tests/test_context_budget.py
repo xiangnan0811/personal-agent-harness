@@ -84,7 +84,7 @@ class ContextBudgetTests(unittest.TestCase):
                     targets = []
                     for link in re.findall(r"\]\(([^)]+)\)", source.read_text(encoding="utf-8")):
                         target = (source.parent / link).resolve()
-                        self.assertTrue(target.is_relative_to(home / "skills"), link)
+                        self.assertTrue(target.is_relative_to((home / "skills").resolve()), link)
                         self.assertTrue(target.is_file(), f"{source}: {link}")
                         targets.append(target)
                     graph[source.resolve()] = targets

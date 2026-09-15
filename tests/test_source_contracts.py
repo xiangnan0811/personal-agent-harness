@@ -71,7 +71,9 @@ class SourceContractTests(unittest.TestCase):
                 self.assertEqual(git(root, "rev-parse", "HEAD"), git(target, "rev-parse", "HEAD"))
                 self.assertEqual("feature-example", git(target, "branch", "--show-current"))
                 registered = git(target, "worktree", "list", "--porcelain")
-                self.assertIn(target.as_posix(), registered)
+                registered_paths = [Path(line.removeprefix("worktree ")).resolve()
+                                    for line in registered.splitlines() if line.startswith("worktree ")]
+                self.assertIn(target.resolve(), registered_paths)
                 (target / "example.txt").write_text("changed\n", encoding="utf-8")
                 self.assertEqual("", git(root, "status", "--porcelain"))
                 self.assertIn("example.txt", git(target, "status", "--porcelain"))

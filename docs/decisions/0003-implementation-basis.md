@@ -1,8 +1,7 @@
 # Implementation Basis After Trellis
 
 - Status: accepted
-- Delivery: part of the current unpublished working tree; decision acceptance
-  does not assert that this file has been committed or released.
+- Delivery: included in the `0.9.0` release source.
 - Scope: personal harness behavior in this repository
 
 ## Context
