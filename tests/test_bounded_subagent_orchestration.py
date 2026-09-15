@@ -25,6 +25,7 @@ class BoundedSubagentOrchestrationTests(unittest.TestCase):
 
         self.assertIn("If delegation is\n   disabled or unavailable, do the work directly", skill)
         self.assertIn("The work is read-only", skill)
+        self.assertIn("host's native dispatch", skill)
         self.assertIn("without introducing a task framework", skill)
         self.assertNotIn("Active task:", skill)
         self.assertIn("allow_implicit_invocation: true", metadata)

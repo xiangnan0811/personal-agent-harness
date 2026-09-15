@@ -5,9 +5,11 @@ target project's current rules and existing documentation structure.
 
 ## Current contracts
 
-Update a current contract only when the work establishes a durable project rule
-that cannot be recovered cheaply from code or tests. Keep one authoritative
-location, replace stale content, and avoid task chronology.
+For current behavior commitments, use the
+[completion contract](../../work-governance/references/completion.md) when its
+requirements are not already available. Reuse the existing authority; do not
+load the work router. The decision-record threshold below is specific to this
+workflow.
 
 ## Major decisions
 
@@ -28,4 +30,3 @@ reasoning, routine task notes, command output, or temporary research.
 When the threshold is not met, keep temporary evidence in the current thread or
 an available private task state. Do not create a project file merely to prove
 that an interview or process occurred.
-

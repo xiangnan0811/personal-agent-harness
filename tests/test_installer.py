@@ -313,8 +313,8 @@ class InstallerTests(unittest.TestCase):
         install_codex.apply_plan(home, plan["plan_id"], repo_root=ROOT)
         state_path = home / install_codex.STATE_NAME
         state = json.loads(state_path.read_text(encoding="utf-8"))
-        major, minor, patch = map(int, state["harness_version"].split("."))
-        state["harness_version"] = f"{major}.{minor}.{patch + 1}"
+        release, _prerelease = install_codex._parse_semver(state["harness_version"], "installed version")
+        state["harness_version"] = f"{release[0]}.{release[1]}.{release[2] + 1}"
         state_path.write_text(json.dumps(state), encoding="utf-8")
 
         with self.assertRaisesRegex(install_codex.InstallError, "newer than candidate"):
@@ -323,6 +323,7 @@ class InstallerTests(unittest.TestCase):
     def test_semver_comparison_orders_prerelease_and_release_versions(self) -> None:
         self.assertLess(install_codex._compare_semver("0.3.0-dev.4", "0.3.0-dev.5"), 0)
         self.assertLess(install_codex._compare_semver("0.3.0-dev.5", "0.3.0"), 0)
+        self.assertLess(install_codex._compare_semver("0.9.0-local.21", "0.9.0"), 0)
         self.assertLess(install_codex._compare_semver("0.3.0", "0.4.0-dev.1"), 0)
         self.assertEqual(install_codex._compare_semver("0.3.0+machine.1", "0.3.0+machine.2"), 0)
         with self.assertRaisesRegex(install_codex.InstallError, "Invalid harness version"):

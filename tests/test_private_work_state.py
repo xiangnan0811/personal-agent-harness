@@ -64,6 +64,18 @@ class PrivateWorkStateTests(unittest.TestCase):
         else:
             self.addCleanup(link.unlink, missing_ok=True)
 
+    def test_process_lock_rejects_a_second_process(self) -> None:
+        self.create()
+        with private_work_state.state_lock(self.root):
+            result = subprocess.run(
+                [sys.executable, "-B", str(HELPER), "list", "--state-root", str(self.root)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+        self.assertEqual(2, result.returncode)
+        self.assertIn("busy", result.stderr.lower())
+
     def test_create_stores_a_project_key_but_not_the_project_path(self) -> None:
         record = self.create()
         path = self.root / "records" / f"{record['id']}.json"
@@ -81,6 +93,7 @@ class PrivateWorkStateTests(unittest.TestCase):
             record["id"],
             blockers=["External service unavailable"],
             evidence=["check A failed"],
+            expected_revision=record["revision"],
             now=self.now + timedelta(hours=1),
         )
         active = private_work_state.update_record(
@@ -89,6 +102,7 @@ class PrivateWorkStateTests(unittest.TestCase):
             blockers=[],
             evidence=["check B passed"],
             next_action="Complete verification",
+            expected_revision=blocked["revision"],
             now=self.now + timedelta(hours=2),
         )
 
@@ -103,6 +117,7 @@ class PrivateWorkStateTests(unittest.TestCase):
             self.root,
             record["id"],
             evidence=["all checks passed"],
+            expected_revision=record["revision"],
             now=self.now,
         )
 
@@ -152,6 +167,7 @@ class PrivateWorkStateTests(unittest.TestCase):
                 second["id"],
                 goal=first["goal"],
                 scope=first["scope"],
+                expected_revision=second["revision"],
                 now=self.now + timedelta(minutes=2),
             )
         self.assertEqual("Review another change", private_work_state.load_record(self.root, second["id"])["goal"])
@@ -168,13 +184,17 @@ class PrivateWorkStateTests(unittest.TestCase):
         record = self.create(evidence=[])
 
         with self.assertRaisesRegex(private_work_state.StateError, "requires at least one evidence"):
-            private_work_state.complete_record(self.root, record["id"], evidence=[])
+            private_work_state.complete_record(
+                self.root, record["id"], evidence=[], expected_revision=record["revision"]
+            )
 
     def test_status_and_blockers_must_remain_consistent(self) -> None:
         record = self.create()
 
         with self.assertRaisesRegex(private_work_state.StateError, "must contain a blocker"):
-            private_work_state.update_record(self.root, record["id"], status="blocked")
+            private_work_state.update_record(
+                self.root, record["id"], status="blocked", expected_revision=record["revision"]
+            )
 
     def test_state_root_inside_project_or_git_repository_is_rejected(self) -> None:
         (self.project / ".git").mkdir()
@@ -261,6 +281,8 @@ class PrivateWorkStateTests(unittest.TestCase):
                     str(self.root),
                     record["id"],
                     "--clear-blockers",
+                    "--expected-revision",
+                    str(record["revision"]),
                 ]
             )
         self.assertEqual(0, code)

@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
 import re
@@ -18,14 +19,16 @@ from pathlib import Path
 from typing import Any, Iterable, Iterator
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+LEGACY_SCHEMA_VERSION = 1
 RETENTION_DAYS = 7
 MAX_RECORDS = 200
 MAX_RECORD_BYTES = 32 * 1024
 MAX_STORE_BYTES = 2 * 1024 * 1024
 STATE_DIR_NAME = "private-work-state"
 ACTIVE_STATUSES = {"active", "blocked"}
-ALL_STATUSES = {*ACTIVE_STATUSES, "completed"}
+TERMINAL_STATUSES = {"completed", "cancelled"}
+ALL_STATUSES = {*ACTIVE_STATUSES, *TERMINAL_STATUSES}
 ID_PATTERN = re.compile(r"^[0-9]{8}T[0-9]{6}Z-[0-9a-f]{8}$")
 FIELD_LIMITS = {
     "goal": 500,
@@ -41,6 +44,23 @@ LIST_LIMITS = {
 
 class StateError(RuntimeError):
     """Raised when private state cannot be handled safely."""
+
+
+_IDENTITY_MODULE = None
+
+
+def _repo_identity():
+    global _IDENTITY_MODULE
+    if _IDENTITY_MODULE is None:
+        spec = importlib.util.spec_from_file_location(
+            "harness_repo_identity", Path(__file__).with_name("repo_identity.py")
+        )
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _IDENTITY_MODULE = module
+    return _IDENTITY_MODULE
 
 
 def utc_now() -> datetime:
@@ -138,27 +158,24 @@ def validate_state_root(state_root: Path, project: Path | None = None) -> Path:
     return root
 
 
-def project_key(project: Path, state_root: Path | None = None) -> str:
+def inspect_workspace(project: Path):
     resolved = _resolved(project)
     if not resolved.is_dir():
         raise StateError(f"Project path is not a directory: {resolved}")
-    normalized = os.path.normcase(str(resolved)).replace("\\", "/")
-    key = hashlib.sha256(normalized.encode("utf-8")).hexdigest()[:24]
-    if state_root is None:
-        return key
-    alias_path = state_root / "identity-links.json"
-    _assert_no_reparse_points(alias_path, "identity links")
-    if not alias_path.exists():
-        return key
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("harness_identity_links", Path(__file__).with_name("identity_links.py"))
-    assert spec and spec.loader
-    module = importlib.util.module_from_spec(spec)
     try:
-        spec.loader.exec_module(module)
-        return module.resolve(state_root, key)
-    except (ValueError, OSError) as exc:
-        raise StateError(f"Cannot resolve project identity: {exc}") from exc
+        return _repo_identity().inspect_workspace(resolved)
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
+
+
+def project_key(project: Path, state_root: Path | None = None) -> str:
+    identity = inspect_workspace(project)
+    if state_root is None:
+        return identity.repo_key
+    try:
+        return _repo_identity().resolve_key(state_root, identity.repo_key)
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
 
 
 def _validate_text(name: str, value: str, *, limit: int, allow_empty: bool = False) -> str:
@@ -206,49 +223,28 @@ def _secure_directory(path: Path) -> None:
 def state_lock(root: Path) -> Iterator[None]:
     """Serialize CLI operations without leaving a stale lock after a crash."""
     _secure_directory(root)
-    lock_path = root / ".store.lock"
-    if lock_path.exists() and (_is_reparse_point(lock_path) or not lock_path.is_file()):
-        raise StateError(f"Private state lock is not a normal file: {lock_path}")
-    handle = lock_path.open("a+b")
-    try:
-        handle.seek(0, os.SEEK_END)
-        if handle.tell() == 0:
-            handle.write(b"0")
-            handle.flush()
-        handle.seek(0)
-        try:
-            if os.name == "nt":
-                import msvcrt
-
-                msvcrt.locking(handle.fileno(), msvcrt.LK_NBLCK, 1)
-            else:
-                import fcntl
-
-                fcntl.flock(handle.fileno(), fcntl.LOCK_EX | fcntl.LOCK_NB)
-        except OSError as exc:
-            raise StateError("Private state store is busy") from exc
-        try:
-            yield
-        finally:
-            handle.seek(0)
-            if os.name == "nt":
-                msvcrt.locking(handle.fileno(), msvcrt.LK_UNLCK, 1)
-            else:
-                fcntl.flock(handle.fileno(), fcntl.LOCK_UN)
-    finally:
-        handle.close()
+    with _repo_identity().process_lock(
+        root,
+        error_type=StateError,
+        busy_message="Private state store is busy",
+        label="private state",
+    ):
+        _finish_pending_writes(root)
+        yield
 
 
-def _store_bytes(records: Path) -> int:
-    if not records.exists():
-        return 0
-    if _is_reparse_point(records) or not records.is_dir():
-        raise StateError(f"Records path is not a normal directory: {records}")
+def _store_bytes(root: Path) -> int:
     total = 0
-    for item in records.glob("*.json"):
-        if _is_reparse_point(item) or not item.is_file():
-            raise StateError(f"Unsafe private state entry: {item}")
-        total += item.stat().st_size
+    for name in ("records", "extensions"):
+        folder = root / name
+        if not folder.exists():
+            continue
+        if _is_reparse_point(folder) or not folder.is_dir():
+            raise StateError(f"Records path is not a normal directory: {folder}")
+        for item in folder.glob("*.json"):
+            if _is_reparse_point(item) or not item.is_file():
+                raise StateError(f"Unsafe private state entry: {item}")
+            total += item.stat().st_size
     return total
 
 
@@ -257,9 +253,9 @@ def _atomic_json_write(path: Path, value: dict[str, Any]) -> None:
     if len(payload) > MAX_RECORD_BYTES:
         raise StateError(f"Private state record exceeds {MAX_RECORD_BYTES} bytes")
     _assert_no_reparse_points(path, "private state record")
-    records = _records_dir(path.parent.parent)
+    store_root = path.parent.parent
     existing_size = path.stat().st_size if path.exists() else 0
-    total_size = _store_bytes(records)
+    total_size = _store_bytes(store_root)
     if total_size - existing_size + len(payload) > MAX_STORE_BYTES:
         raise StateError(f"Private state store exceeds {MAX_STORE_BYTES} bytes")
     _secure_directory(path.parent)
@@ -280,48 +276,207 @@ def _atomic_json_write(path: Path, value: dict[str, Any]) -> None:
 
 
 def _validate_record(value: Any, expected_id: str | None = None) -> dict[str, Any]:
-    if (
-        not isinstance(value, dict)
-        or type(value.get("schema_version")) is not int
-        or value["schema_version"] != SCHEMA_VERSION
-    ):
+    if not isinstance(value, dict) or type(value.get("schema_version")) is not int:
         raise StateError("Unsupported private state record")
-    record_id = value.get("id")
+    schema = value["schema_version"]
+    if schema not in {LEGACY_SCHEMA_VERSION, SCHEMA_VERSION}:
+        raise StateError("Unsupported private state record")
+    record = dict(value)
+    if schema == LEGACY_SCHEMA_VERSION:
+        record.setdefault("repo_key", record.get("project_key"))
+        record.setdefault("workspace_key", record.get("project_key"))
+        record.setdefault("workspace_rel", "")
+        record.setdefault("revision", 1)
+        record.setdefault("cancelled_at", None)
+    record_id = record.get("id")
     if not isinstance(record_id, str) or not ID_PATTERN.fullmatch(record_id):
         raise StateError("Private state record has an invalid id")
     if expected_id is not None and record_id != expected_id:
         raise StateError("Private state filename and id do not match")
-    project = value.get("project_key")
+    project = record.get("project_key")
     if not isinstance(project, str) or not re.fullmatch(r"[0-9a-f]{24}", project):
         raise StateError("Private state record has an invalid project key")
-    status = value.get("status")
+    for field in ("repo_key", "workspace_key"):
+        item = record.get(field)
+        if not isinstance(item, str) or not re.fullmatch(r"[0-9a-f]{24}", item):
+            raise StateError(f"Private state record has an invalid {field}")
+    workspace_rel = record.get("workspace_rel", "")
+    if not isinstance(workspace_rel, str) or len(workspace_rel) > 300:
+        raise StateError("Private state record has an invalid workspace_rel")
+    revision = record.get("revision", 1)
+    if type(revision) is not int or revision < 1:
+        raise StateError("Private state record has an invalid revision")
+    record["revision"] = revision
+    status = record.get("status")
     if status not in ALL_STATUSES:
         raise StateError(f"Private state record has an invalid status: {status!r}")
     for name, limit in FIELD_LIMITS.items():
-        allow_empty = name == "next_action" and status == "completed"
-        _validate_text(name, value.get(name, ""), limit=limit, allow_empty=allow_empty)
+        allow_empty = name == "next_action" and status in TERMINAL_STATUSES
+        _validate_text(name, record.get(name, ""), limit=limit, allow_empty=allow_empty)
     for name in LIST_LIMITS:
-        items = value.get(name)
+        items = record.get(name)
         if not isinstance(items, list) or not all(isinstance(item, str) for item in items):
             raise StateError(f"Private state record has an invalid {name} field")
         _validate_list(name, items)
-    blockers = value["blockers"]
+    blockers = record["blockers"]
     if status == "blocked" and not blockers:
         raise StateError("Blocked private state must contain a blocker")
     if status == "active" and blockers:
         raise StateError("Active private state must not contain a blocker")
     for name in ("created_at", "updated_at"):
-        if not isinstance(value.get(name), str):
+        if not isinstance(record.get(name), str):
             raise StateError(f"Private state record is missing {name}")
-        parse_time(value[name])
-    completed_at = value.get("completed_at")
+        parse_time(record[name])
+    completed_at = record.get("completed_at")
+    cancelled_at = record.get("cancelled_at")
     if status == "completed":
         if not isinstance(completed_at, str):
             raise StateError("Completed private state is missing completed_at")
         parse_time(completed_at)
-    elif completed_at is not None:
-        raise StateError("Active private state must not have completed_at")
-    return value
+        if cancelled_at is not None:
+            raise StateError("Completed private state must not have cancelled_at")
+    elif status == "cancelled":
+        if not isinstance(cancelled_at, str):
+            raise StateError("Cancelled private state is missing cancelled_at")
+        parse_time(cancelled_at)
+        if completed_at is not None:
+            raise StateError("Cancelled private state must not have completed_at")
+    else:
+        if completed_at is not None:
+            raise StateError("Active private state must not have completed_at")
+        if cancelled_at not in {None}:
+            raise StateError("Active private state must not have cancelled_at")
+        record["cancelled_at"] = None
+    return record
+
+
+def _extension_path(root: Path, record_id: str) -> Path:
+    return root / "extensions" / f"{record_id}.json"
+
+
+def _schema1_projection(record: dict[str, Any]) -> dict[str, Any]:
+    status = record["status"]
+    blockers = list(record["blockers"])
+    next_action = record["next_action"]
+    completed_at = record.get("completed_at")
+    if status == "cancelled":
+        status = "blocked"
+        if not blockers:
+            blockers = ["cancelled"]
+        if not next_action:
+            next_action = "cancelled"
+        completed_at = None
+    return {
+        "schema_version": 1,
+        "id": record["id"],
+        "project_key": record["project_key"],
+        "goal": record["goal"],
+        "scope": record["scope"],
+        "status": status,
+        "decision_refs": record["decision_refs"],
+        "next_action": next_action,
+        "evidence": record["evidence"],
+        "blockers": blockers,
+        "created_at": record["created_at"],
+        "updated_at": record["updated_at"],
+        "completed_at": completed_at,
+    }
+
+
+def _staging_dir(root: Path) -> Path:
+    return root / "staging"
+
+
+def _finish_pending_writes(root: Path) -> None:
+    staging = _staging_dir(root)
+    if not staging.exists():
+        return
+    for commit in list(staging.glob("*.commit")):
+        record_id = commit.stem
+        if not ID_PATTERN.fullmatch(record_id):
+            continue
+        core_tmp = staging / f"{record_id}.core"
+        ext_tmp = staging / f"{record_id}.ext"
+        if ext_tmp.is_file():
+            os.replace(ext_tmp, _extension_path(root, record_id))
+        if core_tmp.is_file():
+            os.replace(core_tmp, _record_path(root, record_id))
+        commit.unlink(missing_ok=True)
+        core_tmp.unlink(missing_ok=True)
+        ext_tmp.unlink(missing_ok=True)
+
+
+def _write_full_record(root: Path, record: dict[str, Any]) -> None:
+    record = _validate_record(record)
+    core = _schema1_projection(record)
+    extra = {
+        "schema_version": 2,
+        "id": record["id"],
+        "repo_key": record["repo_key"],
+        "workspace_key": record["workspace_key"],
+        "workspace_rel": record["workspace_rel"],
+        "revision": record["revision"],
+        "status": record["status"],
+        "cancelled_at": record.get("cancelled_at"),
+        "updated_at": record["updated_at"],
+    }
+    staging = _staging_dir(root)
+    _secure_directory(staging)
+    _secure_directory(_records_dir(root))
+    _secure_directory(root / "extensions")
+    record_id = record["id"]
+    core_tmp = staging / f"{record_id}.core"
+    ext_tmp = staging / f"{record_id}.ext"
+    commit = staging / f"{record_id}.commit"
+    _atomic_json_write(core_tmp, core)
+    _atomic_json_write(ext_tmp, extra)
+    commit.write_text("1", encoding="utf-8")
+    os.replace(ext_tmp, _extension_path(root, record_id))
+    os.replace(core_tmp, _record_path(root, record_id))
+    commit.unlink(missing_ok=True)
+
+
+def _core_observation_payload(core: dict[str, Any]) -> str:
+    return json.dumps(
+        {
+            "updated_at": core.get("updated_at"),
+            "status": core.get("status"),
+            "next_action": core.get("next_action"),
+            "goal": core.get("goal"),
+            "scope": core.get("scope"),
+            "blockers": core.get("blockers"),
+            "evidence": core.get("evidence"),
+            "completed_at": core.get("completed_at"),
+        },
+        sort_keys=True,
+        separators=(",", ":"),
+        ensure_ascii=False,
+    )
+
+
+def _observation_revision(extra_revision: object, core: dict[str, Any]) -> int:
+    base = extra_revision + 1 if type(extra_revision) is int and extra_revision >= 1 else 2
+    digest = hashlib.sha256(_core_observation_payload(core).encode("utf-8")).hexdigest()
+    mix = int(digest[:8], 16) or 1
+    return base + mix
+
+
+def _persist_observation(root: Path, record: dict[str, Any]) -> None:
+    extra = {
+        "schema_version": 2,
+        "id": record["id"],
+        "repo_key": record["repo_key"],
+        "workspace_key": record["workspace_key"],
+        "workspace_rel": record["workspace_rel"],
+        "revision": record["revision"],
+        "status": record["status"],
+        "cancelled_at": record.get("cancelled_at"),
+        "updated_at": record["updated_at"],
+    }
+    try:
+        _atomic_json_write(_extension_path(root, record["id"]), extra)
+    except (OSError, StateError):
+        return
 
 
 def load_record(root: Path, record_id: str) -> dict[str, Any]:
@@ -333,7 +488,36 @@ def load_record(root: Path, record_id: str) -> dict[str, Any]:
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StateError(f"Cannot read private state record: {record_id}") from exc
-    return _validate_record(value, record_id)
+    extension_path = _extension_path(root, record_id)
+    persist_observation = False
+    if extension_path.is_file() and not _is_reparse_point(extension_path):
+        try:
+            extra = json.loads(extension_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
+            raise StateError(f"Cannot read private state extension: {record_id}") from exc
+        if isinstance(extra, dict):
+            for field in ("repo_key", "workspace_key", "workspace_rel"):
+                if field in extra:
+                    value[field] = extra[field]
+            if extra.get("updated_at") == value.get("updated_at"):
+                consistent = True
+            elif extra.get("updated_at") is None and extra.get("status") == value.get("status"):
+                consistent = True
+            else:
+                consistent = False
+            if consistent:
+                for field in ("revision", "status", "cancelled_at"):
+                    if field in extra:
+                        value[field] = extra[field]
+            else:
+                value["revision"] = _observation_revision(extra.get("revision", 1), value)
+                if value.get("status") != "cancelled":
+                    value["cancelled_at"] = None
+                persist_observation = True
+    record = _validate_record(value, record_id)
+    if persist_observation:
+        _persist_observation(root, record)
+    return record
 
 
 def list_records(root: Path, project: Path | None = None) -> list[dict[str, Any]]:
@@ -343,13 +527,17 @@ def list_records(root: Path, project: Path | None = None) -> list[dict[str, Any]
         return []
     if _is_reparse_point(records) or not records.is_dir():
         raise StateError(f"Records path is not a normal directory: {records}")
-    expected_project = project_key(project, root) if project is not None else None
+    keys: set[str] | None = None
+    if project is not None:
+        identity = inspect_workspace(project)
+        keys = set(_repo_identity().lookup_keys(root, identity, include_remote=False))
+        keys.add(project_key(project, root))
     result: list[dict[str, Any]] = []
     for path in sorted(records.glob("*.json")):
         if _is_reparse_point(path) or not path.is_file():
             raise StateError(f"Unsafe private state entry: {path}")
         record = load_record(root, path.stem)
-        if expected_project is None or record["project_key"] == expected_project:
+        if keys is None or record["project_key"] in keys or record.get("repo_key") in keys:
             result.append(record)
     return sorted(result, key=lambda item: item["updated_at"], reverse=True)
 
@@ -358,11 +546,14 @@ def prune_completed(root: Path, *, now: datetime | None = None) -> list[str]:
     threshold = (now or utc_now()).astimezone(UTC) - timedelta(days=RETENTION_DAYS)
     removed: list[str] = []
     for record in list_records(root):
-        if record["status"] != "completed":
-            continue
-        completed_at = parse_time(record["completed_at"])
-        if completed_at <= threshold:
+        stamp = None
+        if record["status"] == "completed":
+            stamp = parse_time(record["completed_at"])
+        elif record["status"] == "cancelled" and record.get("cancelled_at"):
+            stamp = parse_time(record["cancelled_at"])
+        if stamp is not None and stamp <= threshold:
             _record_path(root, record["id"]).unlink()
+            _extension_path(root, record["id"]).unlink(missing_ok=True)
             removed.append(record["id"])
     return removed
 
@@ -398,23 +589,32 @@ def create_record(
         raise StateError(f"Private state store has reached its {MAX_RECORDS}-record limit")
     record_id = f"{timestamp.strftime('%Y%m%dT%H%M%SZ')}-{uuid.uuid4().hex[:8]}"
     normalized_blockers = _validate_list("blockers", blockers)
+    identity = inspect_workspace(project)
+    merged_evidence = list(evidence or [])
+    for item in _repo_identity().compact_baseline(project):
+        if item not in merged_evidence:
+            merged_evidence.append(item)
     record = {
         "schema_version": SCHEMA_VERSION,
         "id": record_id,
         "project_key": project_key(project, root),
+        "repo_key": identity.repo_key,
+        "workspace_key": identity.workspace_key,
+        "workspace_rel": identity.workspace_rel,
+        "revision": 1,
         "goal": normalized_goal,
         "scope": normalized_scope,
         "status": "blocked" if normalized_blockers else "active",
         "decision_refs": _validate_list("decision_refs", decision_refs),
         "next_action": _validate_text("next_action", next_action, limit=FIELD_LIMITS["next_action"]),
-        "evidence": _validate_list("evidence", evidence),
+        "evidence": _validate_list("evidence", merged_evidence),
         "blockers": normalized_blockers,
         "created_at": format_time(timestamp),
         "updated_at": format_time(timestamp),
         "completed_at": None,
+        "cancelled_at": None,
     }
-    _validate_record(record)
-    _atomic_json_write(_record_path(root, record_id), record)
+    _write_full_record(root, record)
     return record
 
 
@@ -429,11 +629,19 @@ def update_record(
     decision_refs: Iterable[str] | None = None,
     evidence: Iterable[str] | None = None,
     blockers: Iterable[str] | None = None,
+    expected_revision: int | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     record = load_record(root, record_id).copy()
-    if record["status"] == "completed":
-        raise StateError("Completed private state is immutable")
+    if record["status"] in TERMINAL_STATUSES:
+        raise StateError("Completed private state is immutable" if record["status"] == "completed" else "Cancelled private state is immutable")
+    current_revision = int(record.get("revision", 1))
+    if expected_revision is None:
+        raise StateError("update requires expected_revision")
+    if expected_revision != current_revision:
+        raise StateError(
+            f"revision conflict: expected {expected_revision}, actual {current_revision}"
+        )
     if goal is not None:
         record["goal"] = _validate_text("goal", goal, limit=FIELD_LIMITS["goal"])
     if scope is not None:
@@ -468,7 +676,10 @@ def update_record(
     )
     if matching is not None:
         raise StateError(f"Matching active private state already exists: {matching['id']}")
-    _atomic_json_write(_record_path(root, record_id), record)
+    record["schema_version"] = SCHEMA_VERSION
+    record["revision"] = current_revision + 1
+    record.setdefault("cancelled_at", None)
+    _write_full_record(root, record)
     return record
 
 
@@ -477,11 +688,21 @@ def complete_record(
     record_id: str,
     *,
     evidence: Iterable[str] | None = None,
+    expected_revision: int | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
     record = load_record(root, record_id).copy()
     if record["status"] == "completed":
         return record
+    if record["status"] == "cancelled":
+        raise StateError("Cancelled private state cannot be completed")
+    current_revision = int(record.get("revision", 1))
+    if expected_revision is None:
+        raise StateError("complete requires expected_revision")
+    if expected_revision != current_revision:
+        raise StateError(
+            f"revision conflict: expected {expected_revision}, actual {current_revision}"
+        )
     if evidence is not None:
         record["evidence"] = _validate_list("evidence", evidence)
     if not record["evidence"]:
@@ -489,20 +710,137 @@ def complete_record(
     timestamp = (now or utc_now()).astimezone(UTC)
     record.update(
         {
+            "schema_version": SCHEMA_VERSION,
             "status": "completed",
             "next_action": "",
             "blockers": [],
+            "revision": current_revision + 1,
             "updated_at": format_time(timestamp),
             "completed_at": format_time(timestamp),
+            "cancelled_at": None,
         }
     )
-    _validate_record(record)
-    _atomic_json_write(_record_path(root, record_id), record)
+    _write_full_record(root, record)
     return record
 
 
-def current_record(root: Path, project: Path) -> dict[str, Any] | None:
-    return next((record for record in list_records(root, project) if record["status"] in ACTIVE_STATUSES), None)
+def cancel_record(
+    root: Path,
+    record_id: str,
+    *,
+    expected_revision: int | None = None,
+    now: datetime | None = None,
+) -> dict[str, Any]:
+    record = load_record(root, record_id).copy()
+    if record["status"] == "cancelled":
+        return record
+    if record["status"] == "completed":
+        raise StateError("Completed private state cannot be cancelled")
+    current_revision = int(record.get("revision", 1))
+    if expected_revision is None:
+        raise StateError("cancel requires expected_revision")
+    if expected_revision != current_revision:
+        raise StateError(
+            f"revision conflict: expected {expected_revision}, actual {current_revision}"
+        )
+    timestamp = (now or utc_now()).astimezone(UTC)
+    record.update(
+        {
+            "schema_version": SCHEMA_VERSION,
+            "status": "cancelled",
+            "next_action": "",
+            "blockers": [],
+            "revision": current_revision + 1,
+            "updated_at": format_time(timestamp),
+            "completed_at": None,
+            "cancelled_at": format_time(timestamp),
+        }
+    )
+    _write_full_record(root, record)
+    return record
+
+
+def _summary(record: dict[str, Any]) -> dict[str, Any]:
+    return {
+        "id": record["id"],
+        "status": record["status"],
+        "goal": record["goal"],
+        "scope": record.get("scope", ""),
+        "workspace_rel": record.get("workspace_rel", ""),
+        "next_action": record["next_action"],
+        "revision": record.get("revision", 1),
+        "updated_at": record["updated_at"],
+    }
+
+
+def resolve_current(
+    root: Path,
+    project: Path,
+    *,
+    record_id: str | None = None,
+    goal: str | None = None,
+) -> dict[str, Any]:
+    identity = inspect_workspace(project)
+    if record_id:
+        record = load_record(root, record_id)
+        applies = _repo_identity().baseline_applies(project, record.get("evidence") or [])
+        return {
+            "outcome": "current",
+            "record": record,
+            "candidates": [_summary(record)],
+            "baseline_applies": applies,
+        }
+    active = [record for record in list_records(root, project) if record["status"] in ACTIVE_STATUSES]
+    if goal:
+        active = [record for record in active if record["goal"] == goal]
+    workspace_hits = [
+        record
+        for record in active
+        if record.get("workspace_key") == identity.workspace_key
+        or (
+            record.get("workspace_key") in {None, record.get("project_key")}
+            and record.get("project_key") == identity.legacy_cwd_key
+        )
+    ]
+    if not workspace_hits:
+        previous = identity.repo_key
+        try:
+            previous = _repo_identity().resolve_key(root, identity.repo_key)
+        except _repo_identity().IdentityError:
+            previous = identity.repo_key
+        if previous != identity.repo_key:
+            workspace_hits = [
+                record
+                for record in active
+                if record.get("repo_key") == previous
+                and record.get("workspace_rel", "") == identity.workspace_rel
+            ]
+    pool = workspace_hits
+    if not pool:
+        return {"outcome": "none", "record": None, "candidates": [], "baseline_applies": None}
+    if len(pool) == 1:
+        record = pool[0]
+        return {
+            "outcome": "current",
+            "record": record,
+            "candidates": [_summary(record)],
+            "baseline_applies": _repo_identity().baseline_applies(project, record.get("evidence") or []),
+        }
+    return {
+        "outcome": "ambiguous",
+        "record": None,
+        "candidates": [_summary(record) for record in pool],
+        "baseline_applies": None,
+    }
+
+
+def current_record(root: Path, project: Path, *, record_id: str | None = None, goal: str | None = None) -> dict[str, Any] | None:
+    resolved = resolve_current(root, project, record_id=record_id, goal=goal)
+    if resolved["outcome"] == "current":
+        return resolved["record"]
+    if resolved["outcome"] == "ambiguous":
+        raise StateError("Multiple active private state records; pass --id or a unique --goal")
+    return None
 
 
 def _add_common_options(parser: argparse.ArgumentParser) -> None:
@@ -527,9 +865,11 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common_options(show)
     show.add_argument("id")
 
-    current = subparsers.add_parser("current", help="Read the most recently updated active record for a project")
+    current = subparsers.add_parser("current", help="Resolve the active recovery record for a workspace")
     _add_common_options(current)
     current.add_argument("--project", type=Path, required=True)
+    current.add_argument("--id")
+    current.add_argument("--goal")
 
     listing = subparsers.add_parser("list", help="List compact state summaries")
     _add_common_options(listing)
@@ -548,25 +888,22 @@ def build_parser() -> argparse.ArgumentParser:
     update.add_argument("--clear-evidence", action="store_true")
     update.add_argument("--blocker", action="append", dest="blockers")
     update.add_argument("--clear-blockers", action="store_true")
+    update.add_argument("--expected-revision", type=int, required=True)
+
+    cancel = subparsers.add_parser("cancel", help="Cancel an active record without marking it completed")
+    _add_common_options(cancel)
+    cancel.add_argument("id")
+    cancel.add_argument("--expected-revision", type=int, required=True)
 
     complete = subparsers.add_parser("complete", help="Complete a record and start its retention period")
     _add_common_options(complete)
     complete.add_argument("id")
     complete.add_argument("--evidence", action="append")
+    complete.add_argument("--expected-revision", type=int, required=True)
 
     prune = subparsers.add_parser("prune", help="Delete completed records older than seven days")
     _add_common_options(prune)
     return parser
-
-
-def _summary(record: dict[str, Any]) -> dict[str, Any]:
-    return {
-        "id": record["id"],
-        "status": record["status"],
-        "goal": record["goal"],
-        "next_action": record["next_action"],
-        "updated_at": record["updated_at"],
-    }
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -590,7 +927,9 @@ def main(argv: list[str] | None = None) -> int:
             elif args.command == "show":
                 result = load_record(root, args.id)
             elif args.command == "current":
-                result = current_record(root, args.project)
+                result = resolve_current(
+                    root, args.project, record_id=args.id, goal=args.goal
+                )
             elif args.command == "list":
                 result = [_summary(record) for record in list_records(root, args.project)]
             elif args.command == "update":
@@ -630,9 +969,19 @@ def main(argv: list[str] | None = None) -> int:
                     decision_refs=args.decision_refs,
                     evidence=args.evidence,
                     blockers=args.blockers,
+                    expected_revision=args.expected_revision,
+                )
+            elif args.command == "cancel":
+                result = cancel_record(
+                    root, args.id, expected_revision=args.expected_revision
                 )
             elif args.command == "complete":
-                result = complete_record(root, args.id, evidence=args.evidence)
+                result = complete_record(
+                    root,
+                    args.id,
+                    evidence=args.evidence,
+                    expected_revision=args.expected_revision,
+                )
             else:
                 result = {"removed": removed}
         print(json.dumps({"result": result, "pruned": removed}, ensure_ascii=False, indent=2))

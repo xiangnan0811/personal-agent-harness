@@ -1,0 +1,59 @@
+{
+  "schema_version": 1,
+  "harness_version": "0.9.0-local.21",
+  "platform": "grok",
+  "managed_directories": [
+    {
+      "source": "src/codex/skills/pre-commit-review",
+      "target": "skills/pre-commit-review"
+    },
+    {
+      "source": "src/codex/skills/work-governance",
+      "target": "skills/work-governance"
+    },
+    {
+      "source": "src/codex/skills/grill-with-docs",
+      "target": "skills/grill-with-docs"
+    },
+    {
+      "source": "src/codex/skills/project-memory",
+      "target": "skills/project-memory"
+    },
+    {
+      "source": "src/codex/skills/project-adapter",
+      "target": "skills/project-adapter"
+    },
+    {
+      "source": "src/codex/skills/bounded-subagent-orchestration",
+      "target": "skills/bounded-subagent-orchestration"
+    },
+    {
+      "source": "src/codex/skills/independent-review",
+      "target": "skills/independent-review"
+    },
+    {
+      "source": "src/codex/skills/trellis-requirement-routing",
+      "target": "skills/trellis-requirement-routing"
+    }
+  ],
+  "managed_files": [
+    {
+      "source": "src/grok/rules/personal-agent-harness.md",
+      "target": "rules/personal-agent-harness.md"
+    }
+  ],
+  "ignored_source_names": [
+    "agents"
+  ],
+  "excluded_targets": [
+    "config.toml",
+    "sessions",
+    "logs",
+    "worktrees",
+    "agents",
+    "personas",
+    "private-work-state",
+    "project-memory",
+    "project-adapters"
+  ]
+}

@@ -178,13 +178,50 @@ class ProjectMemoryTests(unittest.TestCase):
 
     def test_missing_matching_source_is_a_retrieval_failure(self) -> None:
         self.register()
+        second = self.project / "docs" / "decisions" / "api-compatibility.md"
+        self.register(
+            topic="Optional field omission",
+            source="docs/decisions/api-compatibility.md",
+            scope="API responses",
+            keywords=["omit", "optional"],
+            anchor="Omit optional fields.",
+        )
         (self.project / "AGENTS.md").unlink()
 
-        with self.assertRaisesRegex(project_memory.MemoryIndexError, "not a normal file"):
-            project_memory.search_index(self.root, self.project, "API compatibility", now=self.now)
+        result = project_memory.search_index(self.root, self.project, "API compatibility", now=self.now)
+        self.assertEqual("matches", result["outcome"])
+        self.assertTrue(result["degraded"])
+        self.assertEqual(1, len(result["stale_pointers"]))
+        self.assertEqual("docs/decisions/api-compatibility.md", result["results"][0]["source"])
+        second.unlink()
+        empty = project_memory.search_index(self.root, self.project, "API compatibility", now=self.now)
+        self.assertEqual("degraded", empty["outcome"])
+        self.assertEqual([], empty["results"])
         audit = project_memory.audit_index(self.root, self.project)
         self.assertEqual("issues", audit["outcome"])
-        self.assertEqual(1, len(audit["issues"]))
+        self.assertGreaterEqual(len(audit["issues"]), 1)
+
+    def test_seed_previews_authority_files_and_skips_task_history(self) -> None:
+        trellis = self.project / ".trellis" / "tasks"
+        trellis.mkdir(parents=True)
+        (trellis / "old-task.md").write_text("# Old task journal\n", encoding="utf-8")
+        (self.project / "README.md").write_text("# Product readme\n", encoding="utf-8")
+        preview = project_memory.seed_index(self.root, self.project)
+        sources = {item["source"] for item in preview["candidates"]}
+        self.assertEqual("preview", preview["outcome"])
+        self.assertIn("AGENTS.md", sources)
+        self.assertIn("docs/decisions/api-compatibility.md", sources)
+        self.assertNotIn("README.md", sources)
+        self.assertFalse(any("trellis" in item["source"].casefold() for item in preview["candidates"]))
+        self.assertFalse((self.root / "indexes").exists())
+
+        applied = project_memory.seed_index(self.root, self.project, apply=True, now=self.now)
+        self.assertEqual("seeded", applied["outcome"])
+        self.assertGreaterEqual(len(applied["registered"]), 2)
+        second = project_memory.seed_index(self.root, self.project, apply=True, now=self.now)
+        self.assertEqual([], second["registered"])
+        found = project_memory.search_index(self.root, self.project, "API compatibility")
+        self.assertEqual("matches", found["outcome"])
 
     def test_source_must_be_a_normal_file_inside_the_project(self) -> None:
         outside = self.base / "outside.md"

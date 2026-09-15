@@ -11,6 +11,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "harness" / "manifest.json"
+GROK_MANIFEST = ROOT / "harness" / "grok-manifest.json"
+OMP_MANIFEST = ROOT / "harness" / "omp-manifest.json"
 LIVE_SCENARIOS = ROOT / "harness" / "live-scenarios.json"
 CROSS_TOOL_CONTRACT = ROOT / "docs" / "contracts" / "cross-tool-adapter.md"
 CROSS_TOOL_SCENARIOS = ROOT / "harness" / "cross-tool-acceptance.json"
@@ -125,10 +127,68 @@ def main() -> int:
         fail("Generic project-adapter must not depend on Trellis")
     if "Never recursively delegate" not in orchestration or "Only the main thread may write" not in orchestration:
         fail("Bounded orchestration must prohibit recursion and child writes")
+    if "host's native dispatch" not in orchestration:
+        fail("Bounded orchestration must use host-native dispatch without changing the read-only default")
+    if not (ROOT / "docs/decisions/0003-implementation-basis.md").is_file():
+        fail("Implementation basis decision record is missing")
     if "Remain read-only" not in independent_review or "Do not delegate" not in independent_review:
         fail("Independent review must remain read-only and non-recursive")
+    if "First review versus repair review" not in independent_review:
+        fail("Independent review must distinguish first review from repair review")
+    if "Observable feedback" not in work:
+        fail("Work governance must include observable feedback")
+    if "user-home worktrees directory is not equivalent" not in read(
+        ROOT / "src/codex/skills/work-governance/references/repository-worktrees.md"
+    ):
+        fail("Worktree policy must reject non-equivalent platform default roots")
+
+    grok_manifest = json.loads(read(GROK_MANIFEST))
+    omp_manifest = json.loads(read(OMP_MANIFEST))
+    if grok_manifest.get("platform") != "grok":
+        fail("Grok manifest platform must be grok")
+    if omp_manifest.get("platform") != "omp":
+        fail("OMP manifest platform must be omp")
+    if grok_manifest.get("harness_version") != manifest.get("harness_version"):
+        fail("Codex and Grok manifests must share harness_version")
+    if omp_manifest.get("harness_version") != manifest.get("harness_version"):
+        fail("Codex and OMP manifests must share harness_version")
+    if grok_manifest.get("ignored_source_names") != ["agents"]:
+        fail("Grok adapter must ignore Codex agents descriptors")
+    if omp_manifest.get("ignored_source_names") != ["agents"]:
+        fail("OMP adapter must ignore Codex agents descriptors")
+    if "ignored_source_names" in manifest:
+        fail("Codex adapter must keep skill agents descriptors")
+    grok_rule = read(ROOT / "src/grok/rules/personal-agent-harness.md")
+    if "$work-governance" in grok_rule or "$CODEX_HOME" in grok_rule:
+        fail("Grok rules must not use Codex skill-reference syntax")
+    if "config.toml" in grok_rule:
+        fail("Grok adapter must not rewrite Grok configuration")
+    for required in ("work-governance", "pre-commit-review", "references/platform-adapters.md"):
+        if required not in grok_rule:
+            fail(f"Missing Grok adapter trigger: {required}")
+    omp_rule = read(ROOT / "src/omp/agents-blocks/personal-agent-harness.md")
+    if "$work-governance" in omp_rule or "$CODEX_HOME" in omp_rule:
+        fail("OMP rules must not use Codex skill-reference syntax")
+    if "config.yml" in omp_rule.lower() and "Do not write `config.yml`" not in omp_rule:
+        fail("OMP adapter must not rewrite OMP configuration")
+    for required in (
+        "work-governance",
+        "pre-commit-review",
+        "independent-review",
+        "references/platform-adapters.md",
+    ):
+        if required not in omp_rule:
+            fail(f"Missing OMP adapter trigger: {required}")
+    platform_notes = read(ROOT / "src/codex/skills/work-governance/references/platform-adapters.md")
+    for required in ("grok inspect", "Native capabilities are candidates", "omp commit",
+                     "/review", "~/.omp/wt", "Do not write `config.yml`",
+                     "repository-worktrees.md"):
+        if required not in platform_notes:
+            fail(f"Missing on-demand platform boundary: {required}")
+    if "seed" not in project_memory.lower():
+        fail("Project memory must document the seed helper")
     required_grill_contracts = (
-        "Zero questions is the correct result",
+        "Zero questions is a correct result",
         "Do not ask for an additional summary confirmation",
         "The agent owns repository research",
         "A failed\nmemory lookup must be distinguished",

@@ -5,13 +5,11 @@ description: "Automatically retrieve a few relevant current project contracts or
 
 # Project Memory
 
-Use durable project knowledge without turning ordinary work into permanent
-history. Successful retrieval is silent and must help the work continue. For
-non-trivial implementation, diagnosis, or release work, retrieve relevant
-current project decisions and contracts before choosing scope or asking the
-user. This includes fixed dependency or runtime versions, known compatibility
-constraints, and previously accepted behavior. Do not rely on memory only when
-a decision can be recovered from the current project authority.
+Use durable project knowledge without permanent task history. When relevant
+current authority is already available, apply it without repeating retrieval.
+Otherwise retrieve before non-trivial implementation, diagnosis, or release
+decisions, including fixed versions and compatibility. Successful retrieval is
+silent and helps work continue.
 
 ## Authority
 
@@ -37,11 +35,10 @@ leads only.
    report a retrieval failure rather than claiming there is no decision or
    asking the user to repeat it.
 
-The helper is:
-
-```text
-$CODEX_HOME/skills/project-memory/scripts/project_memory.py
-```
+Run `scripts/project_memory.py` from this skill directory (the folder that
+contains `SKILL.md`). Resolve that helper from the loaded skill root, never
+from the project cwd. Shared identity code lives in the sibling
+`work-governance/scripts/` directory delivered with this harness.
 
 ## Maintaining the index
 
@@ -52,6 +49,13 @@ historical, `remove` when an entry has no remaining retrieval value, and `audit`
 after moving or deleting indexed documents. Do not register code, tests, task
 chronology, command output, complete conversations, temporary research, or a
 claim that lacks an authoritative repository source.
+
+When the index is empty, run the helper `seed` command for a preview of
+current `AGENTS.md`, `docs/architecture.md`, `docs/contracts/`, and
+`docs/decisions/` pointers. Apply only with `--apply`. Seeding does not scan
+task history, framework task directories, or README files, and does not write project
+documents. The index remains an accelerator: still search the current
+authority files.
 
 Creating or updating the private index does not authorize editing the project.
 Create a durable project document only under the current project's rules and

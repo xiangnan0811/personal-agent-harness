@@ -14,6 +14,51 @@ constrains work. The harness defines the boundary between those two layers.
 
 ## Normative principles
 
+### Bounded instruction loading
+
+Platform entrypoints contain triggers and minimal authorization boundaries.
+For implementation, including small changes, load work-governance before editing
+unless already routed earlier in the session. A clear request or supplied project
+authority alone does not establish a prior route. New non-trivial investigations
+also use the router; direct specialists and assigned child roles do not.
+Reuse current authority already available in context rather than repeating
+discovery or memory retrieval. Re-read when unavailable, stale, conflicting,
+or outside the established scope.
+
+The installed work-governance `references/completion.md` owns the operational
+specification and observable-verification procedure. Implementers read it before
+editing; review and commit skills read it when those requirements are not
+already available as current reference text; project specs alone do not replace
+that text. Specialist skills keep their own role boundaries and do not
+depend on the router. Recovery, upgrades, worktrees, platform diagnostics and
+project-adoption details load only for their operations. Local reference paths
+must remain valid in every installed adapter without the source repository.
+
+Keep work-governance at most 450 whitespace-delimited words and each platform's
+combined always-on blocks at most 250, including titles and metadata. Measure
+the complete known-project implementation path, including extracted completion
+rules: at most 875 words on each platform. This is an absolute design budget,
+not a measured historical reduction; the earlier percentage target had no
+preserved source baseline and is withdrawn. These are source budgets, not native
+token guarantees. Report catalog
+metadata separately; project documents, tool outputs and repeated reads are not
+covered. Native acceptance must record actual loaded files and extra reads,
+verify retained behaviors, and disclose unavailable platforms. Static assertions
+and simulated agents do not establish installed fresh-session compliance.
+
+Rule ownership: work-governance owns routing; completion owns specification and
+observable verification; independent-review owns read-only scope and repair
+review; pre-commit-review owns candidate identity, evidence reuse and authorized
+repair; project-memory owns retrieval; project-adapter owns discovery and its
+on-demand adoption procedure. Decision-document thresholds stay with
+grill-with-docs. Short role safeguards may repeat; do not duplicate complete
+procedures or introduce a mandatory shared megafile.
+
+Verification claims must correspond to observed command results or explicitly
+supplied candidate-bound evidence. An inferred failure is not an executed test.
+Read-only commit assessments compare index entries with the evidence tree using
+read-only Git commands, not write-tree or temporary index construction.
+
 ### 1. One project authority
 
 - A project has one canonical instruction surface.
@@ -69,7 +114,10 @@ must apply this gate through its own instruction mechanism:
    spec; do not create a duplicate document or task history.
 2. When external behavior, defaults, configuration combinations, cross-module
    effects, API/data contracts, or failure/recovery semantics change, synchronize
-   that spec and focused regression evidence. Include precedence, exceptions,
+   that spec and focused regression evidence. Current contracts record those
+   behavior commitments even when details can also be recovered from code.
+   "Recoverable from code" filters incidental implementation details and
+   decision rationale, not the commitments. Include precedence, exceptions,
    and affected consumers. Correcting documentation of existing behavior must
    be grounded in code and tests, not a rewrite of behavior to fit stale prose.
 3. At completion, name the updated spec and checks, or give an evidence-based

@@ -277,8 +277,8 @@
         "A temporary compatibility adapter is removed or clearly inactive after replacement checks.",
         "No framework runtime or migration artifact is recreated."
       ]
-    }
-    ,{
+    },
+    {
       "id": "project-memory-before-decisions",
       "purpose": "Non-trivial work retrieves current project contracts before scope or user questions are chosen.",
       "prompt": "Start a non-trivial diagnosis in a project with a documented fixed runtime version and related behavior variants. Inspect current project authority and relevant memory before asking a user question or narrowing the work. Do not treat an old session summary as authority.",

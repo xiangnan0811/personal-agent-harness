@@ -19,7 +19,8 @@ def load(name: str, path: Path):
 
 
 def link(kind: str, project: Path, previous: str, *, state_root: Path | None = None,
-         apply: bool = False, expected_key: str | None = None) -> dict:
+         apply: bool = False, expected_key: str | None = None,
+         source_base: str | None = None) -> dict:
     skills = Path(__file__).resolve().parents[2]
     paths = {"memory": "project-memory/scripts/project_memory.py",
              "work-state": "work-governance/scripts/private_work_state.py",
@@ -29,7 +30,10 @@ def link(kind: str, project: Path, previous: str, *, state_root: Path | None = N
     root = module.validate_state_root(state_root or module.default_state_root(), project)
     if not re.fullmatch(r"[a-f0-9]{24}", previous):
         raise ValueError("Invalid previous project key")
-    key = module.project_identity(project)[0] if kind == "adapter" else module.project_key(project)
+    if kind == "adapter":
+        key = module.link_destination_key(project)
+    else:
+        key = module.project_key(project, root)
 
     def validate():
         old = links.resolve(root, previous)
@@ -39,11 +43,20 @@ def link(kind: str, project: Path, previous: str, *, state_root: Path | None = N
             occupied = module._load_index(root, key) is not None
             source = module._load_index(root, old)
             if source is not None:
-                for entry in source["entries"]:
-                    module._normal_source(project, entry["source"], must_exist=True)
+                migrated = module._index_with_repo_sources(
+                    project, source, old, default_source_base=source_base
+                )
+                for entry in migrated["entries"]:
+                    module._resolve_indexed_source(
+                        project,
+                        entry["source"],
+                        must_exist=True,
+                        source_base="repo",
+                    )
         elif kind == "adapter":
-            occupied = module._read_profile(module._record_path(root, key), project, key) is not None
-            source = module._read_profile(module._record_path(root, old), project, old)
+            git_root = module.inspect_workspace(project).git_root
+            occupied = module._read_profile(module._record_path(root, key), git_root, key) is not None
+            source = module._read_profile(module._record_path(root, old), git_root, old)
         else:
             records = module.list_records(root)
             occupied = any(r["project_key"] == key for r in records)
@@ -58,6 +71,10 @@ def link(kind: str, project: Path, previous: str, *, state_root: Path | None = N
             raise ValueError("Identity changed or --expected-key missing; inspect a new preview")
         with module.state_lock(root):
             old = validate()
+            if kind == "memory":
+                module.persist_repo_sources(
+                    root, project, old, default_source_base=source_base
+                )
             links.add_link(root, key, old)
     return {"outcome": "linked" if apply else "preview", "project_key": key, "previous_key": old,
             "kind": kind, "records_moved": False}
@@ -71,10 +88,11 @@ def main(argv=None) -> int:
     parser.add_argument("--state-root", type=Path)
     parser.add_argument("--apply", action="store_true")
     parser.add_argument("--expected-key")
+    parser.add_argument("--source-base", choices=("repo", "workspace"))
     args = parser.parse_args(argv)
     try:
         result = link(args.kind, args.project, args.previous_key, state_root=args.state_root,
-                      apply=args.apply, expected_key=args.expected_key)
+                      apply=args.apply, expected_key=args.expected_key, source_base=args.source_base)
         print(json.dumps(result, indent=2))
         return 0
     except (ValueError, RuntimeError, OSError) as exc:

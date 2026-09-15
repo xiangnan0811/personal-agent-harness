@@ -1,0 +1,64 @@
+{
+  "schema_version": 1,
+  "harness_version": "0.9.0-local.21",
+  "platform": "omp",
+  "managed_directories": [
+    {
+      "source": "src/codex/skills/pre-commit-review",
+      "target": "skills/pre-commit-review"
+    },
+    {
+      "source": "src/codex/skills/work-governance",
+      "target": "skills/work-governance"
+    },
+    {
+      "source": "src/codex/skills/grill-with-docs",
+      "target": "skills/grill-with-docs"
+    },
+    {
+      "source": "src/codex/skills/project-memory",
+      "target": "skills/project-memory"
+    },
+    {
+      "source": "src/codex/skills/project-adapter",
+      "target": "skills/project-adapter"
+    },
+    {
+      "source": "src/codex/skills/bounded-subagent-orchestration",
+      "target": "skills/bounded-subagent-orchestration"
+    },
+    {
+      "source": "src/codex/skills/independent-review",
+      "target": "skills/independent-review"
+    },
+    {
+      "source": "src/codex/skills/trellis-requirement-routing",
+      "target": "skills/trellis-requirement-routing"
+    }
+  ],
+  "managed_blocks": [
+    {
+      "source": "src/omp/agents-blocks/personal-agent-harness.md",
+      "target": "AGENTS.md",
+      "begin": "<!-- personal-harness:begin -->",
+      "end": "<!-- personal-harness:end -->"
+    }
+  ],
+  "ignored_source_names": [
+    "agents"
+  ],
+  "excluded_targets": [
+    "config.yml",
+    "config.yaml",
+    "settings.json",
+    "sessions",
+    "managed-skills",
+    "wt",
+    "agents",
+    "commands",
+    "hooks",
+    "private-work-state",
+    "project-memory",
+    "project-adapters"
+  ]
+}

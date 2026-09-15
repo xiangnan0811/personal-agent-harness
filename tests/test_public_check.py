@@ -17,6 +17,22 @@ class PublicCheckTests(unittest.TestCase):
         self.assertEqual([(1, "email"), (2, "personal_path"), (3, "private_term")], result)
         self.assertNotIn(email, str(result))
 
+    def test_working_tree_ignores_reserved_fixture_emails(self):
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+
+            def git(*args):
+                return subprocess.run(["git", "-C", name, *args], check=True, capture_output=True)
+
+            git("init", "-q")
+            git("config", "user.name", "Fixture Author")
+            git("config", "user.email", "fixture" + "@" + "example.invalid")
+            (root / "note.txt").write_text("contact fixture" + "@" + "example.invalid\n")
+            git("add", ".")
+            git("commit", "-qm", "fixture")
+            findings = checker.check(root)
+            self.assertFalse(any(item.get("category") == "email" for item in findings))
+
     def test_history_finds_removed_private_material(self):
         with tempfile.TemporaryDirectory() as name:
             root = Path(name)

@@ -7,11 +7,18 @@ repository.
 
 Each profile contains only:
 
-- a one-way project key and the identity method used to derive it;
-- relative paths to a few existing authority and build files;
+- a one-way workspace key, the repository key, the relative module path inside
+  that repository, and the identity method used to derive the repository key;
+- repository-relative paths to a few existing authority and build files,
+  collected from the current directory up to the git root, including markdown
+  files under `docs/decisions/` and `docs/contracts/` when present;
 - coarse stack names;
 - generated test, build, lint, and type-check command entrypoints;
 - discovery and update timestamps.
+
+A repository root profile is not a substitute for a subdirectory profile.
+`show` does not reuse another workspace's file map. Schema 1 profiles remain
+readable and keep their original source resolution.
 
 It never stores the project path, Git remote, repository name, file contents,
 script bodies, environment values, credentials, prompts, conversations, task

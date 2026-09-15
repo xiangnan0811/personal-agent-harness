@@ -4,13 +4,16 @@ Personal, tool-neutral workflow rules with small platform adapters. The source
 repository is separate from every business repository and from each platform's
 runtime directory.
 
-The current release manages only:
+The current working tree provides installers for Codex, Grok, and OMP. They manage:
 
 - the generic `work-governance`, `project-adapter`, `project-memory`,
   `grill-with-docs`, `bounded-subagent-orchestration`, and
   `independent-review`, and `pre-commit-review` skills;
 - the temporary `trellis-requirement-routing` compatibility adapter;
-- two marked blocks in the Codex user `AGENTS.md` file.
+- shared skills in each platform's skills directory;
+- two marked blocks in the Codex user `AGENTS.md` file;
+- the Grok `rules/personal-agent-harness.md` file;
+- one marked block in the OMP agent-home `AGENTS.md` file.
 
 `work-governance` includes a standard-library helper for minimal cross-session
 recovery state. The data stays under the user's stable local state directory
@@ -32,13 +35,15 @@ The accepted architecture and its tradeoffs are recorded in
 [`docs/decisions/0001-private-user-harness.md`](docs/decisions/0001-private-user-harness.md).
 The one-time project adoption lifecycle is recorded in
 [`docs/decisions/0002-one-time-project-adoption.md`](docs/decisions/0002-one-time-project-adoption.md).
+The current implementation decisions are recorded in
+[`docs/decisions/0003-implementation-basis.md`](docs/decisions/0003-implementation-basis.md).
 
 Cross-tool projects can use the tool-neutral adapter contract in
 [`docs/contracts/cross-tool-adapter.md`](docs/contracts/cross-tool-adapter.md)
 and its acceptance cases in
 [`harness/cross-tool-acceptance.json`](harness/cross-tool-acceptance.json).
-These are reference contracts, not additional platform installers. Codex,
-Grok Build, Claude Code, and future tools keep their native discovery,
+The contracts complement the Codex, Grok, and OMP installers below; they do
+not supply an installer for every referenced platform. Each tool keeps its native discovery,
 permissions, child-agent, and memory mechanisms separate.
 
 Read-heavy investigation may use a bounded read-only subagent, while all
@@ -56,6 +61,20 @@ This adds no task journal or framework. The tool-neutral requirements are in
 It does not manage Codex configuration, system skills, agents, project files,
 secrets, caches, or task history.
 
+The local repository contains tags `0.7.0` and `0.8.0`; local tags alone do not
+establish the latest upstream release. The current implementation extends beyond
+those tags and is not a tagged release. All three installer manifests currently use
+`0.9.0-local.21`, a prerelease identifier, not evidence of a published release
+or a historical sequence of implementation versions. A published 0.9.0 or later is
+not refused as a downgrade. A later 0.8.x patch would still be refused; the
+recorded rollback remains the way to restore the preceding release. Authorized
+local source changes remain an overlay, not a released version.
+
+This overlay adds three-layer identity, recoverable private state with a
+schema 1 compatibility view, memory search degradation, Grok and OMP source
+adapters, and on-demand upgrade and worktree procedures. Native Grok and OMP
+session loading is not established by the helper suite.
+
 The current acceptance set covers direct work, decision reuse, compatibility
 questions, private discovery, bounded delegation, independent review,
 cross-session recovery, failed-upgrade preservation, in-place memory
@@ -69,7 +88,7 @@ project rather than assumed globally.
 
 ## Repository-local worktrees
 
-Version 0.6.0 adds an optional worktree location policy: explicitly create new
+The optional worktree location policy is to explicitly create new
 worktrees under the owning primary checkout's `.worktrees/<safe-name>`, verify
 ignore rules and Git registration, and open the actual directory in the IDE.
 Project bans and explicit user paths take precedence. Existing worktrees and
@@ -84,12 +103,37 @@ tests do not establish fresh-session native platform compliance.
 
 ## Validate
 
-Version 0.5.0 adds the pre-commit readiness gate. Commit requests check the exact
+Instruction loading is bounded: the router handles selection, specialist skills
+work directly, and implementation reads the shared completion reference. Keep
+already available authority and evidence instead of reloading them. Adoption,
+platform diagnostics and recovery details load only for the matching operation.
+The ownership and size budgets are in the
+[adapter contract](docs/contracts/cross-tool-adapter.md#bounded-instruction-loading).
+
+`python scripts/context_budget.py` reports file lists, UTF-8 bytes and word counts
+for modeled routes on all three adapters. It includes extracted completion rules
+and reports skill catalog
+descriptions separately. These are not measured session tokens: native loading,
+project context, tool output and repeat reads require separate observation.
+Reuse routes assume the completion reference is already current in context;
+their selected-file count excludes that previous content. The report lists
+those assumptions and also counts selected plus already available Harness files.
+There is no preserved, reproducible pre-refactor snapshot for the earlier
+percentage comparison. That comparison is withdrawn; the contract uses absolute
+source-size limits measured directly from the current files.
+Even small implementation requests route before editing; only a continuation
+already routed in that session skips the router. Supplied project authority does
+not substitute for the shared completion reference. Native acceptance checks
+actual tool events against claimed verification, not merely a successful exit
+or the agent's final report. Read-only commit assessment uses read-only index
+comparison, preserving candidate evidence without temporary index writes.
+
+The pre-commit readiness gate checks the exact
 candidate, spec synchronization, review, verification, and applicable acceptance.
 Completed review and post-repair verification are reused when the candidate and
 conditions are unchanged; only missing or invalidated checks run again. This
 is instruction-level governance, not an installed Git hook or CI enforcement.
-Version 0.5.1 clarifies that a commit request includes necessary in-scope
+A commit request includes necessary in-scope
 repairs by the main agent: fix findings, rerun affected checks, and continue
 without routine approval questions. Never ignore failures or bypass hooks.
 Read-only reviewers return findings to the main agent; their restrictions do
@@ -97,8 +141,17 @@ not stop authorized repairs. The gate alone does not authorize unrelated
 changes, independently restricted operations, pushes, or deployment.
 
 Python 3.11 or newer and Git are required for the complete validation set.
-The helpers use only the standard library. Current local acceptance is on
-Windows; other operating systems and coding tools need their own native checks.
+The helpers use only the standard library. Static checks and helper tests
+currently pass on Linux. Native coding-tool sessions, including Grok
+user-rule versus always-applied workspace rules and OMP AGENTS.md shadowing,
+need their own checks; they are not implied by a passing unit suite.
+
+Installer protection is not identical across platforms. Codex validates exact
+state fields and uses schema 3 backup metadata with `integrity.json`. Grok and
+OMP currently accept schema 1 state with defaulted collections; their snapshots
+check content hashes, and active transactions record a metadata digest, but
+standalone rollback has no equivalent integrity sidecar. Do not infer equal
+state-corruption or metadata-tampering protection from the shared helpers.
 
 ```powershell
 python scripts/verify_static.py
@@ -131,6 +184,51 @@ restore the preceding release.
 The first adoption of an already existing managed target also requires
 `--adopt-existing`. Later local changes to managed content are treated as a
 conflict and are not overwritten.
+
+## Install for Grok
+
+Grok loads user skills from `$GROK_HOME/skills` (default `~/.grok/skills`) and
+user rules from `$GROK_HOME/rules/*.md`. The installer copies the same skills
+and writes one managed rule file. It does not edit `config.toml` or disable
+Claude/Cursor compatibility scans.
+
+```powershell
+python scripts/install_grok.py plan --grok-home "$HOME\.grok"
+python scripts/install_grok.py apply --grok-home "$HOME\.grok" --expected-plan <plan-id>
+```
+
+After apply, `grok inspect` can list the loaded rule and skill sources. A
+platform `--worktree` session is not the repository-local worktree policy;
+use Git to create `<checkout>/.worktrees/<safe-name>` unless the user or
+project explicitly allows the platform default.
+
+## Install for OMP
+
+OMP native user context is `$PI_CODING_AGENT_DIR/AGENTS.md` (default
+`~/.omp/agent/AGENTS.md`). Skills are discovered one level under
+`~/.omp/agent/skills/<name>/SKILL.md`. The installer copies skills into that
+agent directory and inserts one marked block into `AGENTS.md`. It does not
+edit `config.yml`, disable the Codex discovery provider, or delete `~/.codex`.
+A named profile uses `--omp-home` pointing at that profile's `agent` directory.
+
+```powershell
+python scripts/install_omp.py plan --omp-home "$HOME\.omp\agent"
+python scripts/install_omp.py apply --omp-home "$HOME\.omp\agent" --expected-plan <plan-id>
+```
+
+`/review`, `omp commit`, and `task` `isolated: true` remain available as
+candidates. They are used only when they keep the required candidate scope,
+authorization, and evidence; otherwise use `independent-review`,
+`pre-commit-review`, and Git. Isolated task worktrees under `~/.omp/wt` are
+not the repository-local `.worktrees/<safe-name>` policy.
+
+An empty project-memory index can be seeded from current authority files
+without scanning task history:
+
+```powershell
+python "$HOME\.omp\agent\skills\project-memory\scripts\project_memory.py" seed --project <repo>
+python "$HOME\.omp\agent\skills\project-memory\scripts\project_memory.py" seed --project <repo> --apply
+```
 
 ## Design boundary
 

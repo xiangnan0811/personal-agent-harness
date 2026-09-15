@@ -21,6 +21,13 @@ assert SPEC and SPEC.loader
 project_adapter = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = project_adapter
 SPEC.loader.exec_module(project_adapter)
+LINKER_SPEC = importlib.util.spec_from_file_location(
+    "project_adapter_linker",
+    ROOT / "src/codex/skills/work-governance/scripts/link_identity.py",
+)
+assert LINKER_SPEC and LINKER_SPEC.loader
+linker = importlib.util.module_from_spec(LINKER_SPEC)
+LINKER_SPEC.loader.exec_module(linker)
 
 
 class ProjectAdapterTests(unittest.TestCase):
@@ -66,7 +73,7 @@ class ProjectAdapterTests(unittest.TestCase):
             self.addCleanup(link.unlink, missing_ok=True)
 
     def profile_path(self, project: Path | None = None, explicit_id: str | None = None) -> Path:
-        key, _ = project_adapter.project_identity(project or self.project, explicit_id)
+        key, _ = project_adapter.stored_identity(self.root, project or self.project, explicit_id)
         return self.root / "profiles" / f"{key}.json"
 
     def test_discovery_is_private_bounded_and_does_not_modify_project(self) -> None:
@@ -133,22 +140,22 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual([], refreshed["profile"]["build_sources"])
         self.assertEqual("valid", project_adapter.audit(self.root, self.project)["outcome"])
 
-    def test_identity_uses_only_a_hash_and_is_stable_for_remote_or_root_commit(self) -> None:
+    def test_identity_uses_a_local_hash_and_does_not_merge_remotes(self) -> None:
         other = self.base / "other"
         other.mkdir()
-        with mock.patch.object(project_adapter, "_git_text", side_effect=lambda _p, *args: "SSH://Secret/Repo.git" if args[0] == "config" else None):
+        with mock.patch.object(
+            project_adapter,
+            "_git_text",
+            side_effect=lambda _p, *args: "SSH://Secret/Repo.git" if args[0] == "config" else None,
+        ):
             first, first_kind = project_adapter.project_identity(self.project)
             second, second_kind = project_adapter.project_identity(other)
-        self.assertEqual(first, second)
-        self.assertEqual("git_remote", first_kind)
+            again, _ = project_adapter.project_identity(self.project)
+        self.assertEqual(first, again)
+        self.assertNotEqual(first, second)
+        self.assertEqual("local_path", first_kind)
         self.assertEqual(first_kind, second_kind)
         self.assertNotIn("Secret", first)
-
-        with mock.patch.object(project_adapter, "_git_text", side_effect=[None, "bbb\naaa", None, "aaa\nbbb"]):
-            root_first, root_kind = project_adapter.project_identity(self.project)
-            root_second, _ = project_adapter.project_identity(other)
-        self.assertEqual(root_first, root_second)
-        self.assertEqual("git_root_commit", root_kind)
 
     def test_explicit_identity_is_not_stored(self) -> None:
         explicit_id = "customer-secret-project"
@@ -170,6 +177,10 @@ class ProjectAdapterTests(unittest.TestCase):
         audited = project_adapter.audit(self.root, self.project)
         self.assertEqual("issues", audited["outcome"])
 
+        path.write_bytes(b"{")
+        with self.assertRaisesRegex(project_adapter.AdapterError, "Cannot read project-adapter record"):
+            project_adapter.discover(self.root, self.project, now=self.now)
+        self.assertEqual(b"{", path.read_bytes())
         path.write_bytes(b"\xff")
         error = io.StringIO()
         with redirect_stderr(error):
@@ -178,6 +189,79 @@ class ProjectAdapterTests(unittest.TestCase):
             )
         self.assertEqual(2, code)
         self.assertEqual("error", json.loads(error.getvalue())["status"])
+
+    def test_legacy_root_commit_profile_needs_link_and_is_not_overwritten(self) -> None:
+        repo = self.base / "legacy-clone"
+        repo.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=repo, stdout=subprocess.DEVNULL)
+        (repo / "README.md").write_text("legacy\n", encoding="utf-8")
+        subprocess.check_call(["git", "-C", str(repo), "-c", "user.name=F", "-c", "user.email=f@example.invalid",
+                               "-c", "commit.gpgsign=false", "add", "."], stdout=subprocess.DEVNULL)
+        subprocess.check_call(["git", "-C", str(repo), "-c", "user.name=F", "-c", "user.email=f@example.invalid",
+                               "-c", "commit.gpgsign=false", "commit", "-m", "init"], stdout=subprocess.DEVNULL)
+        identity = project_adapter.inspect_workspace(repo)
+        self.assertIsNotNone(identity.root_commit_key)
+        path = project_adapter._record_path(self.root, identity.root_commit_key)
+        path.parent.mkdir(parents=True)
+        path.write_text("{}", encoding="utf-8")
+        shown = project_adapter.show(self.root, repo)
+        self.assertEqual("needs_link", shown["outcome"])
+        discovered = project_adapter.discover(self.root, repo, now=self.now)
+        self.assertEqual("needs_link", discovered["outcome"])
+        self.assertEqual("{}", path.read_text(encoding="utf-8"))
+        self.assertFalse(project_adapter._record_path(self.root, identity.workspace_key).exists())
+
+    def test_needs_link_can_be_applied_and_then_reads_old_profile(self) -> None:
+        repo = self.base / "linkable"
+        repo.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=repo, stdout=subprocess.DEVNULL)
+        (repo / "README.md").write_text("legacy\n", encoding="utf-8")
+        subprocess.check_call(["git", "-C", str(repo), "-c", "user.name=F", "-c", "user.email=f@example.invalid",
+                               "-c", "commit.gpgsign=false", "add", "."], stdout=subprocess.DEVNULL)
+        subprocess.check_call(["git", "-C", str(repo), "-c", "user.name=F", "-c", "user.email=f@example.invalid",
+                               "-c", "commit.gpgsign=false", "commit", "-m", "init"], stdout=subprocess.DEVNULL)
+        identity = project_adapter.inspect_workspace(repo)
+        old_key = identity.root_commit_key
+        assert old_key is not None
+        path = project_adapter._record_path(self.root, old_key)
+        path.parent.mkdir(parents=True)
+        path.write_text(
+            json.dumps(
+                {
+                    "schema_version": 1,
+                    "project_key": old_key,
+                    "identity_kind": "git_root_commit",
+                    "status": "current",
+                    "authority_sources": [],
+                    "build_sources": [],
+                    "stacks": [],
+                    "commands": [],
+                    "discovered_at": "2026-09-13T12:00:00Z",
+                    "updated_at": "2026-09-13T12:00:00Z",
+                }
+            ),
+            encoding="utf-8",
+        )
+        shown = project_adapter.show(self.root, repo)
+        self.assertEqual("needs_link", shown["outcome"])
+        preview = linker.link("adapter", repo, old_key, state_root=self.root)
+        self.assertEqual("preview", preview["outcome"])
+        self.assertEqual(identity.workspace_key, preview["project_key"])
+        linker.link(
+            "adapter",
+            repo,
+            old_key,
+            state_root=self.root,
+            apply=True,
+            expected_key=preview["project_key"],
+        )
+        loaded = project_adapter.show(self.root, repo)
+        self.assertEqual("profile", loaded["outcome"])
+        self.assertEqual(old_key, loaded["profile"]["project_key"])
+        self.assertIn(
+            project_adapter.discover(self.root, repo, now=self.now)["outcome"],
+            {"profile", "updated"},
+        )
 
     def test_cli_success_is_json_and_contains_no_project_path(self) -> None:
         output = io.StringIO()

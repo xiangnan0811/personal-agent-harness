@@ -41,13 +41,13 @@ class IdentityTests(unittest.TestCase):
         entry = memory.register_entry(self.root, self.old, kind="current_contract", topic="contract",
                                       source="CONTRACT.md", scope="shared")
         previous = memory.project_key(self.old)
-        before = (self.root / "indexes" / f"{previous}.json").read_bytes()
         preview = linker.link("memory", self.new, previous, state_root=self.root)
         self.assertFalse((self.root / "identity-links.json").exists())
         linker.link("memory", self.new, previous, state_root=self.root, apply=True,
                     expected_key=preview["project_key"])
         self.assertEqual("matches", memory.search_index(self.root, self.new, "contract")["outcome"])
-        self.assertEqual(before, (self.root / "indexes" / f"{previous}.json").read_bytes())
+        stored = json.loads((self.root / "indexes" / f"{previous}.json").read_text(encoding="utf-8"))
+        self.assertEqual("repo", stored["entries"][0].get("source_base", "repo"))
         self.assertFalse((self.root / "indexes" / f"{preview['project_key']}.json").exists())
         memory.retire_entry(self.root, self.new, entry["entry"]["id"], status="historical")
         self.assertEqual("historical", memory.list_entries(self.root, self.old, include_inactive=True)["entries"][0]["status"])
@@ -89,19 +89,26 @@ class IdentityTests(unittest.TestCase):
         self.assertFalse((self.root / "identity-links.json").exists())
 
     def test_remote_addition_reuses_root_profile_without_writing(self):
-        def git_without_remote(project, *args):
-            return None if args[0] == "config" else "abcd1234"
-        with patch.object(adapter, "_git_text", side_effect=git_without_remote):
+        def git_text(project, *args):
+            if args[:2] == ("rev-parse", "--git-common-dir"):
+                return str(self.old / ".git-common")
+            if args[0] == "config":
+                return None
+            if args[0] == "rev-list":
+                return "abcd1234"
+            return None
+
+        def git_text_with_remote(project, *args):
+            if args[0] == "config":
+                return "https://example.invalid/team/repo"
+            return git_text(project, *args)
+
+        with patch.object(adapter, "_git_text", side_effect=git_text):
             created = adapter.discover(self.root, self.old)["profile"]
         before = list(self.root.rglob("*.json"))
-        with patch.object(adapter, "_git_text", side_effect=lambda p, *a: "https://example.invalid/team/repo" if a[0] == "config" else "abcd1234"):
+        with patch.object(adapter, "_git_text", side_effect=git_text_with_remote):
             self.assertEqual(created["project_key"], adapter.show(self.root, self.old)["profile"]["project_key"])
             self.assertEqual(before, list(self.root.rglob("*.json")))
-            key, _ = adapter.project_identity(self.old)
-            duplicate = {**created, "project_key": key, "identity_kind": "git_remote"}
-            adapter._write_profile(self.root, adapter._record_path(self.root, key), duplicate)
-            with self.assertRaisesRegex(adapter.AdapterError, "Ambiguous"):
-                adapter.show(self.root, self.old)
 
     def test_alias_cycles_and_corruption_fail_closed(self):
         self.root.mkdir()

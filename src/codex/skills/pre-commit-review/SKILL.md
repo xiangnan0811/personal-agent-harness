@@ -1,102 +1,77 @@
 ---
 name: pre-commit-review
-description: "Check the actual proposed commit and reuse valid evidence. A commit request includes necessary in-scope repairs and revalidation by the main agent; never bypass checks or expand independent authorization."
+description: "Use on a commit request or before an authorized commit to check the actual candidate and reuse valid evidence."
 ---
 
 # Pre-Commit Review
 
-Run when the user requests a commit or before an otherwise authorized commit.
-Do not trigger merely because implementation has finished. This is a readiness
-gate, not a replacement for review and verification during development.
+Run on a commit request, not merely when implementation finishes. Follow nearer
+project authority. This skill works directly without loading the work router.
 
 ## Establish the candidate
 
-Read the nearest project authority and verification contract. Inspect the base
-revision, staged and unstaged changes, and relevant untracked files. Identify
-the exact proposed paths and content, including required files not yet staged.
-Do not include unrelated edits or use blanket staging. A partially staged file
-may differ from the tested working copy: evidence for that working copy alone
-does not verify the proposed commit.
+Inspect base revision, staged/unstaged changes, and required untracked files.
+Identify exact proposed paths and content; protect unrelated edits and secrets.
+Do not blanket-stage. A partially staged file can differ from the tested
+working copy.
 
-Record a compact scope identity in the conversation or existing private state:
-base revision, selected paths, content/diff identity, and relevant verification
-conditions. Prefer native Git object IDs or content hashes when available.
-Do not create a repository receipt, task directory, or journal. If prior evidence
-cannot be tied to this candidate, treat the affected checks as unverified.
+For a read-only assessment, first use
+`git diff --cached --exit-code <evidence-tree>`: zero means matching content,
+one means drift. Inspect `git ls-files --stage` and `git ls-tree` for detail.
+Never compute the current tree with write-tree, read-tree, add, or temporary
+indexes: these write even when used for identity. Check every shell command
+against this boundary before execution; read-only intent does not make it safe.
+
+Keep a compact scope identity in conversation or existing private state: base,
+selected paths, content/diff identity, and verification conditions. Use Git
+object IDs or hashes where available; create no repository receipt or journal.
 
 ## Check coverage and reuse evidence
 
-For each applicable check, decide whether it is verified for the candidate,
-missing/invalid, or not applicable with a reason:
+Check each requirement as verified, missing/invalid, or not applicable with a
+reason:
 
-- Scope: unrelated changes, omitted required files, temporary artifacts,
-  credentials, and sensitive data.
-- Specification: external behavior, defaults, combinations, precedence,
-  affected consumers, and failure semantics agree with the existing spec and
-  regression evidence; behavior-preserving work may give a no-change reason.
-- Review: correctness, compatibility, security, error handling, cross-module
-  effects, and maintainability proportional to the change. Use an allowed
-  independent reviewer when required by the project; an unavailable reviewer
-  is not silently replaced by a self-review.
-- Verification: required tests, syntax/build checks, and behavior acceptance
-  were performed with known scope and conditions. Inspect side effects first;
-  isolate external calls and host configuration where appropriate.
-- Acceptance: distinguish requirements for a local commit from deployment or
-  release requirements. Do not impose production acceptance on every commit.
+- Scope: required files included; unrelated edits, artifacts and secrets excluded.
+- Specification and verification: apply
+  [completion](../work-governance/references/completion.md) unless its current
+  reference text is already in context. Project specs alone do not replace it.
+  Check spec consistency, tests/builds and applicable acceptance;
+  distinguish local commit requirements from release/deployment requirements.
+- Review: use proportional review and an allowed independent reviewer when
+  required. Self-review cannot silently replace unavailable independence.
 
-If the immediately preceding turn completed review, repair, and post-repair
-verification, reuse those results when they cover this exact candidate, have no
-unresolved blockers, and remain valid under current project requirements and
-verification conditions. Do not repeat full review or tests in that case: only
-check scope identity, evidence coverage, and remaining blockers. The wording of
-the previous instruction, or an unsupported claim that tests passed, is not
-enough. The same evidence-validity rule applies to other available prior results.
-
-Later content, dependency, configuration, or relevant environment changes
-invalidate only affected evidence. Fill missing coverage and rerun invalidated
-checks; retain unaffected valid results. A fix after review needs post-fix
-verification, not just the earlier passing run. Name-inventory tests do not
-prove combination semantics; static instruction checks do not prove native
-agent acceptance.
+Reuse immediately preceding review, repairs and post-repair verification when
+they cover this unchanged candidate and conditions without blockers. Check
+identity and coverage only; do not repeat full review/tests. Partial staging,
+later content, dependencies, configuration or environment changes invalidate
+only affected evidence. Fill gaps and revalidate affected checks; retain valid
+results. A previous completion claim alone is not evidence. Inspect command
+side effects and safe isolation before checks; altered conditions need
+equivalence evidence.
 
 ## Repair and continue
 
 A commit request includes necessary in-scope repairs by the main agent.
-Preserve earlier implementation and repair authorization across follow-up
-commit requests. When review, tests, formatting, lint, or hooks expose a
-problem in the proposed commit, immediately repair it, rerun affected checks,
-review the repaired candidate, and continue the authorized commit. Do not
-stop merely because a check failed or ask again for routine repair approval.
-Never ignore a failure, bypass hooks, or weaken assertions to obtain a pass.
+Preserve earlier repair authorization. Fix review, test, formatting, lint and
+hook failures, then revalidate and continue without routine approval questions.
+Never ignore failures, bypass hooks, or weaken assertions.
 
-Read-only reviewers remain read-only and return findings to the main agent;
-their role restriction must not stop the authorized repair workflow.
-Keep unrelated edits out of the commit. Explicit read-only/no-modification
-instructions and independently restricted operations still apply: do not
-infer authorization for dependency installation, destructive changes,
-database/schema or permission changes, deployment, or remote operations.
-If such an operation is genuinely required, resolve all other actionable
-findings and report the precise remaining blocker rather than ignoring it.
+Read-only reviewers return findings without writing; the authorized main agent
+repairs them. Explicit no-modification requests and independently restricted
+dependency, destructive, database/schema, permission, deployment or remote
+operations remain controlling. Resolve other actionable findings before
+reporting a remaining blocker.
 
 ## Decision and handoff
 
-Report briefly one of:
+- READY: candidate requirements have valid evidence and no blockers. Identify
+  reused and new checks.
+- BLOCKED: after authorized repairs, a required check or genuine external/user
+  decision remains unresolved. Name evidence and the next requirement; do not
+  commit.
 
-- READY: applicable checks passed or have valid reusable evidence, with no
-  blockers; identify reused and newly run checks.
-- BLOCKED: after in-scope repair and verification attempts, a required check
-  remains unavailable or failing, or a genuine external/authorization blocker
-  remains. State the evidence and required action. Do not commit.
-
-Not-applicable checks need a reason; missing evidence is not not-applicable.
-Do not silently weaken project requirements to get READY. Honor a current
-explicit user override only where higher-priority rules permit it, and report
-the waived check as an exception, never as a passed check.
-
-The gate alone grants no independent authorization. The main agent executes
-repairs, staging, and commits under the user's commit request, not under a
-read-only review role. Unrelated mutations remain unauthorized.
-READY is not authorization to commit or push. Return to the authorized caller;
-immediately before committing, recheck the actual index against the approved
-candidate. Hooks or staging that change content require affected revalidation.
-Do not claim a technical Git/CI enforcement mechanism exists unless verified.
+Missing evidence is not not-applicable. Report permitted explicit user waivers
+as exceptions, never passes. READY is not authorization to commit or push.
+Return to the authorized caller. Immediately before committing, recheck the
+actual index against the candidate; staging or hooks that change it require
+affected revalidation. The gate is guidance, not verified Git/CI enforcement.

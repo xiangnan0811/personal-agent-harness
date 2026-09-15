@@ -5,20 +5,21 @@ from __future__ import annotations
 
 import argparse
 import hashlib
+import importlib.util
 import json
 import os
+import re
 import stat
-import subprocess
 import sys
 import tempfile
-import time
 from contextlib import contextmanager
 from datetime import UTC, datetime
 from pathlib import Path, PurePosixPath
 from typing import Any, Iterator
 
 
-SCHEMA_VERSION = 1
+SCHEMA_VERSION = 2
+LEGACY_SCHEMA_VERSION = 1
 STATE_DIR_NAME = "project-adapters"
 MAX_RECORDS = 200
 MAX_RECORD_BYTES = 32 * 1024
@@ -27,10 +28,8 @@ MAX_AUTHORITY_SOURCES = 16
 MAX_BUILD_SOURCES = 16
 MAX_COMMANDS = 12
 MAX_SOURCE_CHARS = 300
-LOCK_TIMEOUT_SECONDS = 10
-LOCK_STALE_SECONDS = 60
 
-PROFILE_FIELDS = {
+PROFILE_FIELDS_V1 = {
     "schema_version",
     "project_key",
     "identity_kind",
@@ -42,7 +41,12 @@ PROFILE_FIELDS = {
     "discovered_at",
     "updated_at",
 }
-IDENTITY_KINDS = {"explicit", "git_remote", "git_root_commit", "local_path"}
+PROFILE_FIELDS = {
+    *PROFILE_FIELDS_V1,
+    "repo_key",
+    "workspace_rel",
+}
+IDENTITY_KINDS = {"explicit", "git_remote", "git_root_commit", "local_path", "local_git"}
 COMMAND_KINDS = {"test", "build", "lint", "typecheck"}
 STACK_NAMES = {"python", "node", "rust", "go", "java", "containers"}
 AUTHORITY_CANDIDATES = (
@@ -55,6 +59,11 @@ AUTHORITY_CANDIDATES = (
     "docs/architecture.md",
     "docs/decisions/README.md",
 )
+AUTHORITY_DIRECTORIES = (
+    "docs/decisions",
+    "docs/contracts",
+)
+SKIP_AUTHORITY_NAMES = {"readme.md", "readme.rst", "readme.txt"}
 BUILD_CANDIDATES = (
     "pyproject.toml",
     "pytest.ini",
@@ -80,6 +89,22 @@ BUILD_CANDIDATES = (
 
 class AdapterError(RuntimeError):
     """Raised when private project discovery cannot proceed safely."""
+
+
+_IDENTITY_MODULE = None
+
+
+def _repo_identity():
+    global _IDENTITY_MODULE
+    if _IDENTITY_MODULE is None:
+        path = Path(__file__).resolve().parents[2] / "work-governance" / "scripts" / "repo_identity.py"
+        spec = importlib.util.spec_from_file_location("harness_repo_identity", path)
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _IDENTITY_MODULE = module
+    return _IDENTITY_MODULE
 
 
 def utc_now() -> datetime:
@@ -184,110 +209,174 @@ def validate_state_root(state_root: Path, project: Path | None = None) -> Path:
 
 
 def _git_text(project: Path, *arguments: str) -> str | None:
+    return _repo_identity().git_text(project, *arguments)
+
+
+def inspect_workspace(project: Path, explicit_id: str | None = None):
+    project = validate_project(project)
     try:
-        result = subprocess.run(
-            ["git", "-C", str(project), *arguments],
-            capture_output=True,
-            text=True,
-            encoding="utf-8",
-            errors="strict",
-            timeout=5,
-            check=False,
-        )
-    except (FileNotFoundError, OSError, subprocess.SubprocessError, UnicodeError):
-        return None
-    value = result.stdout.strip()
-    return value if result.returncode == 0 and value else None
+        return _repo_identity().inspect_workspace(project, explicit_id=explicit_id, git_text_fn=_git_text)
+    except _repo_identity().IdentityError as exc:
+        raise AdapterError(str(exc)) from exc
 
 
 def project_identity(project: Path, explicit_id: str | None = None) -> tuple[str, str]:
-    project = validate_project(project)
-    if explicit_id is not None:
-        explicit_id = explicit_id.strip()
-        if not explicit_id or len(explicit_id) > 160:
-            raise AdapterError("Explicit project id must contain 1 to 160 characters")
-        basis = f"explicit\0{explicit_id}"
-        kind = "explicit"
-    else:
-        remote = _git_text(project, "config", "--get", "remote.origin.url")
-        root_commit = _git_text(project, "rev-list", "--max-parents=0", "--all")
-        if remote:
-            basis = f"git-remote\0{remote.casefold()}"
-            kind = "git_remote"
-        elif root_commit:
-            commits = sorted(line.strip() for line in root_commit.splitlines() if line.strip())
-            basis = f"git-root\0{commits[0]}"
-            kind = "git_root_commit"
-        else:
-            basis = f"local-path\0{os.path.normcase(str(project))}"
-            kind = "local_path"
-    return hashlib.sha256(basis.encode("utf-8")).hexdigest()[:24], kind
+    identity = inspect_workspace(project, explicit_id)
+    return identity.repo_key, identity.identity_kind
 
 
 def stored_identity(root: Path, project: Path, explicit_id: str | None = None) -> tuple[str, str]:
     """Reuse a pre-remote profile without writing during lookup; reject ambiguity."""
-    key, kind = project_identity(project, explicit_id)
-    alias_path = root / "identity-links.json"
-    _assert_no_reparse_points(alias_path, "identity links")
-    linked = key
-    if alias_path.exists():
-        import importlib.util
-        spec = importlib.util.spec_from_file_location("harness_identity_links", Path(__file__).resolve().parents[2] / "work-governance/scripts/identity_links.py")
-        assert spec and spec.loader
-        module = importlib.util.module_from_spec(spec)
-        try:
-            spec.loader.exec_module(module)
-            linked = module.resolve(root, key)
-        except (ValueError, OSError) as exc:
-            raise AdapterError(f"Cannot resolve project identity: {exc}") from exc
-    if linked != key:
-        profile = _read_profile(_record_path(root, linked), project, linked)
+    identity = inspect_workspace(project, explicit_id)
+    try:
+        linked = _repo_identity().resolve_key(root, identity.workspace_key)
+        if linked == identity.workspace_key:
+            linked = _repo_identity().resolve_key(root, identity.repo_key)
+            if linked == identity.repo_key:
+                linked = identity.workspace_key
+    except _repo_identity().IdentityError as exc:
+        raise AdapterError(str(exc)) from exc
+    if linked not in {identity.workspace_key, identity.repo_key}:
+        profile = _read_profile(_record_path(root, linked), identity.git_root, linked)
         if profile is None:
             raise AdapterError("Linked project profile is missing")
         return linked, profile["identity_kind"]
-    if explicit_id is None and kind == "git_remote":
-        roots = _git_text(project, "rev-list", "--max-parents=0", "--all")
-        if roots:
-            candidates = sorted(set(roots.splitlines()))
-            legacy = hashlib.sha256(f"git-root\0{candidates[0]}".encode()).hexdigest()[:24]
-            if _record_path(root, legacy).exists():
-                if len(candidates) != 1 or _record_path(root, key).exists():
-                    raise AdapterError("Ambiguous project identity; use an explicit identity link")
-                return legacy, "git_root_commit"
-    return key, kind
+    path = _profile_path(root, identity)
+    if path.exists():
+        return path.stem, identity.identity_kind
+    fallbacks: list[tuple[str, str]] = []
+    if identity.remote_key:
+        fallbacks.append((identity.remote_key, "git_remote"))
+    if identity.root_commit_key:
+        fallbacks.append((identity.root_commit_key, "git_root_commit"))
+    hits = [(key, kind) for key, kind in fallbacks if _record_path(root, key).exists()]
+    if len(hits) > 1:
+        raise AdapterError("Ambiguous project identity; use an explicit identity link")
+    if len(hits) == 1:
+        return hits[0]
+    return identity.workspace_key, identity.identity_kind
 
 
-def _normal_source(project: Path, relative: str, *, must_exist: bool = True) -> tuple[str, Path]:
+def link_destination_key(project: Path, explicit_id: str | None = None) -> str:
+    """Workspace identity that a new association should own, not a compatibility hit."""
+    return inspect_workspace(project, explicit_id).workspace_key
+
+
+def _already_linked(root: Path, identity, key: str) -> bool:
+    try:
+        return (
+            _repo_identity().resolve_key(root, identity.workspace_key) == key
+            or _repo_identity().resolve_key(root, identity.repo_key) == key
+        )
+    except _repo_identity().IdentityError:
+        return False
+
+
+def _profile_path(root: Path, identity) -> Path:
+    workspace = _record_path(root, identity.workspace_key)
+    if workspace.exists() or identity.workspace_rel:
+        return workspace
+    legacy = _record_path(root, identity.repo_key)
+    if legacy.exists():
+        return legacy
+    return workspace
+
+
+def _normal_source(root: Path, relative: str, *, must_exist: bool = True) -> tuple[str, Path]:
     if not isinstance(relative, str) or not relative or len(relative) > MAX_SOURCE_CHARS:
         raise AdapterError("Invalid project-relative source")
     value = PurePosixPath(relative.replace("\\", "/"))
     if value.is_absolute() or ".." in value.parts or not value.parts:
         raise AdapterError(f"Unsafe project-relative source: {relative!r}")
-    path = project.joinpath(*value.parts)
+    path = root.joinpath(*value.parts)
     _assert_no_reparse_points(path, "project-adapter source")
     resolved = path.resolve(strict=False)
-    if not _is_within(resolved, project):
+    if not _is_within(resolved, root):
         raise AdapterError(f"Project-adapter source escapes the project: {relative!r}")
     if must_exist and (not resolved.is_file() or _is_reparse_point(path)):
         raise AdapterError(f"Project-adapter source is not a normal file: {relative}")
     return value.as_posix(), resolved
 
 
-def _existing_sources(project: Path, candidates: tuple[str, ...], limit: int) -> list[str]:
-    sources: list[str] = []
-    for relative in candidates:
+def _walk_levels(project: Path, git_root: Path) -> list[tuple[str, Path]]:
+    levels: list[tuple[str, Path]] = []
+    current = project
+    git_root = git_root.resolve()
+    while True:
         try:
-            normalized, _ = _normal_source(project, relative)
-        except AdapterError:
-            continue
-        sources.append(normalized)
-        if len(sources) == limit:
+            relative = current.resolve().relative_to(git_root).as_posix()
+        except ValueError:
             break
+        prefix = "" if relative in {".", ""} else relative
+        levels.append((prefix, current))
+        if current.resolve() == git_root:
+            break
+        parent = current.parent
+        if parent == current:
+            break
+        current = parent
+    return levels
+
+
+def _existing_sources(project: Path, candidates: tuple[str, ...], limit: int) -> list[str]:
+    return _existing_sources_from(project, project, candidates, limit)
+
+
+def _existing_sources_from(
+    project: Path,
+    git_root: Path,
+    candidates: tuple[str, ...],
+    limit: int,
+) -> list[str]:
+    sources: list[str] = []
+    seen: set[str] = set()
+    for prefix, level in _walk_levels(project, git_root):
+        for relative in candidates:
+            repo_relative = f"{prefix}/{relative}" if prefix else relative
+            if repo_relative in seen:
+                continue
+            try:
+                normalized, _ = _normal_source(git_root, repo_relative)
+            except AdapterError:
+                continue
+            sources.append(normalized)
+            seen.add(normalized)
+            if len(sources) == limit:
+                return sources
+    if candidates is AUTHORITY_CANDIDATES or "AGENTS.md" in candidates:
+        sources.extend(_authority_directory_sources(git_root, limit - len(sources), seen))
     return sources
 
 
+def _authority_directory_sources(git_root: Path, remaining: int, seen: set[str]) -> list[str]:
+    extra: list[str] = []
+    if remaining <= 0:
+        return extra
+    for directory in AUTHORITY_DIRECTORIES:
+        folder = git_root.joinpath(*PurePosixPath(directory).parts)
+        if not folder.is_dir():
+            continue
+        for path in sorted(folder.glob("*.md")):
+            if not path.is_file() or _is_reparse_point(path):
+                continue
+            if path.name.casefold() in SKIP_AUTHORITY_NAMES:
+                continue
+            try:
+                relative = path.resolve().relative_to(git_root.resolve()).as_posix()
+                normalized, _ = _normal_source(git_root, relative)
+            except (ValueError, AdapterError):
+                continue
+            if normalized in seen:
+                continue
+            extra.append(normalized)
+            seen.add(normalized)
+            if len(extra) == remaining:
+                return extra
+    return extra
+
+
 def _stack_signals(build_sources: list[str]) -> list[str]:
-    names = set(build_sources)
+    names = {PurePosixPath(item).name for item in build_sources}
     stacks: set[str] = set()
     if names & {"pyproject.toml", "pytest.ini", "tox.ini", "setup.cfg", "setup.py", "requirements.txt"}:
         stacks.add("python")
@@ -304,10 +393,19 @@ def _stack_signals(build_sources: list[str]) -> list[str]:
     return sorted(stacks)
 
 
+def _package_manifest(build_sources: list[str]) -> str | None:
+    for source in build_sources:
+        name = PurePosixPath(source).name
+        if name == "package.json":
+            return source
+    return None
+
+
 def _node_commands(project: Path, build_sources: list[str]) -> list[dict[str, Any]]:
-    if "package.json" not in build_sources:
+    manifest = _package_manifest(build_sources)
+    if manifest is None:
         return []
-    _, package_path = _normal_source(project, "package.json")
+    _, package_path = _normal_source(project, manifest)
     if package_path.stat().st_size > 256 * 1024:
         return []
     try:
@@ -317,11 +415,12 @@ def _node_commands(project: Path, build_sources: list[str]) -> list[dict[str, An
     scripts = value.get("scripts", {}) if isinstance(value, dict) else {}
     if not isinstance(scripts, dict):
         return []
-    if "pnpm-lock.yaml" in build_sources:
+    lock_names = {PurePosixPath(item).name for item in build_sources}
+    if "pnpm-lock.yaml" in lock_names:
         prefix = ["pnpm", "run"]
-    elif "yarn.lock" in build_sources:
+    elif "yarn.lock" in lock_names:
         prefix = ["yarn"]
-    elif "bun.lock" in build_sources:
+    elif "bun.lock" in lock_names:
         prefix = ["bun", "run"]
     else:
         prefix = ["npm", "run"]
@@ -334,29 +433,47 @@ def _node_commands(project: Path, build_sources: list[str]) -> list[dict[str, An
     ):
         name = next((candidate for candidate in names if isinstance(scripts.get(candidate), str)), None)
         if name:
-            commands.append({"kind": kind, "argv": [*prefix, name], "source": "package.json"})
+            commands.append({"kind": kind, "argv": [*prefix, name], "source": manifest})
     return commands
 
 
 def _generated_commands(project: Path, build_sources: list[str]) -> list[dict[str, Any]]:
     commands = _node_commands(project, build_sources)
     names = set(build_sources)
-    if "pytest.ini" in names or "tox.ini" in names or (project / "tests").is_dir():
-        source = "pytest.ini" if "pytest.ini" in names else "tox.ini" if "tox.ini" in names else "pyproject.toml"
-        if source in names:
-            commands.append({"kind": "test", "argv": ["python", "-m", "pytest"], "source": source})
-    if "pyproject.toml" in names:
+    pytest_source = next(
+        (item for item in build_sources if PurePosixPath(item).name in {"pytest.ini", "tox.ini", "pyproject.toml"}),
+        None,
+    )
+    tests_dir = any(
+        (project.joinpath(*PurePosixPath(item).parent.parts) / "tests").is_dir()
+        for item in build_sources
+        if "/" in item
+    ) or (project / "tests").is_dir()
+    if pytest_source and (
+        PurePosixPath(pytest_source).name in {"pytest.ini", "tox.ini"} or tests_dir or "pyproject.toml" in names
+    ):
+        if PurePosixPath(pytest_source).name in {"pytest.ini", "tox.ini"} or tests_dir:
+            commands.append({"kind": "test", "argv": ["python", "-m", "pytest"], "source": pytest_source})
+    pyproject = next((item for item in build_sources if PurePosixPath(item).name == "pyproject.toml"), None)
+    if pyproject:
         try:
             import tomllib
 
-            value = tomllib.loads((project / "pyproject.toml").read_text(encoding="utf-8"))
-        except (OSError, UnicodeDecodeError, ValueError):
+            _, pyproject_path = _normal_source(project, pyproject)
+            value = tomllib.loads(pyproject_path.read_text(encoding="utf-8"))
+        except (OSError, UnicodeDecodeError, ValueError, AdapterError):
             value = {}
         tool = value.get("tool", {}) if isinstance(value, dict) else {}
         if isinstance(tool, dict) and "ruff" in tool:
-            commands.append({"kind": "lint", "argv": ["python", "-m", "ruff", "check", "."], "source": "pyproject.toml"})
+            commands.append({"kind": "lint", "argv": ["python", "-m", "ruff", "check", "."], "source": pyproject})
         if isinstance(tool, dict) and "mypy" in tool:
-            commands.append({"kind": "typecheck", "argv": ["python", "-m", "mypy", "."], "source": "pyproject.toml"})
+            commands.append({"kind": "typecheck", "argv": ["python", "-m", "mypy", "."], "source": pyproject})
+    cargo = next((item for item in build_sources if PurePosixPath(item).name == "Cargo.toml"), None)
+    if cargo and not any(command["kind"] == "test" for command in commands):
+        commands.append({"kind": "test", "argv": ["cargo", "test"], "source": cargo})
+    gomod = next((item for item in build_sources if PurePosixPath(item).name == "go.mod"), None)
+    if gomod and not any(command["kind"] == "test" for command in commands):
+        commands.append({"kind": "test", "argv": ["go", "test", "./..."], "source": gomod})
     unique: list[dict[str, Any]] = []
     seen: set[tuple[str, ...]] = set()
     for command in commands:
@@ -387,29 +504,14 @@ def _store_size(root: Path, replacing: Path | None = None) -> int:
 
 @contextmanager
 def state_lock(root: Path) -> Iterator[None]:
-    root.mkdir(parents=True, exist_ok=True)
     _assert_no_reparse_points(root, "project-adapter state root")
-    lock = root / ".lock"
-    deadline = time.monotonic() + LOCK_TIMEOUT_SECONDS
-    while True:
-        try:
-            descriptor = os.open(lock, os.O_CREAT | os.O_EXCL | os.O_WRONLY, 0o600)
-            os.close(descriptor)
-            break
-        except FileExistsError:
-            try:
-                if time.time() - lock.stat().st_mtime > LOCK_STALE_SECONDS:
-                    lock.unlink()
-                    continue
-            except FileNotFoundError:
-                continue
-            if time.monotonic() >= deadline:
-                raise AdapterError("Timed out waiting for project-adapter state lock")
-            time.sleep(0.05)
-    try:
+    with _repo_identity().process_lock(
+        root,
+        error_type=AdapterError,
+        busy_message="Timed out waiting for project-adapter state lock",
+        label="project-adapter",
+    ):
         yield
-    finally:
-        lock.unlink(missing_ok=True)
 
 
 def _validate_command(value: Any, project: Path, *, must_exist: bool) -> dict[str, Any]:
@@ -427,14 +529,32 @@ def _validate_command(value: Any, project: Path, *, must_exist: bool) -> dict[st
 
 
 def _validate_profile(value: Any, project: Path, key: str) -> dict[str, Any]:
-    if not isinstance(value, dict) or set(value) != PROFILE_FIELDS:
+    if not isinstance(value, dict):
         raise AdapterError("Invalid project-adapter profile fields")
-    if type(value.get("schema_version")) is not int or value["schema_version"] != SCHEMA_VERSION:
+    if type(value.get("schema_version")) is not int:
         raise AdapterError("Unsupported project-adapter schema")
+    schema = value["schema_version"]
+    if schema == LEGACY_SCHEMA_VERSION:
+        expected_fields = PROFILE_FIELDS_V1
+    elif schema == SCHEMA_VERSION:
+        expected_fields = PROFILE_FIELDS
+    else:
+        raise AdapterError("Unsupported project-adapter schema")
+    if set(value) != expected_fields:
+        raise AdapterError("Invalid project-adapter profile fields")
     if value.get("project_key") != key or value.get("identity_kind") not in IDENTITY_KINDS:
         raise AdapterError("Invalid project-adapter identity")
     if value.get("status") != "current":
         raise AdapterError("Invalid project-adapter status")
+    if schema == SCHEMA_VERSION:
+        repo_key = value.get("repo_key")
+        workspace_rel = value.get("workspace_rel")
+        if not isinstance(repo_key, str) or not re.fullmatch(r"[0-9a-f]{24}", repo_key):
+            raise AdapterError("Invalid project-adapter repo key")
+        if not isinstance(workspace_rel, str) or len(workspace_rel) > 300:
+            raise AdapterError("Invalid project-adapter workspace_rel")
+        if ".." in PurePosixPath(workspace_rel).parts or PurePosixPath(workspace_rel).is_absolute():
+            raise AdapterError("Invalid project-adapter workspace_rel")
     validated = dict(value)
     for field, limit in (("authority_sources", MAX_AUTHORITY_SOURCES), ("build_sources", MAX_BUILD_SOURCES)):
         sources = value.get(field)
@@ -503,24 +623,41 @@ def discover(
 ) -> dict[str, Any]:
     project = validate_project(project)
     root = validate_state_root(state_root, project)
-    key, identity_kind = stored_identity(root, project, explicit_id)
-    path = _record_path(root, key)
+    identity = inspect_workspace(project, explicit_id)
     current_time = now or utc_now()
-    authority_sources = _existing_sources(project, AUTHORITY_CANDIDATES, MAX_AUTHORITY_SOURCES)
-    build_sources = _existing_sources(project, BUILD_CANDIDATES, MAX_BUILD_SOURCES)
+    authority_sources = _existing_sources_from(
+        project, identity.git_root, AUTHORITY_CANDIDATES, MAX_AUTHORITY_SOURCES
+    )
+    build_sources = _existing_sources_from(project, identity.git_root, BUILD_CANDIDATES, MAX_BUILD_SOURCES)
     with state_lock(root):
         key, identity_kind = stored_identity(root, project, explicit_id)
+        if (
+            identity_kind in {"git_remote", "git_root_commit"}
+            and key in {identity.remote_key, identity.root_commit_key}
+            and not _already_linked(root, identity, key)
+        ):
+            return {
+                "status": "ok",
+                "outcome": "needs_link",
+                "previous_key": key,
+                "profile": None,
+            }
         path = _record_path(root, key)
-        previous = _read_profile(path, project, key)
+        if not path.exists():
+            previous = None
+        else:
+            previous = _read_profile(path, identity.git_root, key)
         profile = {
             "schema_version": SCHEMA_VERSION,
             "project_key": key,
+            "repo_key": identity.repo_key,
+            "workspace_rel": identity.workspace_rel,
             "identity_kind": identity_kind,
             "status": "current",
             "authority_sources": authority_sources,
             "build_sources": build_sources,
             "stacks": _stack_signals(build_sources),
-            "commands": _generated_commands(project, build_sources),
+            "commands": _generated_commands(identity.git_root, build_sources),
             "discovered_at": previous["discovered_at"] if previous else format_time(current_time),
             "updated_at": format_time(current_time),
         }
@@ -531,8 +668,29 @@ def discover(
 def show(state_root: Path, project: Path, *, explicit_id: str | None = None) -> dict[str, Any]:
     project = validate_project(project)
     root = validate_state_root(state_root, project)
-    key, _ = stored_identity(root, project, explicit_id)
-    profile = _read_profile(_record_path(root, key), project, key)
+    identity = inspect_workspace(project, explicit_id)
+    key, identity_kind = stored_identity(root, project, explicit_id)
+    if (
+        identity_kind in {"git_remote", "git_root_commit"}
+        and key in {identity.remote_key, identity.root_commit_key}
+        and not _already_linked(root, identity, key)
+    ):
+        return {
+            "status": "ok",
+            "outcome": "needs_link",
+            "previous_key": key,
+            "profile": None,
+        }
+    profile = _read_profile(_record_path(root, key), identity.git_root, key)
+    if profile is None:
+        for previous_key in (identity.remote_key, identity.root_commit_key):
+            if previous_key and _record_path(root, previous_key).exists():
+                return {
+                    "status": "ok",
+                    "outcome": "needs_link",
+                    "previous_key": previous_key,
+                    "profile": None,
+                }
     return {
         "status": "ok",
         "outcome": "profile" if profile else "no_adapter",
@@ -543,26 +701,29 @@ def show(state_root: Path, project: Path, *, explicit_id: str | None = None) -> 
 def audit(state_root: Path, project: Path, *, explicit_id: str | None = None) -> dict[str, Any]:
     project = validate_project(project)
     root = validate_state_root(state_root, project)
+    identity = inspect_workspace(project, explicit_id)
     key, _ = stored_identity(root, project, explicit_id)
     path = _record_path(root, key)
     if not path.exists():
         return {"status": "ok", "outcome": "no_adapter", "issues": []}
     try:
-        profile = _read_profile(path, project, key)
+        profile = _read_profile(path, identity.git_root, key)
     except AdapterError as exc:
         return {"status": "ok", "outcome": "issues", "issues": [str(exc)]}
     if profile is None:
         return {"status": "ok", "outcome": "no_adapter", "issues": []}
     issues: list[str] = []
-    authority_sources = _existing_sources(project, AUTHORITY_CANDIDATES, MAX_AUTHORITY_SOURCES)
-    build_sources = _existing_sources(project, BUILD_CANDIDATES, MAX_BUILD_SOURCES)
+    authority_sources = _existing_sources_from(
+        project, identity.git_root, AUTHORITY_CANDIDATES, MAX_AUTHORITY_SOURCES
+    )
+    build_sources = _existing_sources_from(project, identity.git_root, BUILD_CANDIDATES, MAX_BUILD_SOURCES)
     if profile["authority_sources"] != authority_sources:
         issues.append("Authority-source pointers are stale")
     if profile["build_sources"] != build_sources:
         issues.append("Build-source pointers are stale")
     if profile["stacks"] != _stack_signals(build_sources):
         issues.append("Stack signals are stale")
-    if profile["commands"] != _generated_commands(project, build_sources):
+    if profile["commands"] != _generated_commands(identity.git_root, build_sources):
         issues.append("Command entrypoints are stale")
     if issues:
         return {"status": "ok", "outcome": "stale", "issues": issues}

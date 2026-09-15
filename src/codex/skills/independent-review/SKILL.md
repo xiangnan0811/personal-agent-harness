@@ -21,15 +21,11 @@ commands; history and summaries are supporting evidence only.
 
 ## Review standard
 
-- Check specification synchronization: changed behavior, defaults, combinations,
-  precedence, affected consumers, and failure/recovery semantics must agree
-  across code, the authoritative spec, and regression evidence. Reuse an existing
-  catalog or guide as the spec; do not demand a duplicate document or task log.
-  Accept an evidence-based no-change reason for behavior-preserving work.
-  Missing or contradictory required specs/tests prevent a completion verdict;
-  report them without editing. Name-only tests or changed documentation files
-  do not prove semantic agreement, and static guidance checks do not prove
-  native agent behavior.
+- Check specification synchronization and verification against
+  [completion](../work-governance/references/completion.md). Read it unless its
+  current reference text is already in context; project specs alone do not
+  replace it. Report inconsistencies
+  or missing required evidence without editing. Do not load the work router.
 - Check correctness, privacy and security boundaries, failure and recovery
   behavior, concurrency where relevant, measured performance, maintainability,
   compatibility, configuration drift, and material test gaps.
@@ -40,6 +36,17 @@ commands; history and summaries are supporting evidence only.
 - Distinguish verified local evidence from unavailable external systems,
   environment-specific verification, and other limits. Local PASS does not
   establish target-environment PASS.
+
+## First review versus repair review
+
+A comprehensive or release-readiness review inventories sibling behaviors
+and shared paths before concluding. After that first pass, a repair review
+checks whether original findings closed and whether the repair affected
+other scope. It does not automatically restart full discovery. Expand again
+when new material evidence appears, the candidate scope grew, or the user
+asks for another comprehensive review. Reuse prior finding identifiers,
+baselines, and close-out evidence from the conversation or private state;
+do not create a review log directory.
 
 Remain read-only: do not edit, create, delete, stage, commit, push, merge,
 install dependencies, start services, alter configuration, or change task

@@ -16,12 +16,24 @@ PATTERNS = {
     "credential": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\b(?:ghp_|github_pat_|sk-proj-)[A-Za-z0-9_-]{20,}"),
     "credential_assignment": re.compile(r'''(?i)\b(?:api[_-]?key|password|access[_-]?token)\s*[=:]\s*["'][^"'\s]{8,}["']'''),
 }
+FIXTURE_EMAIL = re.compile(r"^[A-Z0-9._%+-]+@(?:example\.invalid|example\.com|example\.org)$", re.I)
 
 
-def inspect_text(text: str, deny_terms=()) -> list[tuple[int, str]]:
+def _keep_finding(kind: str, line: str) -> bool:
+    if kind != "email":
+        return True
+    matches = PATTERNS["email"].findall(line)
+    return any(not FIXTURE_EMAIL.fullmatch(item) for item in matches)
+
+
+def inspect_text(text: str, deny_terms=(), *, ignore_fixture_emails: bool = False) -> list[tuple[int, str]]:
     result = []
     for number, line in enumerate(text.splitlines(), 1):
-        result.extend((number, kind) for kind, pattern in PATTERNS.items() if pattern.search(line))
+        result.extend(
+            (number, kind)
+            for kind, pattern in PATTERNS.items()
+            if pattern.search(line) and (not ignore_fixture_emails or _keep_finding(kind, line))
+        )
         if any(term.casefold() in line.casefold() for term in deny_terms if term):
             result.append((number, "private_term"))
     return result
@@ -53,7 +65,7 @@ def check(root: Path, revision: str | None = None, deny_terms=(), allowed_author
             relative = raw.decode("utf-8")
             path = root / relative
             findings.extend({"path": relative, "category": "filename_" + kind}
-                            for _, kind in inspect_text(relative, deny_terms))
+                            for _, kind in inspect_text(relative, deny_terms, ignore_fixture_emails=True))
             if is_linked(root, path):
                 findings.append({"path": relative, "category": "symlink_review"})
                 continue
@@ -66,7 +78,7 @@ def check(root: Path, revision: str | None = None, deny_terms=(), allowed_author
                 findings.append({"path": relative, "category": "binary_or_encoding_review"})
                 continue
             findings.extend({"path": relative, "line": line, "category": kind}
-                            for line, kind in inspect_text(text, deny_terms))
+                            for line, kind in inspect_text(text, deny_terms, ignore_fixture_emails=True))
     else:
         oid = git(root, "rev-parse", "--verify", "--end-of-options", revision + "^{commit}").decode().strip()
         commits = git(root, "rev-list", oid).decode().splitlines()
@@ -77,13 +89,13 @@ def check(root: Path, revision: str | None = None, deny_terms=(), allowed_author
                 findings.append({"commit": commit[:12], "category": "unapproved_commit_identity"})
             message = git(root, "show", "-s", "--format=%B", commit).decode("utf-8", errors="replace")
             findings.extend({"commit": commit[:12], "line": line, "category": kind}
-                            for line, kind in inspect_text(message, deny_terms))
+                            for line, kind in inspect_text(message, deny_terms, ignore_fixture_emails=True))
             for entry in git(root, "ls-tree", "-rz", commit).split(b"\0"):
                 if not entry:
                     continue
                 meta, path = entry.split(b"\t", 1)
                 findings.extend({"path": path.decode(), "category": "filename_" + category}
-                                for _, category in inspect_text(path.decode(), deny_terms))
+                                for _, category in inspect_text(path.decode(), deny_terms, ignore_fixture_emails=True))
                 mode, kind, blob = meta.split()
                 if kind != b"blob" or mode == b"120000":
                     findings.append({"path": path.decode(), "category": "external_content_review"})
@@ -97,7 +109,7 @@ def check(root: Path, revision: str | None = None, deny_terms=(), allowed_author
                     findings.append({"path": path.decode(), "category": "binary_or_encoding_review"})
                     continue
                 findings.extend({"commit": commit[:12], "path": path.decode(), "line": line, "category": category}
-                                for line, category in inspect_text(text, deny_terms))
+                                for line, category in inspect_text(text, deny_terms, ignore_fixture_emails=True))
     return findings
 
 

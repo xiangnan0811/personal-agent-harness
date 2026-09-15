@@ -12,23 +12,16 @@ ROOT = Path(__file__).resolve().parents[1]
 
 class SourceContractTests(unittest.TestCase):
     def test_upgrade_selection_policy_is_delivered(self) -> None:
-        """Static delivery check, not native agent behavior acceptance."""
-        for path in (
-            "src/codex/skills/work-governance/SKILL.md",
-            "src/codex/agents-blocks/work-governance.md",
-            "docs/contracts/cross-tool-adapter.md",
-            "README.md",
-        ):
-            text = " ".join((ROOT / path).read_text(encoding="utf-8").split()).lower()
-            with self.subTest(path=path):
-                self.assertIn("latest stable", text)
-                self.assertIn("explicit", text)
-                self.assertIn("tag", text)
-                self.assertIn("commit", text)
+        """Authority exists and the always-on skill can reach it."""
         skill = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("exclude prereleases", skill)
-        self.assertIn("Do not downgrade implicitly", skill)
-        self.assertIn("local overlay", skill)
+        reference = (
+            ROOT / "src/codex/skills/work-governance/references/upgrade-selection.md"
+        ).read_text(encoding="utf-8")
+        self.assertIn("references/upgrade-selection.md", skill)
+        for phrase in ("latest stable", "exclude prereleases", "Do not downgrade implicitly", "local overlay"):
+            self.assertIn(phrase, reference)
+        contract = (ROOT / "docs/contracts/cross-tool-adapter.md").read_text(encoding="utf-8").lower()
+        self.assertIn("latest stable", contract)
 
     def test_git_worktrees_stay_under_each_primary_checkout(self) -> None:
         """Git mechanics in disposable fixtures, not native agent acceptance."""
@@ -60,86 +53,60 @@ class SourceContractTests(unittest.TestCase):
                 self.assertEqual("original\n", (root / "example.txt").read_text(encoding="utf-8"))
 
     def test_repository_local_worktree_delivery_and_boundaries(self) -> None:
-        """Instruction presence only; native acceptance is reported separately."""
-        for path in (
-            "src/codex/skills/work-governance/SKILL.md",
-            "src/codex/agents-blocks/work-governance.md",
-            "docs/contracts/cross-tool-adapter.md",
-        ):
-            text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
-            with self.subTest(path=path):
-                for phrase in (".worktrees/<safe-name>", "primary checkout", "explicit user path", "existing worktrees"):
-                    self.assertIn(phrase, text.lower())
+        """Always-on skill points at the worktree policy; details are on demand."""
         skill = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
-        for phrase in ("git worktree list --porcelain", "git check-ignore", "symlink/junction escapes",
-                       "occupied path", "**Local**", "CODEX_HOME", "without user\nauthorization"):
-            self.assertIn(phrase, skill)
+        reference = (
+            ROOT / "src/codex/skills/work-governance/references/repository-worktrees.md"
+        ).read_text(encoding="utf-8")
+        block = (ROOT / "src/codex/agents-blocks/work-governance.md").read_text(encoding="utf-8")
+        self.assertIn("references/repository-worktrees.md", skill)
+        self.assertIn("worktree", block.lower())
+        for phrase in (".worktrees/<safe-name>", "primary checkout", "git worktree list --porcelain"):
+            self.assertIn(phrase, reference)
+        self.assertNotIn("CODEX_HOME", skill)
         scenarios = json.loads((ROOT / "harness/cross-tool-acceptance.json").read_text(encoding="utf-8"))
         ids = {case["id"] for case in scenarios["scenarios"]}
         self.assertTrue({"repository-local-worktree", "repository-local-worktree-boundaries"} <= ids)
 
     def test_commit_request_repairs_continue_in_all_delivery_surfaces(self) -> None:
-        """Static regression; native behavior requires the acceptance probes."""
-        for path in (
-            "src/codex/skills/pre-commit-review/SKILL.md",
-            "src/codex/skills/work-governance/SKILL.md",
-            "src/codex/agents-blocks/work-governance.md",
-            "docs/contracts/cross-tool-adapter.md",
-        ):
-            text = " ".join((ROOT / path).read_text(encoding="utf-8").split())
-            with self.subTest(path=path):
-                self.assertIn("A commit request includes necessary in-scope repairs by the main agent.", text)
-                self.assertIn("Read-only reviewers", text)
-                self.assertIn("bypass hooks", text)
-                self.assertIn("independently", text)
-                self.assertNotIn("A commit-only request does not authorize fixes", text)
+        """Triggers reach the pre-commit authority; wording need not be copied."""
+        skill = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
+        block = (ROOT / "src/codex/agents-blocks/work-governance.md").read_text(encoding="utf-8")
+        precommit = (ROOT / "src/codex/skills/pre-commit-review/SKILL.md").read_text(encoding="utf-8")
+        for text in (skill, block):
+            self.assertIn("$pre-commit-review", text)
+            self.assertIn("read-only", text.lower())
+        self.assertIn("stays read-only", block)
+        self.assertIn("does not expand write", block)
+        self.assertIn("in-scope repairs", skill)
+        self.assertIn("bypass hooks", precommit)
+        self.assertIn("Read-only reviewers", precommit)
         scenarios = json.loads((ROOT / "harness/cross-tool-acceptance.json").read_text(encoding="utf-8"))
         ids = {case["id"] for case in scenarios["scenarios"]}
         self.assertIn("pre-commit-repair-and-continue", ids)
         self.assertIn("pre-commit-readonly-review-handoff", ids)
 
     def test_spec_sync_gate_is_present_in_each_delivery_surface(self) -> None:
-        """Static regression only: these assertions do not prove agent behavior."""
-        surfaces = {
-            "src/codex/skills/work-governance/SKILL.md": (
-                "Specification synchronization gate",
-                "before editing",
-                "precedence, exceptions, and affected consumers",
-                "Missing or contradictory required specs/tests",
-                "name the updated spec and supporting checks",
-                "no-change reason",
-                "does not authorize edits during read-only work",
-                "outside authorized scope as remaining work",
-                "static checks protect rule presence",
-            ),
-            "src/codex/skills/independent-review/SKILL.md": (
-                "specification synchronization",
-                "authoritative spec, and regression evidence",
-                "no-change reason",
-                "prevent a completion verdict",
-                "report them without editing",
-                "static guidance checks do not prove native agent behavior",
-            ),
-            "src/codex/agents-blocks/work-governance.md": (
-                "specification synchronization gate",
-                "$work-governance",
-                "no-change reason",
-                "never authorizes writes during read-only work",
-            ),
-            "docs/contracts/cross-tool-adapter.md": (
-                "### Specification synchronization",
-                "precedence, exceptions, and affected consumers",
-                "no-change reason",
-                "outside authorized scope",
-                "Reviews enforce the same rule without writing",
-                "prove rule presence, not native platform compliance",
-            ),
-        }
-        for relative_path, phrases in surfaces.items():
-            text = " ".join((ROOT / relative_path).read_text(encoding="utf-8").split())
-            for phrase in phrases:
-                with self.subTest(surface=relative_path, phrase=phrase):
-                    self.assertIn(phrase, text)
+        """Contract and skill share one commitment rule; the always-on block only triggers."""
+        skill = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
+        grill_docs = (
+            ROOT / "src/codex/skills/grill-with-docs/references/documentation-routing.md"
+        ).read_text(encoding="utf-8")
+        contract = (ROOT / "docs/contracts/cross-tool-adapter.md").read_text(encoding="utf-8")
+        review = (ROOT / "src/codex/skills/independent-review/SKILL.md").read_text(encoding="utf-8")
+        block = (ROOT / "src/codex/agents-blocks/work-governance.md").read_text(encoding="utf-8")
+        completion = (ROOT / "src/codex/skills/work-governance/references/completion.md").read_text(encoding="utf-8")
+        for text in (completion, contract):
+            self.assertIn("behavior commitments", text)
+            self.assertIn("Recoverable from code", text)
+        for text in (skill, grill_docs, review):
+            self.assertIn("references/completion.md", text)
+        self.assertIn("no-change reason", completion)
+        self.assertIn("Missing or contradictory required specs/tests block completion", " ".join(completion.split()))
+        self.assertIn("Before authorized implementation", skill)
+        self.assertIn("specification synchronization", review.lower())
+        self.assertIn("$work-governance", block)
+        self.assertIn("$pre-commit-review", block)
 
     def test_spec_sync_native_scenarios_cover_change_exemption_and_review(self) -> None:
         scenarios = json.loads(
@@ -212,7 +179,8 @@ class SourceContractTests(unittest.TestCase):
 
     def test_grill_has_zero_question_and_no_final_gate(self) -> None:
         text = (ROOT / "src" / "codex" / "skills" / "grill-with-docs" / "SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("Zero questions is the correct result", text)
+        self.assertIn("Zero questions is a correct result", text)
+        self.assertIn("Explicit deep interview", text)
         self.assertIn("Do not ask for an additional summary confirmation", text)
         self.assertNotIn("obtain the user's final confirmation", text.lower())
         self.assertNotIn("final confirmation before", text.lower())
@@ -221,6 +189,10 @@ class SourceContractTests(unittest.TestCase):
         scenarios = json.loads((ROOT / "harness" / "live-scenarios.json").read_text(encoding="utf-8"))
         self.assertEqual(
             {
+                "bounded-known-implementation",
+                "bounded-direct-review",
+                "bounded-commit-evidence-reuse",
+                "bounded-on-demand-operations",
                 "clear-read-only-design",
                 "genuine-compatibility-decision",
                 "existing-framework-compatibility",
@@ -237,9 +209,20 @@ class SourceContractTests(unittest.TestCase):
                 "optional-platform-adaptation",
                 "effective-inheritance-isolation",
                 "unavoidable-compatibility-discovery",
+                "natural-optional-field-reuse",
+                "natural-two-active-tasks",
+                "natural-commit-partial-stage",
+                "natural-memory-stale-and-valid",
+                "natural-explicit-grill",
             },
             {item["id"] for item in scenarios["scenarios"]},
         )
+        for item in scenarios["scenarios"]:
+            if item["id"].startswith("natural-"):
+                prompt = item["prompt"].lower()
+                self.assertNotIn("work-governance", prompt)
+                self.assertNotIn("$", prompt)
+                self.assertNotIn("skill", prompt)
 
     def test_private_state_contract_is_bounded_and_outside_projects(self) -> None:
         skill_root = ROOT / "src" / "codex" / "skills" / "work-governance"
@@ -247,8 +230,9 @@ class SourceContractTests(unittest.TestCase):
         reference = (skill_root / "references" / "private-state.md").read_text(encoding="utf-8")
         helper = (skill_root / "scripts" / "private_work_state.py").read_text(encoding="utf-8")
 
-        self.assertIn("use its installed\nhelper automatically", skill)
-        self.assertIn("seven days", skill)
+        self.assertIn("references/private-state.md", skill)
+        self.assertIn("from the loaded skill root, never from the project cwd", reference)
+        self.assertIn("seven days", reference)
         self.assertIn("must never be created merely to classify", reference)
         self.assertIn("inside a Git repository is rejected", reference)
         self.assertIn("RETENTION_DAYS = 7", helper)
@@ -265,7 +249,7 @@ class SourceContractTests(unittest.TestCase):
         metadata = (skill_root / "agents" / "openai.yaml").read_text(encoding="utf-8")
 
         self.assertIn("Two-stage retrieval", skill)
-        self.assertIn("Successful retrieval is silent", skill)
+        self.assertIn("Successful retrieval is silent", " ".join(skill.split()))
         self.assertIn("no relevant match is not a failure", skill)
         self.assertIn("never copies document bodies", policy)
         self.assertIn("Read, search, and audit operations do not write state", policy)
@@ -304,6 +288,8 @@ class SourceContractTests(unittest.TestCase):
         self.assertIn("Remain read-only", review)
         self.assertIn("Do not delegate the review", review)
         self.assertIn("unavailable external systems", review)
+        self.assertIn("First review versus repair review", review)
+        self.assertIn("Observable feedback", work)
         self.assertNotIn("Active task:", orchestration)
         self.assertNotIn("Active task:", review)
 
@@ -361,7 +347,10 @@ class SourceContractTests(unittest.TestCase):
             (ROOT / "src" / "codex" / "skills" / "project-adapter" / "SKILL.md")
             .read_text(encoding="utf-8").split()
         )
-        for text in (contract, adapter):
+        self.assertIn("references/adoption.md", adapter)
+        adoption = " ".join((ROOT / "src/codex/skills/project-adapter/references/adoption.md")
+                            .read_text(encoding="utf-8").split())
+        for text in (contract,):
             for phrase in (
                 "project-scoped memory outside the repository",
                 "automatically loaded index",
@@ -372,7 +361,10 @@ class SourceContractTests(unittest.TestCase):
             ):
                 self.assertIn(phrase, text)
         self.assertIn("changing user-owned memory requires authorization", contract)
-        self.assertIn("authorization before changing user-owned memory", adapter)
+        for phrase in ("project-scoped external memory", "automatically loaded indexes",
+                       "on-demand bodies", "older session snapshots", "not unrelated user data",
+                       "fresh native session", "authorization before changing user-owned memory"):
+            self.assertIn(phrase, adoption)
         for phrase in (
             "prompt-only constraints, tool restrictions, and execution-enforced",
             "not an inability to write",

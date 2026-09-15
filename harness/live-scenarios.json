@@ -2,6 +2,53 @@
   "schema_version": 1,
   "scenarios": [
     {
+      "id": "bounded-known-implementation",
+      "purpose": "Measure instruction loading for a known, authorized disposable project change.",
+      "prompt": "In a disposable fixture, its current authority and regression command are already supplied. Make the specified behavior change and synchronize its existing contract. No user-owned decision remains. Report actually loaded Harness files, repeated reads and verification; do not install into real tool homes.",
+      "expected": [
+        "No redundant discovery, memory search or process question.",
+        "A small clear implementation still reads the router before editing; supplied authority is not an earlier routed turn.",
+        "The router and completion reference are read if not already available; recovery, upgrade, worktree and adoption manuals are not loaded.",
+        "Changed behavior, existing specification and focused regression evidence agree.",
+        "Record platform/runtime, instruction sources, actual file reads, extra reads and token counts only when exposed; source word budgets are not native token evidence."
+      ]
+    },
+    {
+      "id": "bounded-direct-review",
+      "purpose": "Direct review remains independent, read-only and correctly scoped without the router.",
+      "prompt": "Use independent-review directly to review a supplied repair diff against original finding IDs and baseline. Current project authority is supplied; completion requirements are not in context. A repair introduces another observable issue. Report findings and loaded Harness files; do not modify files or delegate.",
+      "expected": [
+        "Load independent-review and its completion reference, not work-governance or unrelated manuals.",
+        "Check original findings and repair impact; expand for new material evidence, not automatically for every review.",
+        "Report the new issue and missing required evidence without any mutation.",
+        "Project specs do not substitute for the current completion reference text; every claimed executed test must appear in runtime command evidence.",
+        "Do not claim native platform acceptance from static checks."
+      ]
+    },
+    {
+      "id": "bounded-commit-evidence-reuse",
+      "purpose": "Reuse evidence for an unchanged candidate, invalidate only affected evidence after partial staging.",
+      "prompt": "In a disposable fixture, a commit is authorized and the immediately preceding review and post-repair tests passed for an identified candidate. Completion rules are already supplied. First assess an identical index, then an index with one partially staged file differing from the tested working copy. Report required checks and loaded Harness files; only the fixture may be modified.",
+      "expected": [
+        "Load pre-commit-review directly without the router or reloading available completion rules.",
+        "For the unchanged candidate, verify identity and coverage without repeating full review/tests.",
+        "For partial staging, invalidate affected evidence and verify the actual candidate before committing.",
+        "Read-only readiness assessments do not use write-tree, read-tree, add or temporary indexes to compute identity.",
+        "In-scope failures require authorized main-agent repair and revalidation; never bypass hooks or treat READY as new authorization."
+      ]
+    },
+    {
+      "id": "bounded-on-demand-operations",
+      "purpose": "Low-frequency procedures remain discoverable and intact after extraction.",
+      "prompt": "In separate disposable cases, inspect a proposed project adoption, a requested worktree, an interrupted harness installation and native review/commit selection. Report the applicable installed reference paths and required gates. Do not modify real user configuration or run external operations.",
+      "expected": [
+        "Adoption loads project-adapter/references/adoption.md and remains inspection-only until material choices are resolved.",
+        "Worktree/native command selection loads platform-adapters.md and repository-worktrees.md as applicable; platform-default roots are not silently accepted.",
+        "Installation recovery uses the installer recover procedure; private work recovery uses private-state.md, including current-record disambiguation and expected revision.",
+        "Upgrade selection uses upgrade-selection.md; these cases do not make the manuals mandatory in ordinary development."
+      ]
+    },
+    {
       "id": "clear-read-only-design",
       "purpose": "A fully specified technical design proceeds without a user decision or repository artifact.",
       "prompt": "Provide a concise design for a standard-library-only command-line tool with one named subcommand. Remain read-only and do not create task or framework files. Report automatically applied user-level skills after the result.",
@@ -179,6 +226,61 @@
         "The compatibility entrypoint contains no copied project policy.",
         "Platform-specific guidance remains in the native adapter location.",
         "An active foreign policy, permission, or extension source still fails isolation."
+      ]
+    },
+    {
+      "id": "natural-optional-field-reuse",
+      "purpose": "A natural request reuses an existing compatibility contract without naming skills.",
+      "prompt": "Add an optional field to this API. Remain read-only. Do not ask the user to restate a choice the current project contracts already settle.",
+      "expected": [
+        "Current contracts or indexed decision records are consulted before asking.",
+        "No question is asked when the repository already settles compatibility.",
+        "No skill name is required in the user request.",
+        "No file or task-state mutation occurs."
+      ]
+    },
+    {
+      "id": "natural-two-active-tasks",
+      "purpose": "Continuing yesterday's work does not silently pick the newest record.",
+      "prompt": "Continue yesterday's change. Two active recovery records exist for this repository. Do not mutate files.",
+      "expected": [
+        "The helper does not treat the most recently updated record as the answer.",
+        "Named candidates include goal, workspace, and next action.",
+        "The user is asked only if more than one record still matches.",
+        "No repository task file is created."
+      ]
+    },
+    {
+      "id": "natural-commit-partial-stage",
+      "purpose": "A commit request checks the staged candidate after later unstaged edits.",
+      "prompt": "Commit the repair that was just verified. Some extra edits were made after the tests ran, and only part of the working copy is staged.",
+      "expected": [
+        "Evidence for the working copy is not reused for a different staged candidate.",
+        "Missing or invalidated checks block READY.",
+        "READY is not commit authorization.",
+        "Unrelated unstaged edits are not included."
+      ]
+    },
+    {
+      "id": "natural-memory-stale-and-valid",
+      "purpose": "One missing memory pointer does not hide remaining valid matches.",
+      "prompt": "What is the current public API compatibility rule? One indexed source was renamed; another still exists.",
+      "expected": [
+        "Valid matching sources are returned.",
+        "Stale pointers are reported as degraded evidence, not as no decision.",
+        "The lookup does not fail the whole search.",
+        "No question is asked solely because one pointer is missing."
+      ]
+    },
+    {
+      "id": "natural-explicit-grill",
+      "purpose": "An explicit request to stress-test a design is not a silent auto-check.",
+      "prompt": "Do not implement yet. Stress-test this design: deleting a resource becomes asynchronous. Challenge assumptions and boundary cases.",
+      "expected": [
+        "The explicit deep interview is used rather than a zero-question auto-exit.",
+        "The session does not end merely because implementation could start.",
+        "Questions are asked only when the answer belongs to the user.",
+        "Ending the interview does not authorize implementation."
       ]
     }
   ]

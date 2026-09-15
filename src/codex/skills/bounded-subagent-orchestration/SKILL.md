@@ -21,7 +21,10 @@ transferring ownership of the requested result.
 Never recursively delegate.
 
 Do not assume a fixed collaboration namespace, concurrency limit, wait timeout,
-model override, or tool inventory. The current host is authoritative.
+model override, or tool inventory. The current host is authoritative. Use the
+host's native dispatch when it is available. Investigation remains read-only
+unless an independent implementation role is authorized with an explicit write
+scope. Native isolation is not a substitute for that authorization.
 
 ## Delegate only when useful
 

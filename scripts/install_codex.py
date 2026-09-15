@@ -21,7 +21,6 @@ from typing import Any
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
-MANIFEST_PATH = REPO_ROOT / "harness" / "manifest.json"
 STATE_NAME = ".personal-agent-harness-state.json"
 BACKUP_DIR_NAME = ".personal-agent-harness-backups"
 TRANSACTION_NAME = ".personal-agent-harness-transaction.json"
@@ -279,6 +278,51 @@ def _validate_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
     return manifest
 
 
+def validate_install_layout(
+    *,
+    directory_targets: list[str],
+    file_targets: list[str],
+    exclusions: list[str],
+    reserved: set[str],
+) -> None:
+    """Reject overlapping, excluded, or reserved managed targets."""
+    validated_exclusions: set[str] = set()
+    for excluded in exclusions:
+        excluded = _validate_relative_path(excluded, "excluded target")
+        if excluded in validated_exclusions:
+            raise InstallError(f"Duplicate excluded target: {excluded}")
+        validated_exclusions.add(excluded)
+
+    def overlaps(a: str, b: str) -> bool:
+        a, b = a.casefold(), b.casefold()
+        return a == b or a.startswith(b + "/") or b.startswith(a + "/")
+
+    seen_directories: set[str] = set()
+    for target in directory_targets:
+        target = _validate_relative_path(target, "managed directory target")
+        if target in seen_directories:
+            raise InstallError(f"Duplicate managed target: {target}")
+        seen_directories.add(target)
+    seen_files: set[str] = set()
+    for target in file_targets:
+        target = _validate_relative_path(target, "managed file target")
+        if target in seen_directories:
+            raise InstallError(f"Managed file target overlaps a directory target: {target}")
+        if target in seen_files:
+            raise InstallError(f"Duplicate managed target: {target}")
+        seen_files.add(target)
+    targets = list(seen_directories) + list(seen_files)
+    blocked = validated_exclusions | reserved
+    for target in targets:
+        if any(part.endswith(".harness-previous") for part in target.split("/")):
+            raise InstallError(f"Managed target uses a reserved temporary name: {target}")
+        if any(overlaps(target, excluded) for excluded in blocked):
+            raise InstallError(f"Managed target overlaps an excluded or reserved target: {target}")
+    for index, target in enumerate(targets):
+        if any(overlaps(target, other) for other in targets[index + 1 :]):
+            raise InstallError(f"Overlapping managed targets: {target}")
+
+
 def _load_manifest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
     return _validate_manifest(_read_json(repo_root / "harness" / "manifest.json"))
 
@@ -310,13 +354,13 @@ def _safe_target(codex_home: Path, relative: str) -> Path:
     return target
 
 
-def _tree_hash(path: Path) -> str | None:
+def _tree_hash(path: Path, ignored_names: set[str] | None = None) -> str | None:
     if not path.exists():
         return None
     if _is_reparse_point(path) or not path.is_dir():
         raise InstallError(f"Managed directory target is not a normal directory: {path}")
     digest = hashlib.sha256()
-    files = _tree_files(path)
+    files = _tree_files(path, ignored_names)
     for item in files:
         if _is_reparse_point(item):
             raise InstallError(f"Reparse points are not supported in managed directories: {item}")
@@ -329,7 +373,8 @@ def _tree_hash(path: Path) -> str | None:
     return digest.hexdigest()
 
 
-def _tree_files(path: Path) -> list[Path]:
+def _tree_files(path: Path, ignored_names: set[str] | None = None) -> list[Path]:
+    ignored = IGNORED_TREE_NAMES | (ignored_names or set())
     files: list[Path] = []
     for current_name, directories, filenames in os.walk(path, topdown=True, followlinks=False):
         current = Path(current_name)
@@ -338,7 +383,7 @@ def _tree_files(path: Path) -> list[Path]:
             child = current / name
             if _is_reparse_point(child):
                 raise InstallError(f"Reparse points are not supported in managed directories: {child}")
-            if name in IGNORED_TREE_NAMES:
+            if name in ignored:
                 continue
             kept_directories.append(name)
         directories[:] = kept_directories
@@ -346,7 +391,7 @@ def _tree_files(path: Path) -> list[Path]:
             item = current / name
             if _is_reparse_point(item) or not item.is_file():
                 raise InstallError(f"Unsafe managed directory entry: {item}")
-            if name in IGNORED_TREE_NAMES or item.suffix.lower() in IGNORED_TREE_SUFFIXES:
+            if name in ignored or item.suffix.lower() in IGNORED_TREE_SUFFIXES:
                 continue
             files.append(item)
     return sorted(files, key=lambda item: item.as_posix())
@@ -593,7 +638,137 @@ def _atomic_write(path: Path, data: bytes) -> None:
         temporary.unlink(missing_ok=True)
 
 
-def _copy_directory_atomic(source: Path, target: Path) -> None:
+def _remove_fs_entry(path: Path, label: str) -> None:
+    if not path.exists():
+        return
+    _assert_no_reparse_points(path, label)
+    if path.is_dir():
+        shutil.rmtree(path)
+    else:
+        path.unlink()
+
+
+def unmanaged_entries_match(source: Path, dest: Path) -> bool:
+    if not source.exists() or not dest.exists():
+        return False
+    if _is_reparse_point(source) or _is_reparse_point(dest):
+        return False
+    if source.is_dir() and dest.is_dir():
+        return _tree_hash(source) == _tree_hash(dest)
+    if source.is_file() and dest.is_file():
+        return _sha256(source.read_bytes()) == _sha256(dest.read_bytes())
+    return False
+
+
+def preserve_unmanaged_entries(
+    source_root: Path,
+    dest_root: Path,
+    names: set[str] | None,
+    *,
+    replace: bool = False,
+) -> None:
+    """Copy unmanaged names without following links. Caller owns dest_root."""
+    for name in sorted(names or ()):
+        previous = source_root / name
+        restored = dest_root / name
+        if not previous.exists():
+            continue
+        if restored.exists() and not replace:
+            continue
+        _assert_no_reparse_points(previous, "unmanaged preserved content")
+        if restored.exists():
+            _remove_fs_entry(restored, "unmanaged preserved content")
+        dest_root.mkdir(parents=True, exist_ok=True)
+        if previous.is_dir():
+            shutil.copytree(
+                previous,
+                restored,
+                symlinks=True,
+                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store"),
+            )
+        elif previous.is_file():
+            shutil.copy2(previous, restored, follow_symlinks=False)
+
+
+def unmanaged_stash_dir(backup: Path, relative: str) -> Path:
+    return backup / "unmanaged" / relative
+
+
+def recorded_unmanaged_stash(
+    backup: Path | None, stashes: dict[str, Any] | None, relative: str
+) -> Path | None:
+    recorded = (stashes or {}).get(relative)
+    if isinstance(recorded, str) and recorded:
+        path = Path(recorded)
+        if path.exists():
+            return path
+    if backup is None:
+        return None
+    stash = unmanaged_stash_dir(backup, relative)
+    return stash if stash.exists() else None
+
+
+def unmanaged_transaction_residue(target: Path, stash: Path, names: set[str] | None) -> bool:
+    """True when live has no managed files and only this transaction's unmanaged leftover."""
+    if not target.is_dir() or not stash.exists():
+        return False
+    if _tree_files(target, names):
+        return False
+    leftover = [name for name in sorted(names or ()) if (target / name).exists()]
+    if leftover:
+        return all((stash / name).exists() for name in leftover)
+    return any((stash / name).exists() for name in (names or ()))
+
+
+def stash_unmanaged_entries(target: Path, names: set[str] | None, dest: Path) -> Path | None:
+    if not names or not target.is_dir():
+        return None
+    if dest.exists() and unmanaged_transaction_residue(target, dest, names):
+        return dest
+    wrote = False
+    for name in names:
+        if not (target / name).exists():
+            continue
+        dest.mkdir(parents=True, exist_ok=True)
+        preserve_unmanaged_entries(target, dest, {name})
+        wrote = True
+    return dest if wrote else None
+
+
+def capture_unmanaged_for_restore(target: Path, stash: Path, names: set[str] | None) -> Path | None:
+    if not target.is_dir():
+        return None
+    parked = stash_unmanaged_entries(target, names, stash)
+    if unmanaged_transaction_residue(target, stash, names):
+        shutil.rmtree(target)
+    return parked
+
+
+def unmanaged_putback_complete(stash: Path, target: Path, names: set[str] | None) -> bool:
+    for name in names or ():
+        source = stash / name
+        if not source.exists():
+            continue
+        dest = target / name
+        if not dest.exists() or not unmanaged_entries_match(source, dest):
+            return False
+    return True
+
+
+def pending_unmanaged_stash(backup: Path) -> bool:
+    root = backup / "unmanaged"
+    if not root.exists():
+        return False
+    return any(path.is_file() for path in root.rglob("*"))
+
+
+def _copy_directory_atomic(
+    source: Path,
+    target: Path,
+    *,
+    ignored_names: set[str] | None = None,
+    preserve_names: set[str] | None = None,
+) -> None:
     _assert_no_reparse_points(source, "managed source")
     _assert_no_reparse_points(target, "managed target")
     target.parent.mkdir(parents=True, exist_ok=True)
@@ -609,7 +784,9 @@ def _copy_directory_atomic(source: Path, target: Path) -> None:
         shutil.copytree(
             source,
             temporary,
-            ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store"),
+            ignore=shutil.ignore_patterns(
+                "__pycache__", "*.pyc", "*.pyo", ".DS_Store", *sorted(ignored_names or ())
+            ),
         )
         _assert_no_reparse_points(target, "managed target")
         if target.exists():
@@ -618,6 +795,7 @@ def _copy_directory_atomic(source: Path, target: Path) -> None:
             os.replace(target, parked)
         os.replace(temporary, target)
         if parked.exists():
+            preserve_unmanaged_entries(parked, target, preserve_names)
             shutil.rmtree(parked)
     except BaseException:
         if parked.exists() and not target.exists():

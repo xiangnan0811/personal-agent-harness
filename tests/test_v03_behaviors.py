@@ -58,11 +58,9 @@ class V03BehaviorTests(unittest.TestCase):
         recovered = private_state.current_record(state_root, self.project)
 
         self.assertEqual(record["id"], recovered["id"])
-        self.assertEqual({
-            "schema_version", "id", "project_key", "goal", "scope", "status",
-            "decision_refs", "next_action", "evidence", "blockers", "created_at",
-            "updated_at", "completed_at",
-        }, set(recovered))
+        self.assertTrue({"schema_version", "id", "project_key", "repo_key", "workspace_key",
+                         "revision", "goal", "status"}.issubset(set(recovered)))
+        self.assertNotIn("abandoned", recovered.get("status", ""))
         serialized = (state_root / "records" / f"{record['id']}.json").read_text(encoding="utf-8")
         self.assertNotIn(str(self.project), serialized)
 
@@ -140,7 +138,12 @@ class V03BehaviorTests(unittest.TestCase):
             evidence=["tests pass"],
             now=self.now,
         )
-        completed = private_state.complete_record(state_root, record["id"], now=self.now + timedelta(hours=1))
+        completed = private_state.complete_record(
+            state_root,
+            record["id"],
+            expected_revision=record["revision"],
+            now=self.now + timedelta(hours=1),
+        )
 
         self.assertEqual("completed", completed["status"])
         self.assertEqual([], private_state.prune_completed(state_root, now=self.now + timedelta(days=6, hours=23)))

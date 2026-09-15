@@ -1,14 +1,9 @@
 ## Decision grilling
 
-Use `$grill-with-docs` automatically when a request may contain a material
-user-owned decision about product intent, scope, external behavior,
-compatibility, irreversible risk, or independent authorization. Inspect the
-repository and applicable current decisions before asking anything.
+Use `$grill-with-docs` when investigation leaves a material user-owned decision
+about behavior, scope, compatibility, risk, or authorization. Resolve repository
+facts and existing decisions first; settled work continues without questions.
 
-When no material user-owned decision remains, exit the check silently and
-continue the authorized work. Do not require a ceremonial question or final
-confirmation. Ask one concise question at a time only when its answer changes
-the outcome and cannot be established through safe research or verification.
-Closer project rules may add a genuine risk gate but must not turn a
-repository-answerable fact into a user question.
-
+Explicit grill or stress-test requests use its deep interview, even when the
+design is implementable. An interview remains read-only and grants no
+implementation authorization.

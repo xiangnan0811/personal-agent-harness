@@ -4,8 +4,18 @@ The project index lives under
 `~/.local/state/personal-agent-harness/project-memory/` by default, or under
 `$XDG_STATE_HOME/personal-agent-harness/` when configured. This stable path
 avoids Windows Store application virtualization and remains outside project Git
-and the versioned harness source. The project path is represented in stored data
-only by a one-way key.
+and the versioned harness source. Indexes are keyed by the local Git identity (common git directory or path).
+Worktrees of the same checkout share an index. Independent clones of the same
+remote do not share an index unless explicitly linked. Search and audit read
+every local index that belongs to the checkout, so a later repository-level
+index does not hide a still-present path-keyed module index. Duplicate ids
+keep the first still-valid pointer; retire and remove locate the owning
+index. Sources are stored
+relative to the repository root and resolved only against that root. A remote
+is a repository clue, not a merge key. Legacy path-keyed and root-commit
+indexes remain readable for the same checkout; they are never silently merged
+across clones. The project path is represented in stored data only by one-way
+keys.
 
 Each entry contains only:
 
@@ -24,18 +34,33 @@ store is capped at 4 MiB. Read, search, and audit operations do not write state.
 A moved project can explicitly link its new path key to an existing private
 index with the sibling `work-governance/scripts/link_identity.py` helper.
 Preview first, then apply with the displayed expected key. Existing index
-bodies stay in place. An occupied destination is rejected rather than merged.
-The optional identity-link file is separately bounded to 200 links and 32 KiB.
+bodies stay in place except that linking rewrites legacy pointers to
+repository-relative paths and records `source_base=repo`. Origin comes from
+the index key, an explicit `--source-base`, or a unique recorded heading, not
+from a missing anchor, a same-named file, or the process cwd. Ambiguous
+legacy pointers are refused. The converted index is accepted before the
+identity alias is written; a size or validation failure leaves no alias.
+An occupied destination is rejected rather than merged. The optional
+identity-link file is separately bounded to 200 links and 32 KiB.
 
 ## Result meanings
 
 - `matches`: read only the returned current sources, up to the requested limit.
-- `no_relevant_records`: a valid index has no applicable match; continue when
-  the task is otherwise clear.
+  `degraded` plus `stale_pointers` means some matching files were missing;
+  remaining results are still usable but not a complete success.
+- `degraded`: matching entries existed but every matching source was missing.
+  Do not treat this as "no decision."
+- `no_relevant_records`: a valid index has no applicable match. Continue with a
+  bounded search of current project authority; the index is an accelerator, not
+  the only channel.
 - `no_index`: no private index exists yet; use current repository discovery and
-  register only verified durable sources that are actually useful.
-- command error with exit code 2: retrieval failed. Do not translate this into
-  "the project has no decision."
+  register only verified durable sources that are actually useful. The helper
+  `seed` command previews pointers from `AGENTS.md`, `docs/architecture.md`,
+  `docs/contracts/`, and `docs/decisions/` without scanning task history.
+- `needs_link`: an unscoped remote or root-commit index exists. Do not treat it
+  as this checkout's memory; associate it explicitly with `link_identity.py`.
+- command error with exit code 2: the index structure is unreadable. Do not
+  translate this into "the project has no decision."
 
 Inactive entries are excluded from ordinary search. Use them only when the user
 specifically asks for decision history. Run `audit` to identify missing or
