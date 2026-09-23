@@ -7,6 +7,7 @@ import sys
 import tempfile
 import unittest
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -18,6 +19,53 @@ def words(path: Path) -> int:
 
 
 class ContextBudgetTests(unittest.TestCase):
+    def assert_installed_references(self, skills_root: Path) -> None:
+        graph = {}
+        for source in skills_root.rglob("*.md"):
+            targets = []
+            for link in re.findall(r"\]\(([^)]+)\)", source.read_text(encoding="utf-8")):
+                # Web citations are not files delivered by the installer.
+                # Keep all other links subject to the existing local checks.
+                if urlsplit(link).scheme.lower() in ("http", "https"):
+                    continue
+                target = (source.parent / link).resolve()
+                self.assertTrue(target.is_relative_to(skills_root.resolve()), link)
+                self.assertTrue(target.is_file(), f"{source}: {link}")
+                targets.append(target)
+            graph[source.resolve()] = targets
+
+        def visit(node, stack):
+            self.assertNotIn(node, stack, f"Circular installed reference: {node}")
+            for target in graph.get(node, []):
+                visit(target, stack | {node})
+
+        for node in graph:
+            visit(node, set())
+
+    def test_installed_references_distinguish_web_citations_from_local_files(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            skills = root / "skills"
+            skills.mkdir()
+            source = skills / "SKILL.md"
+            reference = skills / "reference.md"
+            reference.write_text("Local reference", encoding="utf-8")
+            (root / "outside.md").write_text("Outside skills", encoding="utf-8")
+            citations = "[HTTPS](https://example.invalid/release) [HTTP](http://example.invalid)\n"
+            source.write_text(citations + "[Local](reference.md)", encoding="utf-8")
+            self.assert_installed_references(skills)
+
+            for link in ("missing.md", "../outside.md"):
+                with self.subTest(link=link):
+                    source.write_text(citations + f"[Local]({link})", encoding="utf-8")
+                    with self.assertRaises(AssertionError):
+                        self.assert_installed_references(skills)
+
+            source.write_text(citations + "[Local](reference.md)", encoding="utf-8")
+            reference.write_text("[Back](SKILL.md)", encoding="utf-8")
+            with self.assertRaisesRegex(AssertionError, "Circular installed reference"):
+                self.assert_installed_references(skills)
+
     def test_native_entry_and_evidence_regressions_have_explicit_guards(self) -> None:
         for relative in ('src/codex/agents-blocks/work-governance.md',
                          'src/grok/rules/personal-agent-harness.md',
@@ -79,21 +127,7 @@ class ContextBudgetTests(unittest.TestCase):
                 home.mkdir()
                 plan = module.build_plan(home, ROOT)
                 module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-                graph = {}
-                for source in (home / "skills").rglob("*.md"):
-                    targets = []
-                    for link in re.findall(r"\]\(([^)]+)\)", source.read_text(encoding="utf-8")):
-                        target = (source.parent / link).resolve()
-                        self.assertTrue(target.is_relative_to((home / "skills").resolve()), link)
-                        self.assertTrue(target.is_file(), f"{source}: {link}")
-                        targets.append(target)
-                    graph[source.resolve()] = targets
-                def visit(node, stack):
-                    self.assertNotIn(node, stack, f"Circular installed reference: {node}")
-                    for target in graph.get(node, []):
-                        visit(target, stack | {node})
-                for node in graph:
-                    visit(node, set())
+                self.assert_installed_references(home / "skills")
                 for name in ("completion.md", "platform-adapters.md"):
                     installed = home / "skills/work-governance/references" / name
                     self.assertEqual((SKILLS / "work-governance/references" / name).read_bytes(),
