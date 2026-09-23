@@ -306,6 +306,16 @@ information is durable. A decision-interview skill is useful but optional; a
 platform may ask the same questions through its ordinary user interaction when
 the skill is unavailable.
 
+Inspect the existing documentation and specification system: actual `docs/`,
+`documents/` or custom directories, indexes, authority links and documentation
+checks. Reuse suitable existing locations, including an existing root `spec/`.
+Do not default to root `spec/` without project inspection. Present a concrete source-to-destination proposal
+and link/check impacts before relocation; obtain the user's choice for new
+layout or authority changes, reusing prior approval when already settled. If no
+system exists, recommend and confirm a minimal home. Suggest broader documentation
+debt as a separate task after harness migration rather than silently restructuring
+it. Migration-caused broken links remain within the authorized repair scope.
+
 The migration session must not create or modify project files while those
 choices remain unresolved. Its inventory, decision packet, temporary prompts,
 and migration-only recovery state stay outside the project or are discarded
@@ -320,6 +330,9 @@ and an older session snapshot. Report any policy conflicting with current
 project authority; changing user-owned memory requires authorization. Verify an
 authorized repair through the affected loading path in a fresh native session.
 Unavailable loading evidence or inspection permission remains an explicit limit.
+Historical preferences that differ from project rules are reported with their
+impact, not automatically treated as migration blockers. Do not disable ordinary
+memory merely to produce passing acceptance evidence.
 
 The completed project retains only durable contracts, lasting decision records,
 and platform adapters needed for ordinary development. Migration checklists,
@@ -327,6 +340,19 @@ task lifecycle instructions, temporary compatibility notes, and migration
 reports do not become normal project workflow. An existing framework adapter
 may remain only as an explicitly temporary bridge until its project has passed
 the replacement checks, then it is removed.
+
+After automatic acceptance passes, recommend manual acceptance and provide a
+copyable prompt tailored to the project and required platforms. Ask for a fresh
+ordinary session with usual memory, hooks and extensions to analyze a representative
+development request read-only, independently locate authority, cite its sources
+and explain verification commands. Do not supply expected paths or retired-workflow
+answers in that initial prompt. Give the user separate comparison notes with
+approved paths, verification entrypoints and retired-workflow checks. Report
+conflicts and unobservable behavior without edits or publication.
+Separate automated results, advisories and evidence limits from manual results.
+Manual acceptance is recommended, not a new blocking gate unless the user
+explicitly required it. The runtime handoff template is in the project adapter's
+`references/adoption.md`; migration prompts stay outside project workflow.
 
 ### 9. Project topology and platform availability
 
@@ -346,19 +372,35 @@ A declaration, environment flag, or launcher argument is not sufficient
 acceptance evidence. In a fresh native session, each enabled platform inspects
 the effective instruction, configuration, permission, and extension source
 labels that its runtime exposes. This check does not require opening private
-user files. If a foreign platform source remains active despite a disabled
-inheritance declaration, isolation has not passed. The adapter reports the
-conflict and obtains authorization before changing project files or
-runtime-owned user configuration.
+user files. An unexpected source or tool difference is an advisory by default:
+report its observed effect. Native shared root `AGENTS.md` loading, including
+Grok Build or OMP loading canonical project authority, does not itself violate
+cross-platform isolation. Evidence establishing a violation of current applicable
+isolation, permission or workflow requirements fails that check and blocks only
+dependent work. Effective loading evidence can suffice; do not wait for harmful
+execution or ask the user to reconfirm existing requirements. Missing diagnostics
+are evidence limits, not behavior failures;
+unverified required checks cannot be claimed as passed. The adapter obtains
+authorization before configuration or memory changes outside the existing scope.
 
 Diagnostics must distinguish a source that the runtime merely discovers from
 one that it applies. A disabled, shadowed, or otherwise inactive candidate is
 reported as diagnostic evidence, but it does not fail isolation. Acceptance is
 based on the effective source set and the resulting behavior.
 
-Some runtimes always discover a compatibility-named project entrypoint. When
-that discovery cannot be disabled, keep the compatibility file as a minimal
-pointer to the canonical project authority and place platform-specific guidance
+Shared `AGENTS.md` is project authority when the project declares it so, not
+configuration owned by another tool. Prefer native loading of an existing
+authority entrypoint; create a secondary compatibility file only when the actual
+runtime needs it. Check version, instruction settings and existing entrypoints
+through the normal loading acceptance, without imposing a universal version or
+extra gate. In particular, do not automatically create `CLAUDE.md` when native
+`AGENTS.md` fallback works: adding it can change fallback selection. Inspect
+existing entrypoints and their references before any authorized adaptation or
+removal. Platform-specific fallback details live in the adoption reference.
+
+Some runtimes always discover a compatibility-named project entrypoint. Preserve
+it if it is canonical project authority. A secondary entrypoint remains a minimal
+pointer to the canonical project authority. Place platform-specific guidance
 in the platform's native adapter location. The pointer must not copy policy or
 become a second authority. An unavoidable scan of a foreign extension directory
 is handled the same way: report it separately, then verify that the selected

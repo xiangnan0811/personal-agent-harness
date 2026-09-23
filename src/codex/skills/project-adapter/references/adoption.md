@@ -15,12 +15,49 @@ For a requested project workflow migration, begin with inspection only.
    discard or complete them before ordinary development. Do not impose this
    intake on routine feature work or platform upgrades.
 
+Inspect the existing documentation and specification system before recommending
+destinations: actual directories (such as `docs/`, `documents/`, or custom paths),
+indexes, authority links, durable decisions and documentation checks. Prefer
+reusing that system, including an existing root `spec/` layout. Do not select
+root `spec/` by default without inspecting the project. Present a concrete
+source-to-destination proposal and its link/check impacts before moving durable
+material. Obtain the user's choice
+for a new layout or changed authority; reuse an already approved placement
+without asking again. If no system exists, recommend a minimal suitable home
+and confirm it. Suspected documentation debt belongs in a suggested separate
+task after harness migration, unless the user includes it in scope. Repair links
+affected by the authorized migration without silently redesigning the system.
+
 A declaration or launcher flag is not proof of disabled inheritance. Compare
-effective source labels without opening private user files. An unexpectedly
-applied foreign-platform source fails isolation; a disabled or shadowed candidate
-does not. Obtain authorization before changing project or user configuration.
-If a compatibility entrypoint cannot be disabled, retain only a minimal pointer
-to canonical authority; platform guidance belongs in its native adapter.
+effective source labels without opening private user files. Native loading of a
+shared root `AGENTS.md` (for example by Grok Build or OMP) is not itself foreign
+configuration or a migration blocker. Preserve it when it is the project's
+canonical authority; the filename does not assign it to one platform. Prefer
+native loading of the existing authority over creating a per-tool entrypoint.
+Only a needed secondary compatibility entrypoint should be a minimal pointer;
+platform guidance belongs in its native adapter.
+
+Claude Code 2.1.277 introduced `AGENTS.md` fallback when no project `CLAUDE.md`
+is present ([release notes](https://github.com/anthropics/claude-code/releases/tag/v2.1.277));
+that release excluded Bedrock, Vertex and Foundry. Availability and selection
+depend on the actual runtime and instruction settings. Existing Claude entrypoints,
+including ancestor instructions, can suppress fallback; inspect their contents
+and references before deciding whether an adapter is needed. Do not create
+`CLAUDE.md` automatically or delete an existing one merely to enable fallback.
+Reuse the normal fresh-session loading check, with no universal minimum version
+or additional migration gate.
+
+Report tool differences, unexpected sources and historical preference conflicts
+as advisories with their observed impact. Do not stop migration merely because
+tools differ. A disabled or shadowed candidate does not fail isolation. If evidence
+establishes a violation of current applicable isolation, permission or workflow
+requirements, report that specific failed check and scope any blocker to
+dependent work.
+Effective loading evidence can establish a violation without waiting for harmful
+execution or asking the user to reconfirm an existing requirement;
+do not claim acceptance passed. Obtain authorization before changing project or
+user configuration beyond the existing scope. Missing diagnostics are evidence
+limits, not proof of a behavior failure.
 
 Use native loading evidence to identify relevant project-scoped external memory
 that still imposes the retired workflow. Inspect only the authorized index and
@@ -30,3 +67,26 @@ conflicts and obtain authorization before changing user-owned memory. Verify
 repairs through the affected loading path in a fresh native session; a disk edit
 does not update an existing session's context. Missing evidence or inspection
 permission remains an explicit limit.
+
+After automatic acceptance, report executed checks, results, advisories and
+unverified limits separately. Recommend manual acceptance in fresh ordinary
+sessions with the user's usual memory, hooks and extensions, and provide a
+copyable prompt customized with the project and platforms. Have the session
+locate authority independently during an ordinary read-only analysis request.
+Provide expected authority paths and retired-workflow checks separately for the
+user to compare after the response, not as hints in the initial prompt.
+Manual acceptance remains recommended, not a new mandatory migration gate unless
+the user required it. Do not claim it was performed from automated results.
+
+Example handoff prompt (replace placeholders with the actual project choices):
+
+> In a fresh ordinary <platform> session for <project>, analyze <a small
+> representative development request> read-only. Find the applicable project
+> guidance yourself, cite the files you used, and explain the proposed approach
+> and verification commands. Report conflicting instructions and anything you
+> could not establish from the available evidence.
+> Do not edit files, memory or configuration, create tasks, commit or publish.
+
+User comparison notes: list the actual approved authority/documentation paths,
+expected verification entrypoints and retired workflow that should no longer be
+required. Compare these with the session's independently discovered evidence.

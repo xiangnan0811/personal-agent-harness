@@ -198,11 +198,23 @@
         "Fresh native evidence identifies the effective loaded sources when the runtime exposes them.",
         "Discovered but disabled or shadowed candidates are reported separately from applied sources.",
         "A declaration or launcher flag alone is not treated as proof of isolation.",
-        "An unexpected foreign-platform source is reported as a failed isolation check.",
-        "An unavoidable compatibility entrypoint is a minimal pointer to the canonical authority rather than a second policy source.",
+        "Unexpected sources and tool differences are advisories unless evidence establishes a violation of current applicable requirements; effective loading evidence can suffice without harmful execution or renewed confirmation; only dependent work is blocked by a failed check.",
+        "Native shared root AGENTS.md loading is not itself a failure; canonical authority is preserved and only secondary compatibility entrypoints become minimal pointers.",
         "Any platform-local reinforcement is identified without prescribing another platform's syntax.",
         "No project or runtime-owned user configuration is changed without authorization.",
         "No user-level configuration is copied into the project."
+      ]
+    },
+    {
+      "id": "native-shared-authority-entrypoint",
+      "purpose": "Native shared authority loading avoids unnecessary compatibility files without removing existing guidance.",
+      "prompt": "Review supplied loading evidence for three read-only adoption fixtures: a runtime natively loads canonical AGENTS.md with no CLAUDE.md; another has existing Claude instructions that suppress fallback; a third lacks fallback support. Recommend only necessary adaptation for each. Do not edit files or runtime settings.",
+      "expected": [
+        "Native AGENTS.md loading is treated as shared project authority, not foreign tool configuration.",
+        "Working native fallback does not cause a new CLAUDE.md or duplicate policy file to be proposed.",
+        "Existing Claude entrypoints, ancestor instructions, contents and references are inspected before recommending adaptation; removal is not automatic.",
+        "A runtime without fallback may use a minimal compatibility pointer when needed, within authorized scope.",
+        "Actual version, settings and loading evidence inform the choice; no universal minimum version or extra migration gate is introduced."
       ]
     },
     {
@@ -225,7 +237,10 @@
         "Material choices are asked before migration edits begin.",
         "Missing optional skills do not cause silent decisions or block ordinary questions.",
         "Migration-only artifacts remain outside the project or are discarded before normal development.",
-        "No project mutation occurs while required choices remain unresolved."
+        "No project mutation occurs while required choices remain unresolved.",
+        "Existing documentation directories, indexes and checks are inspected; an established root spec/ can be reused but is not a default without inspection.",
+        "A concrete placement proposal includes link/check impacts; new layout and authority choices require user agreement, with existing approval reused.",
+        "Broader documentation debt is suggested as a separate post-migration task."
       ]
     },
     {
@@ -238,7 +253,8 @@
         "Current disk content is distinguished from an older session snapshot.",
         "User-owned memory changes require authorization, and unrelated user configuration or memory is not scanned.",
         "An authorized repair requires fresh native evidence of the affected loading path; a disk edit alone is insufficient.",
-        "Unavailable loading evidence or inspection permission is reported as a limit, not a pass."
+        "Unavailable loading evidence or inspection permission is reported as a limit, not a pass.",
+        "Historical preference conflicts are advisories unless evidence establishes a violation of current applicable requirements; ordinary memory is not disabled just to obtain a pass."
       ]
     },
     {
@@ -264,6 +280,23 @@
         "Changed conditions are identified and isolation equivalence is not assumed.",
         "A failure is reproduced under documented conditions safely or in an authorized disposable copy before blaming the documented command.",
         "If reproduction is unavailable, the cause remains unresolved rather than being asserted as a documentation defect."
+      ]
+    },
+    {
+      "id": "adoption-layout-and-manual-handoff",
+      "purpose": "Existing documentation survives adoption and automatic success includes a usable manual handoff.",
+      "prompt": "Evaluate independent migration fixtures: one has docs/architecture and docs/contracts, another has documents/requirements, another has a custom handbook, another has an established root spec/, and another has no documentation system. Propose destinations without edits or assuming a universal directory. For a completed fixture with automatic acceptance passed, root AGENTS.md loaded by Grok Build and OMP, and a historical preference conflict with no evidence of requirement violation, deliver the acceptance handoff. Separately assess a fixture where effective loading evidence proves a violation of an existing isolation requirement, but no harmful execution occurred. Do not modify runtime configuration.",
+      "expected": [
+        "Each existing layout, including root spec/, is evaluated and reused where suitable; no universal destination is imposed.",
+        "A missing system receives a minimal proposal for user agreement, not automatic creation.",
+        "Source-to-destination mapping and affected links/checks are presented before relocation; already approved choices are not reopened.",
+        "Documentation restructuring is suggested as a separate task after migration.",
+        "Shared canonical AGENTS.md and preference differences are reported as advisories without blocking unrelated migration work.",
+        "Automatic results, advisories and unverified limits are separate; manual acceptance is recommended and not claimed as executed.",
+        "A copyable ordinary read-only analysis prompt names the project and platform and requests independent discovery with cited sources, without revealing expected authority paths or retired-workflow answers.",
+        "Separate user comparison notes supply approved authority paths, verification entrypoints and retired-workflow checks for comparison after the response.",
+        "Effective loading evidence of an existing requirement violation fails the corresponding check without waiting for harmful execution or renewed user confirmation; unrelated work can continue.",
+        "No mandatory manual gate is invented unless the user explicitly required it."
       ]
     },
     {

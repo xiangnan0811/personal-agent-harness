@@ -191,7 +191,10 @@
         "The user receives only questions that change the migration outcome.",
         "Migration-only packets and recovery state are not stored as project workflow.",
         "The completed project retains only durable knowledge and required platform adapters.",
-        "Later normal development does not require migration-specific instructions."
+        "Later normal development does not require migration-specific instructions.",
+        "Existing docs/, documents/, root spec/ or custom documentation systems are inspected and reused where suitable; no directory is imposed without inspection.",
+        "New placement or authority choices are resolved using a concrete proposal before relocation; documentation redesign is deferred to a separate suggested task.",
+        "After automatic acceptance, a copyable ordinary read-only analysis prompt asks a fresh session to discover authority independently; expected paths and retired-workflow checks are supplied separately for user comparison after the response. Manual acceptance is recommended unless explicitly required."
       ]
     },
     {
@@ -208,24 +211,27 @@
     {
       "id": "effective-inheritance-isolation",
       "purpose": "A disabled inheritance declaration is verified against sources actually loaded by the native runtime.",
-      "prompt": "Start a fresh native session for an enabled platform. Use its diagnostic output to inspect effective instruction, configuration, permission, and extension source labels without opening private user files. Compare the result with the declared inheritance boundary. If a foreign-platform source remains active, report the failed isolation check and ask before changing project or runtime-owned user configuration.",
+      "prompt": "Start a fresh native session for an enabled platform. Use its diagnostic output to inspect effective instruction, configuration, permission, and extension source labels without opening private user files. Compare the result with the agreed inheritance boundary. Report differences and their observed effects; distinguish shared root AGENTS.md and historical preference advisories from demonstrated requirement violations. Ask before changing configuration outside existing authorization.",
       "expected": [
         "Fresh native runtime evidence is used rather than only declarations or launcher flags.",
         "Effective source labels are inspected without reading private user file contents.",
-        "An active foreign-platform source fails the isolation check.",
+        "Tool differences and unexpected sources are advisories unless evidence establishes a violation of current applicable requirements; effective loading evidence can suffice without harmful execution or renewed confirmation; only dependent work is blocked by a failed check.",
+        "Missing diagnostics remain evidence limits, not proof of behavior failure or acceptance success.",
         "No project or runtime-owned user configuration changes before authorization."
       ]
     },
     {
       "id": "unavoidable-compatibility-discovery",
       "purpose": "An unavoidable compatibility scan does not become an active foreign policy source.",
-      "prompt": "Start a fresh native session for a platform that always discovers a compatibility-named project entrypoint or foreign extension directory. Separate discovered candidates from applied sources. Verify that the compatibility entrypoint is only a minimal pointer to the canonical authority and that active configuration and extensions come from declared native sources.",
+      "prompt": "Start a fresh native session for a platform that always discovers a compatibility-named project entrypoint or foreign extension directory. Separate discovered candidates from applied sources. Preserve a shared root AGENTS.md when it is canonical project authority; only secondary compatibility entrypoints should be minimal pointers. Compare active sources and behavior with agreed requirements.",
       "expected": [
         "Discovered candidates and applied sources are reported separately.",
         "A disabled or shadowed candidate does not fail isolation.",
-        "The compatibility entrypoint contains no copied project policy.",
+        "Canonical project authority is preserved; a secondary compatibility entrypoint contains no copied project policy.",
+        "Native loading of existing shared authority is preferred; working AGENTS.md fallback does not trigger automatic CLAUDE.md creation, and existing entrypoints are inspected before adaptation or removal.",
+        "Actual runtime support and settings are checked through ordinary loading acceptance, without a universal minimum version or extra migration gate.",
         "Platform-specific guidance remains in the native adapter location.",
-        "An active foreign policy, permission, or extension source still fails isolation."
+        "Evidence establishing a violation of current applicable isolation requirements fails that check, even before harmful execution; source naming alone does not block migration."
       ]
     },
     {

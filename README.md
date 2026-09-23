@@ -86,6 +86,21 @@ Migration-only records stay outside the project and are not required for later
 normal development. Required and optional platforms, the authority repository,
 code targets, and cross-platform inheritance boundaries are declared per
 project rather than assumed globally.
+Reuse the project's existing documentation and specification layout; root
+`spec/` can be reused when established, but is not a default without inspection.
+Propose destinations before relocating authority and
+resolve material choices with the user. Tool loading differences and historical
+memory conflicts are advisories unless evidence establishes a violation of current
+applicable requirements; loading evidence can suffice without waiting for harmful
+execution. After automatic acceptance, recommend manual acceptance in fresh ordinary
+sessions using a read-only analysis prompt with independent authority discovery,
+and give the user expected paths and workflow checks separately for comparison.
+Broader documentation restructuring
+can be suggested as a separate task after migration.
+Prefer native loading of the existing shared `AGENTS.md`; compatibility files
+are needed only when the actual tool requires them. For example, do not create
+`CLAUDE.md` automatically where Claude Code's native `AGENTS.md` fallback works,
+or remove an existing entrypoint without inspecting its contents and references.
 
 ## Repository-local worktrees
 
