@@ -61,9 +61,10 @@ self-contained contract is sufficient.
 
 ## Integrate deliberately
 
-Continue independent main-thread work while children run. Use host-supported
-bounded waits and inspect status before waiting again. Do not launch duplicate
-work after a timeout.
+Continue independent main-thread work while children run. When blocked, use
+host-native waits and handle interruptions first. Re-wait after an unchanged
+healthy wait timeout; inspect status only for anomalies or missing waitable
+work. Never poll or launch duplicate work after a timeout.
 
 Do not repeat the delegated search. Validate the citations that carry the
 conclusion, resolve conflicts against current source, and keep responsibility
