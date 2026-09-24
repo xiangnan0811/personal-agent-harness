@@ -30,6 +30,27 @@ class BoundedSubagentOrchestrationTests(unittest.TestCase):
         self.assertNotIn("Active task:", skill)
         self.assertIn("allow_implicit_invocation: true", metadata)
 
+    def test_waits_do_not_require_routine_status_queries(self) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        guidance = " ".join(skill.split("## Integrate deliberately", 1)[1].split())
+
+        self.assertIn("Continue independent main-thread work while children run", guidance)
+        self.assertIn("When blocked, use host-native waits", guidance)
+        self.assertIn("handle interruptions first", guidance)
+        self.assertIn("Re-wait after an unchanged healthy wait timeout", guidance)
+        self.assertIn("inspect status only for anomalies or missing waitable work", guidance)
+        self.assertIn("Never poll or launch duplicate work after a timeout", guidance)
+        self.assertNotIn("inspect status before waiting again", guidance)
+
+    def test_wait_guidance_does_not_pin_platform_apis_or_timeouts(self) -> None:
+        skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
+        guidance = skill.split("## Integrate deliberately", 1)[1]
+
+        self.assertIn("host-native waits", guidance)
+        for fixed_api in ("hub", "proc://", "timeoutMs", "300000", "330"):
+            with self.subTest(fixed_api=fixed_api):
+                self.assertNotIn(fixed_api, guidance)
+
 
 if __name__ == "__main__":
     unittest.main()
