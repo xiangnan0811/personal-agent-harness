@@ -29,6 +29,9 @@ SHARED_ENTRYPOINT_RULES = (
     "Do not create tasks, plans, journals, or framework directories merely to "
     "classify work",
     "Keep recovery state private",
+    "Keep development scratch project-local, including command-state files; "
+    "read references/development-scratch.md "
+    "in work-governance before creating or cleaning artifacts",
     "Verify actual outcomes and synchronize affected specs",
     "READY is not authorization",
 )
@@ -274,6 +277,7 @@ def main() -> int:
         "## Normative principles",
         "### 1. One project authority",
         "### 2. Shared behavior, local runtime",
+        "### Project-local development scratch",
         "### 3. Native capabilities first",
         "### 4. Native child-agent dispatch",
         "### 5. Read-only specialist proof",

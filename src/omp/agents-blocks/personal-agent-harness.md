@@ -20,6 +20,9 @@ A read-only request stays read-only. Do not create tasks, plans, journals, or
 framework directories merely to classify work. Keep recovery state private.
 Verify actual outcomes and synchronize affected specs.
 
+Keep development scratch project-local, including command-state files; read references/development-scratch.md
+in work-governance before creating or cleaning artifacts.
+
 Before installation diagnostics, native review/commit selection or worktrees,
 read `references/platform-adapters.md` in the installed `work-governance` skill.
 It defines OMP source isolation and native-command limits. Read upgrade,

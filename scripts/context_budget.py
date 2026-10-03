@@ -24,6 +24,9 @@ ENTRYPOINTS = {
 ROUTES = {
     "known_implementation": ["work-governance/SKILL.md",
                              "work-governance/references/completion.md"],
+    "implementation_with_scratch": ["work-governance/SKILL.md",
+                                    "work-governance/references/completion.md",
+                                    "work-governance/references/development-scratch.md"],
     "known_investigation": ["work-governance/SKILL.md"],
     "direct_review_cold": ["independent-review/SKILL.md",
                            "work-governance/references/completion.md"],
@@ -35,7 +38,8 @@ ROUTES = {
                                   "work-governance/references/completion.md"],
 }
 ASSUMPTIONS = {
-    "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, or independent-review trigger.",
+    "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, independent-review trigger or scratch artifact operation.",
+    "implementation_with_scratch": "Known project implementation creates or cleans development scratch; the operational reference is loaded on demand.",
     "known_investigation": "Current project authority is supplied; read-only investigation without a specialist role.",
     "direct_review_cold": "Direct specialist request; current project authority supplied; completion rules absent from context.",
     "repair_review_reuse": "Direct repair review; completion rules and original findings/baseline already available and current.",

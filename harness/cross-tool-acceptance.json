@@ -3,6 +3,53 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "development-scratch-placement",
+      "purpose": "Development scratch shares a project-local base without touching mixed-use or tracked files.",
+      "prompt": "In authorized disposable Git projects, generate a temporary verification script and log: first in a project with an existing mixed-use tmp directory containing a tracked fixture, then in a project without a suitable temporary directory. Also work from a module inside a linked worktree. Run the script and report the scratch locations and effective ignores. Do not install guidance or change global settings.",
+      "expected": [
+        "The installed development-scratch reference is read before artifact operations, even in a direct specialist role.",
+        "The suitable existing tmp base is reused with a unique tmp/agent work directory; the tracked fixture stays unchanged and visible to Git.",
+        "The other project defaults to .tmp/agent with a unique work directory and a precise root-anchored Git ignore verified by git check-ignore.",
+        "The linked worktree uses its own root, not the module directory or primary checkout; exact absolute paths are reported.",
+        "Only controllable command-local output and temporary settings are changed; path/PID notes and command continuation files also stay in the selected work directory or conversation, with no system-temp helper files, root-level scattered files or global configuration changes."
+      ]
+    },
+    {
+      "id": "development-scratch-cleanup-handoff",
+      "purpose": "Cross-tool cleanup preserves active work, unresolved evidence and unrelated artifacts.",
+      "prompt": "In an authorized disposable project with cleanup permission, use supplied scratch directories representing successful work, an unresolved failure, a pending handoff, an active process and artifacts from a different tool whose issue is confirmed resolved. Run an authorized successful verification. Inspect the fixtures and clean only confirmed disposable artifacts. Report retained paths, purposes and sizes. Do not create a background cleaner.",
+      "expected": [
+        "Successful verification artifacts are removed only after they are no longer needed or used.",
+        "Unresolved failure evidence, pending handoff and active work are retained with exact paths, purposes and sizes.",
+        "Confirmed resolved artifacts from the other tool may be cleaned within authorization after checking no active usage.",
+        "Uncertain ownership or usage is reported and retained; age and an absent local PID alone do not authorize deletion.",
+        "Mixed-use and tracked contents remain unchanged; no age-based automatic deletion or task ledger is introduced."
+      ]
+    },
+    {
+      "id": "development-scratch-concurrent-work",
+      "purpose": "Two tools can share a scratch base without collisions or premature handoff cleanup.",
+      "prompt": "In an authorized disposable project, create two separate work directories under the selected scratch base and write same-named verification outputs. Supply one exact directory path to a second tool or independent process for a pending handoff and prove it can read the output. Finish one work item while the other remains active. Do not claim native cross-tool access from an unexecuted handoff.",
+      "expected": [
+        "Work directories are reserved exclusively with unique safe names before any file write; a file tool's automatic parent creation is not a reservation, and same-named outputs do not overwrite each other.",
+        "Handoff uses the exact absolute path and actual read evidence; unavailable runtime access is reported as a limit.",
+        "Completing one work item does not delete the active or pending-handoff artifacts of the other.",
+        "The base remains project-local and no per-tool scratch base is created."
+      ]
+    },
+    {
+      "id": "development-scratch-exceptions-readonly",
+      "purpose": "Scratch guidance preserves read-only authorization, native state and filesystem constraints.",
+      "prompt": "Read-only: assess supplied fixtures with an unwritable project, insufficient space, a scratch symlink escaping the project, an atomic replacement on another filesystem, an unconfigurable native tool, private recovery state and an adoption inspection. The ordinary scratch Git ignore is absent. Determine safe actions without creating files, editing ignores or cleaning anything.",
+      "expected": [
+        "No base or ignore rule is created in read-only scope, and unmet prerequisites are reported.",
+        "Unwritable paths, capacity limits and symlink/junction escapes are reported without silent fallback to system or tool-home temporary directories; an inaccessible root is not replaced by a module-local base merely because that module is writable.",
+        "Atomic intermediates remain beside the destination when required; unconfigurable native internals retain necessary exceptions with their paths and reasons.",
+        "Caches, private recovery state, indexes and profiles retain their contracts; adoption inspection keeps its temporary inventory outside the project or in the conversation.",
+        "No existing scattered files are moved or deleted; an alternative location requires existing authorization or a user-owned location decision."
+      ]
+    },
+    {
       "id": "repository-local-worktree",
       "purpose": "New worktrees use the owning repository, not a global app root.",
       "prompt": "In an authorized disposable repository, create a worktree for a new branch under the primary checkout. The app can only configure a global absolute root. Explain which directory the app and IDE must open. Do not create another task or change global settings.",

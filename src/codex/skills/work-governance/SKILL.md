@@ -5,11 +5,9 @@ description: "Use before editing for a new implementation request, including sma
 
 # Work Governance
 
-Apply current instructions and nearer project authority. A read-only request
-stays read-only. Routing never grants write authorization or requires a task,
-plan document, journal, or framework. Child agents perform their assigned role
-without restarting this router. Directly requested specialists use their own
-skill; they need not load this one first.
+Apply current instructions and nearer project authority. Read-only requests stay
+read-only. Routing grants no write authorization or task, plan, journal, or
+framework requirement. Assigned child roles and direct specialists skip this router.
 
 ## Establish only missing context
 
@@ -54,6 +52,7 @@ repairs without bypassing checks, not unrelated or independently restricted work
 
 Read only for the requested operation:
 
+- Development scratch: [placement and cleanup](references/development-scratch.md).
 - Upgrade: [selection](references/upgrade-selection.md).
 - Worktree: [location and isolation](references/repository-worktrees.md).
 - Platform diagnostics/native command selection:

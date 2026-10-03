@@ -31,7 +31,7 @@ editing; review and commit skills read it when those requirements are not
 already available as current reference text; project specs alone do not replace
 that text. Specialist skills keep their own role boundaries and do not
 depend on the router. Recovery, upgrades, worktrees, platform diagnostics and
-project-adoption details load only for their operations. Local reference paths
+project-adoption and development-scratch details load only for their operations. Local reference paths
 must remain valid in every installed adapter without the source repository.
 
 Keep work-governance at most 450 whitespace-delimited words and each platform's
@@ -104,6 +104,48 @@ directory, report the limit rather than silently using a different location
 or claiming that a shell directory change relocated the task. Task creation
 retains user authorization. Existing worktrees are not moved, deleted, or
 migrated implicitly. This contract does not change runtime settings.
+
+### Project-local development scratch
+
+All platform entrypoints trigger the installed work-governance
+`references/development-scratch.md` before creating or cleaning development
+scratch, including direct specialist work. The reference owns the operational
+placement, exclusion, exception and cleanup procedure; load it only for those
+operations. Read-only scope and nearer project rules remain controlling.
+
+Agent-generated temporary scripts, logs, downloads, screenshots, disposable
+fixtures, path/PID handoff notes, command continuation files and verification
+outputs use one suitable project-root `tmp`, `.tmp`,
+`temp` or `.temp` base. Reuse the project convention; otherwise prefer `.tmp`
+among suitable existing bases, then `tmp`, `.temp`, `temp`; default to `.tmp`
+when none is suitable. Each current worktree uses its own root. Work uses unique
+`<base>/agent/<unique-work-id>/` subdirectories reserved exclusively before any
+file write, with precise Git ignores and
+applicable build, packaging and backup exclusions. A mixed base is not entirely
+disposable. Tracked files and symlink/junction escapes are protected.
+
+Use controllable output paths and process-local temporary directory settings;
+do not silently fall back outside the project or replace an inaccessible root
+with a module-local base. General write permission does not authorize a different
+scratch location; an alternative requires explicit location authorization.
+Capacity, access and runtime
+boundaries remain real constraints. Same-filesystem atomic intermediates and
+unconfigurable tool internals have documented exceptions. Native caches, private
+recovery state, indexes and profiles retain their existing contracts; adoption
+inspection does not gain project-write permission.
+
+Successful work cleans scratch that is no longer needed or in use. Failure,
+interruption and pending handoff retain necessary evidence with paths, purposes
+and sizes; clean after resolution or handoff when no longer needed. The user may
+clean manually, and authorized tools may clean across tool ownership after
+confirming no remaining need or active usage. Uncertain artifacts are retained
+and reported. No age-based automatic deletion, background cleaner or task ledger
+is introduced. Existing scattered files are not implicitly migrated or deleted.
+
+These are instruction-level constraints, not filesystem interception. Installed
+reference delivery and static checks do not prove native compliance; the
+cross-tool acceptance scenarios exercise placement, concurrency, lifecycle and
+exceptions in authorized disposable projects.
 
 ### Specification synchronization
 

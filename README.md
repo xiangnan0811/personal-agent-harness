@@ -117,6 +117,32 @@ The installer updates user-level guidance; existing project authorities need
 their own narrow adaptation for other platforms. Static checks and Git fixture
 tests do not establish fresh-session native platform compliance.
 
+## Project-local development scratch
+
+Agent-generated development scratch uses one suitable project-root `tmp`, `.tmp`,
+`temp` or `.temp` directory, reusing the project convention or defaulting to
+`.tmp`. This includes path/PID notes and command continuation files. Each worktree
+uses its own root, and concurrent work uses separate
+`<base>/agent/<unique-work-id>/` directories accessible for cross-tool handoff.
+Precisely ignore the disposable paths in Git and check applicable build,
+packaging and backup exclusions; a mixed-use base is not entirely disposable.
+
+Successful work cleans artifacts no longer needed or in use. Failure,
+interruption and handoff retain necessary evidence with its path, purpose and
+size until resolution or handoff completion. The user may clean manually;
+authorized tools may clean each other's artifacts after verifying they are no
+longer needed or active. Uncertain artifacts remain, with no automatic expiry.
+Native caches, private harness state and required atomic-write intermediates
+retain their own contracts. No existing files are implicitly relocated.
+
+Each platform entrypoint points to the installed work-governance
+[`development-scratch.md`](src/codex/skills/work-governance/references/development-scratch.md)
+procedure before artifact operations, including direct specialist work. This is
+agent guidance, not a background cleaner or universal filesystem enforcement.
+The [adapter contract](docs/contracts/cross-tool-adapter.md#project-local-development-scratch)
+and native acceptance cases describe the shared behavior. Installing the updated
+guidance into coding-tool homes is a separate operation.
+
 ## Validate
 
 Instruction loading is bounded: the router handles selection, specialist skills

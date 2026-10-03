@@ -128,7 +128,7 @@ class ContextBudgetTests(unittest.TestCase):
                 plan = module.build_plan(home, ROOT)
                 module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
                 self.assert_installed_references(home / "skills")
-                for name in ("completion.md", "platform-adapters.md"):
+                for name in ("completion.md", "platform-adapters.md", "development-scratch.md"):
                     installed = home / "skills/work-governance/references" / name
                     self.assertEqual((SKILLS / "work-governance/references" / name).read_bytes(),
                                      installed.read_bytes())
