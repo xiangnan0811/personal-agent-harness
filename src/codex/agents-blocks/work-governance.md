@@ -6,6 +6,8 @@ new non-trivial investigations. Direct specialist requests and assigned child
 roles use their own skill without restarting routing.
 Current instructions and nearer project contracts govern.
 
+Use the current tool's native review workflow.
+
 A read-only request stays read-only; routing does not expand write
 authorization. Do not create tasks, plans, journals, or framework directories
 merely to classify work. Keep recovery state private.

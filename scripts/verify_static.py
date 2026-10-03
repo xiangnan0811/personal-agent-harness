@@ -34,12 +34,20 @@ SHARED_ENTRYPOINT_RULES = (
     "in work-governance before creating or cleaning artifacts",
     "Verify actual outcomes and synchronize affected specs",
     "READY is not authorization",
+    "Use the current tool's native review workflow",
 )
 ENTRYPOINTS = {
     "codex": ROOT / "src" / "codex" / "agents-blocks" / "work-governance.md",
     "grok": ROOT / "src" / "grok" / "rules" / "personal-agent-harness.md",
     "omp": ROOT / "src" / "omp" / "agents-blocks" / "personal-agent-harness.md",
 }
+OMP_REVIEW_SOURCE = "src/omp/agents-blocks/personal-agent-harness.md"
+PLATFORM_REVIEW_TERMS = re.compile(
+    r"双审|dual[\s-]+(?:model[\s-]+)?review|独立\s*GPT"
+    r"|GPT\s*(?:\+|and|与|和|及)\s*Grok"
+    r"|Grok\s*(?:\+|and|与|和|及)\s*GPT",
+    re.IGNORECASE,
+)
 
 
 def fail(message: str) -> None:
@@ -64,6 +72,23 @@ def entrypoint_rule_drift(texts: dict[str, str]) -> dict[str, list[str]]:
         if missing:
             drift[platform] = missing
     return drift
+
+
+def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -> list[str]:
+    """Keep adapter-only instructions out of shared and other-platform payloads."""
+    violations = []
+    for collection in ("managed_directories", "managed_files", "managed_blocks"):
+        for item in manifest.get(collection, []):
+            if (platform == "omp" and collection == "managed_blocks"
+                    and item["source"] == OMP_REVIEW_SOURCE and item["target"] == "AGENTS.md"):
+                continue
+            source = root / item["source"]
+            files = source.rglob("*") if source.is_dir() else [source]
+            for path in files:
+                if path.is_file() and path.suffix in {".md", ".yaml"}:
+                    if PLATFORM_REVIEW_TERMS.search(normalized(read(path))):
+                        violations.append(f"{platform}: platform-only review instruction in {path.relative_to(root)}")
+    return violations
 
 
 def validate_skill(path: Path, expected_name: str) -> str:
@@ -211,6 +236,14 @@ def main() -> int:
         if required not in grok_rule:
             fail(f"Missing Grok adapter trigger: {required}")
     omp_rule = read(ROOT / "src/omp/agents-blocks/personal-agent-harness.md")
+    for required in ("independent GPT and Grok reviews", "same candidate",
+                     "without sharing initial findings", "missing required reviewers"):
+        if required not in normalized(omp_rule):
+            fail(f"Missing OMP-specific review requirement: {required}")
+    for platform, payload in (("codex", manifest), ("grok", grok_manifest), ("omp", omp_manifest)):
+        violations = platform_review_rule_violations(ROOT, platform, payload)
+        if violations:
+            fail("; ".join(violations))
     if "$work-governance" in omp_rule or "$CODEX_HOME" in omp_rule:
         fail("OMP rules must not use Codex skill-reference syntax")
     if "config.yml" in omp_rule.lower() and "Do not write `config.yml`" not in omp_rule:

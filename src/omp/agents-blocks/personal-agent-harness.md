@@ -8,13 +8,17 @@ small changes. Skip only if routed earlier in this session. Use it also for
 new non-trivial investigations. Direct specialist requests and assigned child
 roles use their own skill without restarting routing.
 
-Load `project-adapter` only when authority/verification entrypoints are unknown;
-`project-memory` only when relevant prior decisions are not already available.
-Load `grill-with-docs` for unresolved user-owned choices or explicit deep
-interviews. Settled work needs no questions. On a commit request or before an
-authorized commit, load `pre-commit-review`; reuse valid candidate evidence.
-READY is not authorization. Repair reviews use `independent-review` for closure
-and impact, expanding only when warranted.
+Use `project-adapter` for unknown authority/checks, `project-memory` for
+unavailable prior decisions, and `grill-with-docs` for unresolved user choices
+or explicit interviews. On commit requests or before authorized commits, use
+`pre-commit-review` and reuse valid evidence. READY is not authorization.
+
+Use the current tool's native review workflow. OMP requires independent GPT
+and Grok reviews for non-trivial implementation, security/compatibility or
+governance/loading changes. Use `independent-review` on the same candidate
+without sharing initial findings. Verify actual provider/model identities;
+renaming a GPT agent does not satisfy Grok independence. Recheck findings and
+repair impact; disclose missing required reviewers.
 
 A read-only request stays read-only. Do not create tasks, plans, journals, or
 framework directories merely to classify work. Keep recovery state private.
@@ -23,8 +27,6 @@ Verify actual outcomes and synchronize affected specs.
 Keep development scratch project-local, including command-state files; read references/development-scratch.md
 in work-governance before creating or cleaning artifacts.
 
-Before installation diagnostics, native review/commit selection or worktrees,
-read `references/platform-adapters.md` in the installed `work-governance` skill.
-It defines OMP source isolation and native-command limits. Read upgrade,
-recovery and worktree references only for their operation, without loading
-the router.
+For installation diagnostics, native commands or worktrees, read
+`references/platform-adapters.md` in `work-governance`. Other procedures load
+only for their operation.
