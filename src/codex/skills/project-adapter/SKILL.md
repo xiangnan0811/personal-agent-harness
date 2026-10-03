@@ -11,11 +11,17 @@ framework or writing into the repository. Successful discovery is silent.
 ## Use
 
 1. Run the installed helper's `show` command for the current project.
-2. When no adapter exists, or its audit reports stale pointers, run `discover`.
-3. Use only the returned relative authority sources, stack signals, and command
+2. When it returns `profile`, run the read-only `audit` before reusing the cache;
+   `show` alone does not establish freshness. Reuse only a `valid` result.
+3. For `no_adapter` or `stale`, run `discover`. Report `issues` or command errors
+   as invalid-cache evidence; do not overwrite a damaged cache or infer that the
+   project has no authority. Continue bounded discovery from current repository
+   files when possible. A `needs_link` result requires an explicit identity
+   association; do not link automatically.
+4. Use only the returned relative authority sources, stack signals, and command
    entrypoints. Read repository files through the current environment's normal
    file tools and obey nearer project instructions.
-4. Continue with `$project-memory` only when a durable prior decision may affect
+5. Continue with `$project-memory` only when a durable prior decision may affect
    the request.
 
 Run `scripts/project_adapter.py` from this skill directory (the folder that

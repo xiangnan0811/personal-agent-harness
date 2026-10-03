@@ -43,10 +43,19 @@ history.
 
 Result meanings:
 
-- `profile`: a current private profile was found.
+- `profile`: a stored profile was found; run `audit` before reuse. This result
+  alone does not establish that its pointers or generated commands are current.
 - `no_adapter`: no profile exists; repository work may continue, and discovery
   can create one without changing the project.
-- `valid`: every referenced project path still exists as a normal file.
-- `issues`: one or more pointers became stale; rediscover before relying on it.
+- `valid`: authority/build pointers, stack signals and generated commands match
+  current discovery.
+- `stale`: discovery differs from the cached pointers, signals or commands;
+  run `discover` before reuse.
+- `issues`: the stored profile is invalid or unreadable. Report the problem;
+  `discover` also refuses a damaged profile rather than overwriting it.
+- `needs_link`: a legacy remote/root-commit profile needs an explicit identity
+  association. The result supplies its `previous_key`; do not link automatically.
+- `created` / `updated`: discovery wrote a new profile or replaced a valid one.
 - command error with exit code 2: private discovery failed; do not claim that
-  the repository has no instructions or verification entrypoints.
+  the repository has no instructions or verification entrypoints. Invalid cached
+  field types return a controlled JSON error without rewriting the damaged file.

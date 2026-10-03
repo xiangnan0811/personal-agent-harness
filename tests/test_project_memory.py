@@ -97,6 +97,26 @@ class ProjectMemoryTests(unittest.TestCase):
         no_match = project_memory.search_index(self.root, self.project, "database migration", now=self.now)
         self.assertEqual("no_relevant_records", no_match["outcome"])
 
+    def test_malformed_entry_types_return_controlled_errors_without_writes(self) -> None:
+        self.register()
+        path = self.root / "indexes" / f"{project_memory.project_key(self.project)}.json"
+        index = json.loads(path.read_text(encoding="utf-8"))
+        for field, invalid in (("kind", []), ("status", {}), ("source_base", [])):
+            with self.subTest(field=field, invalid=invalid):
+                damaged = json.loads(json.dumps(index))
+                damaged["entries"][0][field] = invalid
+                path.write_text(json.dumps(damaged), encoding="utf-8")
+                before = path.read_bytes()
+                output, error = io.StringIO(), io.StringIO()
+                with redirect_stdout(output), redirect_stderr(error):
+                    code = project_memory.main(
+                        ["list", "--state-root", str(self.root), "--project", str(self.project)]
+                    )
+                self.assertEqual(2, code)
+                self.assertEqual("", output.getvalue())
+                self.assertEqual("error", json.loads(error.getvalue())["status"])
+                self.assertEqual(before, path.read_bytes())
+
     def test_non_success_outcomes_carry_an_actionable_hint(self) -> None:
         empty = project_memory.search_index(self.root, self.project, "anything", now=self.now)
         self.assertIn("seed --project", empty["hint"])

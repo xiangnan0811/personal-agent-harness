@@ -525,10 +525,10 @@ def _validate_entry(value: Any) -> dict[str, Any]:
     if not isinstance(entry_id, str) or not ID_PATTERN.fullmatch(entry_id):
         raise MemoryIndexError("Project-memory entry has an invalid id")
     kind = value.get("kind")
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         raise MemoryIndexError(f"Unsupported project-memory kind: {kind!r}")
     status = value.get("status")
-    if status not in STATUSES:
+    if not isinstance(status, str) or status not in STATUSES:
         raise MemoryIndexError(f"Unsupported project-memory status: {status!r}")
     topic = _validate_text("topic", value.get("topic"))
     scope = _validate_text("scope", value.get("scope"))
@@ -546,7 +546,9 @@ def _validate_entry(value: Any) -> dict[str, Any]:
     updated_at = value.get("updated_at")
     parse_time(updated_at)
     source_base = value.get("source_base")
-    if source_base is not None and source_base not in {"repo", "workspace"}:
+    if source_base is not None and (
+        not isinstance(source_base, str) or source_base not in {"repo", "workspace"}
+    ):
         raise MemoryIndexError("Invalid project-memory source_base")
     validated = {
         "id": entry_id,
@@ -632,7 +634,7 @@ def register_entry(
 ) -> dict[str, Any]:
     root = validate_state_root(state_root, project)
     key = project_key(project, root)
-    if kind not in KINDS:
+    if not isinstance(kind, str) or kind not in KINDS:
         raise MemoryIndexError(f"Unsupported project-memory kind: {kind!r}")
     topic = _validate_text("topic", topic)
     scope = _validate_text("scope", scope)
@@ -1060,7 +1062,7 @@ def retire_entry(
     identity = inspect_workspace(project)
     if not ID_PATTERN.fullmatch(entry_id):
         raise MemoryIndexError(f"Invalid project-memory entry id: {entry_id!r}")
-    if status not in {"superseded", "historical"}:
+    if not isinstance(status, str) or status not in {"superseded", "historical"}:
         raise MemoryIndexError("Retired status must be superseded or historical")
     if superseded_by is not None and not ID_PATTERN.fullmatch(superseded_by):
         raise MemoryIndexError("superseded_by must be a project-memory entry id")

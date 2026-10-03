@@ -1,10 +1,12 @@
 from __future__ import annotations
 
 import importlib.util
+import io
 import json
 import sys
 import tempfile
 import unittest
+from contextlib import redirect_stderr
 from pathlib import Path
 
 
@@ -17,6 +19,18 @@ SPEC.loader.exec_module(install_omp)
 
 
 class InstallOmpTests(unittest.TestCase):
+    def test_missing_home_reports_omp_and_is_not_created(self) -> None:
+        temporary = tempfile.TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        home = Path(temporary.name) / "missing-home"
+        error = io.StringIO()
+        with redirect_stderr(error):
+            code = install_omp.main(["plan", "--omp-home", str(home)])
+        self.assertEqual(2, code)
+        self.assertIn("OMP home is not a normal directory", error.getvalue())
+        self.assertNotIn("Codex home", error.getvalue())
+        self.assertFalse(home.exists())
+
     def make_home(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
         temporary = tempfile.TemporaryDirectory()
         home = Path(temporary.name) / "agent"

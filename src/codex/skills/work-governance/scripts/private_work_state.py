@@ -279,7 +279,7 @@ def _published_bytes(root: Path, path: Path) -> int:
 
 
 def _check_store_budget(root: Path, planned: Iterable[tuple[Path, int]]) -> None:
-    """Reject a write whose published result would exceed the store budget.
+    """Reject writes exceeding a complete record or the published store budget.
 
     One projection covers the whole write: every replaced published file is
     deducted and every new file is added before anything is staged. Measuring
@@ -288,8 +288,20 @@ def _check_store_budget(root: Path, planned: Iterable[tuple[Path, int]]) -> None
     actually shrinks the store.
     """
     projected = _store_bytes(root)
+    record_sizes: dict[str, int] = {}
     for path, size in planned:
-        projected += size - _published_bytes(root, path)
+        delta = size - _published_bytes(root, path)
+        projected += delta
+        if path.parent in {_records_dir(root), root / "extensions"}:
+            record_id = path.stem
+            if record_id not in record_sizes:
+                record_sizes[record_id] = (
+                    _published_bytes(root, _record_path(root, record_id))
+                    + _published_bytes(root, _extension_path(root, record_id))
+                )
+            record_sizes[record_id] += delta
+    if any(size > MAX_RECORD_BYTES for size in record_sizes.values()):
+        raise StateError(f"Private state record exceeds {MAX_RECORD_BYTES} bytes")
     if projected > MAX_STORE_BYTES:
         raise StateError(f"Private state store exceeds {MAX_STORE_BYTES} bytes")
 
@@ -353,7 +365,7 @@ def _validate_record(value: Any, expected_id: str | None = None) -> dict[str, An
         raise StateError("Private state record has an invalid revision")
     record["revision"] = revision
     status = record.get("status")
-    if status not in ALL_STATUSES:
+    if not isinstance(status, str) or status not in ALL_STATUSES:
         raise StateError(f"Private state record has an invalid status: {status!r}")
     for name, limit in FIELD_LIMITS.items():
         allow_empty = name == "next_action" and status in TERMINAL_STATUSES
@@ -389,7 +401,7 @@ def _validate_record(value: Any, expected_id: str | None = None) -> dict[str, An
     else:
         if completed_at is not None:
             raise StateError("Active private state must not have completed_at")
-        if cancelled_at not in {None}:
+        if cancelled_at is not None:
             raise StateError("Active private state must not have cancelled_at")
         record["cancelled_at"] = None
     return record
@@ -566,6 +578,8 @@ def _read_record_files(root: Path, record_id: str) -> tuple[dict[str, Any], dict
         value = json.loads(path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StateError(f"Cannot read private state record: {record_id}") from exc
+    if not isinstance(value, dict):
+        raise StateError(f"Private state record must be a JSON object: {record_id}")
     extension_path = _extension_path(root, record_id)
     if not extension_path.is_file() or _is_reparse_point(extension_path):
         return value, None
@@ -573,7 +587,9 @@ def _read_record_files(root: Path, record_id: str) -> tuple[dict[str, Any], dict
         extra = json.loads(extension_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StateError(f"Cannot read private state extension: {record_id}") from exc
-    return value, extra if isinstance(extra, dict) else None
+    if not isinstance(extra, dict):
+        raise StateError(f"Private state extension must be a JSON object: {record_id}")
+    return value, extra
 
 
 def _reconcile_snapshot(value: dict[str, Any], extra: dict[str, Any]) -> tuple[dict[str, Any], bool]:
@@ -781,7 +797,7 @@ def update_record(
     if blockers is not None:
         record["blockers"] = _validate_list("blockers", blockers)
     if status is not None:
-        if status not in ACTIVE_STATUSES:
+        if not isinstance(status, str) or status not in ACTIVE_STATUSES:
             raise StateError("Use the complete command to mark private state completed")
         record["status"] = status
     elif blockers is not None:

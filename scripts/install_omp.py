@@ -79,7 +79,7 @@ def _source_ignores(manifest: dict[str, Any] | None = None) -> set[str]:
 
 
 def _validate_home(home: Path) -> Path:
-    return ic._validated_codex_home(home)
+    return ic._validated_codex_home(home, label="OMP home")
 
 
 def _state_path(home: Path) -> Path:

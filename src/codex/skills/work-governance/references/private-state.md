@@ -17,7 +17,8 @@ is independent of the chat session: the same record can be resumed from another
 session or tool. Records contain a short goal, scope, status, revision, durable
 decision references, next action, compact evidence (including optional
 `baseline:head=` / `baseline:branch=` items), blockers, and lifecycle metadata.
-Field and list limits reject uncontrolled growth. Each record is at most 32 KiB,
+Field and list limits reject uncontrolled growth. Each record's core and extension
+together are at most 32 KiB, checked before staging or extension-only replacement;
 the complete store is at most 2 MiB, and the store accepts at most 200 records.
 Do not put prompts, conversation transcripts, secrets, personal data, patient
 data, source bodies, command logs, or routine chronology in a record.
@@ -28,7 +29,7 @@ status live in a sibling `extensions/` file that older helpers ignore; a current
 extension also carries `core_digest`, the digest of the core it was written with.
 Cancelled records appear as `blocked` in the schema 1 file. If an older helper
 updates the schema 1 file after a newer helper wrote the extension, the next
-read records a new revision bound to that observed core so a stale observation
+read derives a revision bound to that observed core so a stale observation
 cannot overwrite a later one. Identity changes never silently merge two stores;
 use `scripts/link_identity.py` to associate keys. Rolling the helper back can
 list and complete schema 1 files; it will not see revision or cancelled
@@ -70,15 +71,21 @@ metadata. The installer does not migrate this private store.
 5. Read-only commands (`show`, `current`, `list`) never create the store, never
    take its lock, never finish a pending write, and never reconcile an extension
    file. The core record and its extension are separate files that a writer
-   replaces one at a time, so a read proves the pair belongs together rather than
-   trusting two identical reads: the writer's `.commit` marker must be absent
-   immediately before and after the pair, and a newer extension's `core_digest`
-   must match the core. A pair that fails either witness is retried, and a store
-   that keeps changing, or an interrupted write that is still pending, is
-   reported with a non-zero exit instead of returning a hybrid record or a
-   fabricated revision: retry, or run any mutating command (`create`, `update`,
-   `complete`, `cancel`, `prune`) to complete recovery. A read on a store that
-   does not exist returns no records and creates nothing.
+   replaces one at a time, so reads check writer markers and consistency before
+   applying the legacy compatibility fallback. The writer's `.commit` marker must be absent
+   immediately before and after the pair. A matching `core_digest` binds a
+   current extension to its core; extensions predating that digest can match by
+   timestamp/status. A mismatch without a commit marker is retried. If the same
+   mismatched pair is read twice, the helper supports an older schema 1 writer
+   by returning the observed core with a derived revision, without rewriting
+   the extension. This compatibility fallback also applies when a stale digest
+   is present; stability does not prove which writer produced the content.
+   A changing pair or pending commit marker is reported with a non-zero exit.
+   Retry, or run a mutating command (`create`, `update`, `complete`, `cancel`,
+   `prune`) to finish pending recovery. Malformed record field types and non-object
+   core or extension JSON return a controlled error with exit code 2 without
+   rewriting either file; a damaged extension is not treated as absent. A read on a
+   store that does not exist returns no records and creates nothing.
 6. `current` reports `head_matches`, which is true when the recorded
    `baseline:head=` still equals the current HEAD. That is all it proves: the
    branch, module, staged content, unstaged edits, and untracked files are not

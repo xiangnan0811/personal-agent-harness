@@ -74,6 +74,8 @@ result is not evidence that no convention exists.
   Report that hint instead of concluding that the project has no convention.
 - command error with exit code 2: the index structure is unreadable. Do not
   translate this into "the project has no decision."
+  Invalid cached field types also produce a controlled JSON error; read/search
+  commands do not rewrite the damaged index.
 
 Inactive entries are excluded from ordinary search. Use them only when the user
 specifically asks for decision history. Run `audit` to identify missing or

@@ -190,6 +190,30 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual(2, code)
         self.assertEqual("error", json.loads(error.getvalue())["status"])
 
+    def test_malformed_profile_types_return_errors_without_modifying_the_cache(self) -> None:
+        profile = project_adapter.discover(self.root, self.project, now=self.now)["profile"]
+        path = self.profile_path()
+        for changes in (
+            {"identity_kind": []},
+            {"authority_sources": [["AGENTS.md"]]},
+            {"build_sources": [{"source": "package.json"}]},
+            {"stacks": [[]]},
+            {"commands": [{"kind": [], "argv": ["npm", "test"], "source": "package.json"}]},
+        ):
+            with self.subTest(changes=changes):
+                path.write_text(json.dumps({**profile, **changes}), encoding="utf-8")
+                before = path.read_bytes()
+                output, error = io.StringIO(), io.StringIO()
+                with redirect_stdout(output), redirect_stderr(error):
+                    code = project_adapter.main(
+                        ["show", "--state-root", str(self.root), "--project", str(self.project)]
+                    )
+                self.assertEqual(2, code)
+                self.assertEqual("", output.getvalue())
+                self.assertEqual("error", json.loads(error.getvalue())["status"])
+                self.assertEqual("issues", project_adapter.audit(self.root, self.project)["outcome"])
+                self.assertEqual(before, path.read_bytes())
+
     def test_legacy_root_commit_profile_needs_link_and_is_not_overwritten(self) -> None:
         repo = self.base / "legacy-clone"
         repo.mkdir()

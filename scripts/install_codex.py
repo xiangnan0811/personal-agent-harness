@@ -101,11 +101,11 @@ def _assert_no_reparse_points(path: Path, label: str) -> None:
             raise InstallError(f"Non-directory component in {label}: {current}")
 
 
-def _validated_codex_home(codex_home: Path) -> Path:
+def _validated_codex_home(codex_home: Path, *, label: str = "Codex home") -> Path:
     lexical = _lexical_absolute(codex_home)
-    _assert_no_reparse_points(lexical, "Codex home")
+    _assert_no_reparse_points(lexical, label)
     if not lexical.is_dir():
-        raise InstallError(f"Codex home is not a normal directory: {lexical}")
+        raise InstallError(f"{label} is not a normal directory: {lexical}")
     return lexical.resolve(strict=True)
 
 

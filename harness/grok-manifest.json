@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.5",
+  "harness_version": "0.9.6",
   "platform": "grok",
   "managed_directories": [
     {

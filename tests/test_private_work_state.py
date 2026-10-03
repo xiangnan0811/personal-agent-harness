@@ -99,6 +99,84 @@ class PrivateWorkStateTests(unittest.TestCase):
 
         self.assertFalse(missing.exists())
 
+    def test_malformed_record_types_return_controlled_errors_without_writes(self) -> None:
+        record = self.create()
+        path = private_work_state._record_path(self.root, record["id"])
+        core = json.loads(path.read_text(encoding="utf-8"))
+        extension = private_work_state._extension_path(self.root, record["id"])
+        extra = json.loads(extension.read_text(encoding="utf-8"))
+        for field, invalid in (("status", []), ("status", {}), ("cancelled_at", [])):
+            with self.subTest(field=field, invalid=invalid):
+                damaged = {**core, field: invalid}
+                path.write_text(json.dumps(damaged), encoding="utf-8")
+                # Bind the pair so validation is tested independently of legacy reconciliation.
+                extension.write_text(
+                    json.dumps({**extra, field: invalid,
+                                "core_digest": private_work_state._core_digest(damaged)}),
+                    encoding="utf-8",
+                )
+                before = (path.read_bytes(), extension.read_bytes())
+                output, error = io.StringIO(), io.StringIO()
+                with redirect_stdout(output), redirect_stderr(error):
+                    code = private_work_state.main(
+                        ["show", record["id"], "--state-root", str(self.root)]
+                    )
+                self.assertEqual(2, code)
+                self.assertEqual("", output.getvalue())
+                self.assertTrue(error.getvalue().startswith("ERROR:"))
+                self.assertNotIn("Traceback", error.getvalue())
+                self.assertEqual(before, (path.read_bytes(), extension.read_bytes()))
+
+    def test_malformed_record_shapes_fail_closed_without_writes(self) -> None:
+        record = self.create()
+        core = private_work_state._record_path(self.root, record["id"])
+        extension = private_work_state._extension_path(self.root, record["id"])
+        original = (core.read_bytes(), extension.read_bytes())
+        commands = (
+            ["show", record["id"]],
+            ["current", "--project", str(self.project)],
+            ["list"],
+        )
+        for path in (core, extension):
+            for invalid in (None, [], 42, "broken"):
+                with self.subTest(path=path.name, folder=path.parent.name, invalid=invalid):
+                    core.write_bytes(original[0])
+                    extension.write_bytes(original[1])
+                    path.write_text(json.dumps(invalid), encoding="utf-8")
+                    before = (core.read_bytes(), extension.read_bytes())
+                    for command in commands:
+                        output, error = io.StringIO(), io.StringIO()
+                        with redirect_stdout(output), redirect_stderr(error):
+                            code = private_work_state.main(
+                                [*command, "--state-root", str(self.root)]
+                            )
+                        self.assertEqual(2, code)
+                        self.assertEqual("", output.getvalue())
+                        self.assertTrue(error.getvalue().startswith("ERROR:"))
+                        self.assertNotIn("Traceback", error.getvalue())
+                        self.assertEqual(before, (core.read_bytes(), extension.read_bytes()))
+
+    def test_stable_old_helper_update_with_digest_is_read_without_writing(self) -> None:
+        record = self.create()
+        path = private_work_state._record_path(self.root, record["id"])
+        core = json.loads(path.read_text(encoding="utf-8"))
+        core["next_action"] = "Continue the old helper's update"
+        core["updated_at"] = private_work_state.format_time(self.now + timedelta(minutes=5))
+        path.write_text(json.dumps(core), encoding="utf-8")
+        extension = private_work_state._extension_path(self.root, record["id"])
+        before = (path.read_bytes(), extension.read_bytes())
+        output = io.StringIO()
+        with mock.patch.object(
+            private_work_state, "_read_record_files", wraps=private_work_state._read_record_files
+        ) as reader, redirect_stdout(output):
+            code = private_work_state.main(["show", record["id"], "--state-root", str(self.root)])
+        loaded = json.loads(output.getvalue())["result"]
+        self.assertEqual(0, code)
+        self.assertEqual(2, reader.call_count)
+        self.assertEqual(core["next_action"], loaded["next_action"])
+        self.assertGreater(loaded["revision"], record["revision"])
+        self.assertEqual(before, (path.read_bytes(), extension.read_bytes()))
+
     def test_read_reports_an_unfinished_write_instead_of_repairing_it(self) -> None:
         record = self.create()
         staged = dict(record)
@@ -415,6 +493,37 @@ class PrivateWorkStateTests(unittest.TestCase):
 
         with self.assertRaisesRegex(private_work_state.StateError, "store exceeds 100 bytes"):
             self.create()
+
+    def test_record_capacity_counts_core_and_extension_before_staging(self) -> None:
+        record = self.create()
+        core = private_work_state._record_path(self.root, record["id"])
+        extension = private_work_state._extension_path(self.root, record["id"])
+        limit = core.stat().st_size + extension.stat().st_size - 1
+        self.assertGreater(limit, max(core.stat().st_size, extension.stat().st_size))
+        core.unlink()
+        extension.unlink()
+        previous = private_work_state.MAX_RECORD_BYTES
+        private_work_state.MAX_RECORD_BYTES = limit
+        self.addCleanup(setattr, private_work_state, "MAX_RECORD_BYTES", previous)
+        with self.assertRaisesRegex(private_work_state.StateError, "record exceeds"):
+            self.create()
+        self.assertEqual([], list((self.root / "records").glob("*.json")))
+        self.assertEqual([], list((self.root / "extensions").glob("*.json")))
+        self.assertEqual([], list(private_work_state._staging_dir(self.root).iterdir()))
+
+    def test_extension_only_growth_respects_the_whole_record_limit(self) -> None:
+        record = self.create()
+        core = private_work_state._record_path(self.root, record["id"])
+        extension = private_work_state._extension_path(self.root, record["id"])
+        before = (core.read_bytes(), extension.read_bytes())
+        previous = private_work_state.MAX_RECORD_BYTES
+        private_work_state.MAX_RECORD_BYTES = sum(len(part) for part in before)
+        self.addCleanup(setattr, private_work_state, "MAX_RECORD_BYTES", previous)
+        extra = json.loads(extension.read_text(encoding="utf-8"))
+        extra["revision"] = 1000000
+        with self.assertRaisesRegex(private_work_state.StateError, "record exceeds"):
+            private_work_state._atomic_json_write(extension, extra)
+        self.assertEqual(before, (core.read_bytes(), extension.read_bytes()))
 
     def test_two_staged_halves_cannot_overshoot_the_store_budget(self) -> None:
         record = self.create()

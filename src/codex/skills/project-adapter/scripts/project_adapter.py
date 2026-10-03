@@ -517,7 +517,7 @@ def state_lock(root: Path) -> Iterator[None]:
 def _validate_command(value: Any, project: Path, *, must_exist: bool) -> dict[str, Any]:
     if not isinstance(value, dict) or set(value) != {"kind", "argv", "source"}:
         raise AdapterError("Invalid project-adapter command")
-    if value["kind"] not in COMMAND_KINDS:
+    if not isinstance(value["kind"], str) or value["kind"] not in COMMAND_KINDS:
         raise AdapterError("Invalid project-adapter command kind")
     argv = value["argv"]
     if not isinstance(argv, list) or not argv or len(argv) > 12:
@@ -542,7 +542,9 @@ def _validate_profile(value: Any, project: Path, key: str) -> dict[str, Any]:
         raise AdapterError("Unsupported project-adapter schema")
     if set(value) != expected_fields:
         raise AdapterError("Invalid project-adapter profile fields")
-    if value.get("project_key") != key or value.get("identity_kind") not in IDENTITY_KINDS:
+    if (value.get("project_key") != key
+            or not isinstance(value.get("identity_kind"), str)
+            or value["identity_kind"] not in IDENTITY_KINDS):
         raise AdapterError("Invalid project-adapter identity")
     if value.get("status") != "current":
         raise AdapterError("Invalid project-adapter status")
@@ -558,12 +560,15 @@ def _validate_profile(value: Any, project: Path, key: str) -> dict[str, Any]:
     validated = dict(value)
     for field, limit in (("authority_sources", MAX_AUTHORITY_SOURCES), ("build_sources", MAX_BUILD_SOURCES)):
         sources = value.get(field)
-        if not isinstance(sources, list) or len(sources) > limit or len(sources) != len(set(sources)):
+        if (not isinstance(sources, list) or len(sources) > limit
+                or any(not isinstance(source, str) for source in sources)
+                or len(sources) != len(set(sources))):
             raise AdapterError(f"Invalid project-adapter {field}")
         validated[field] = [_normal_source(project, source, must_exist=False)[0] for source in sources]
     stacks = value.get("stacks")
     if (
         not isinstance(stacks, list)
+        or any(not isinstance(item, str) for item in stacks)
         or stacks != sorted(set(stacks))
         or any(item not in STACK_NAMES for item in stacks)
     ):
