@@ -79,6 +79,17 @@ dispatch API, memory switch, or recovery storage format.
 The same role name may exist on several platforms, but role discovery,
 scheduling, permissions, isolation, and recovery remain platform-local.
 
+Codex, Grok Build and Claude Code retain their native review workflows.
+Tool-specific review orchestration belongs only in that tool's native
+entrypoint, never in generic skills or shared project instructions.
+Shared contracts retain project quality, evidence and authorization requirements.
+
+Changes to the harness source authorize only that source checkout. The user
+decides adoption and upgrade timing for each consumer project and platform.
+Installation, upgrades and edits in consumer repositories require separate
+explicit authorization for those targets; discovering a consumer is not
+authorization to change it.
+
 ### Repository-local worktrees
 
 Worktree use is optional. Project prohibitions and explicit user path choices
@@ -241,8 +252,9 @@ do not ask the user to repeat it; conflicts are investigated and reported.
 
 ### Comprehensive independent review
 
-High-risk or release-readiness work requires an independent read-only review
-when an allowed reviewer is available. A comprehensive review starts from the
+Follow the current tool's native review workflow and current project requirements.
+Use an independent read-only review when explicitly requested or required by the
+project. A comprehensive review starts from the
 complete relevant change, not only the reported symptom: inventory sibling
 behaviors and variants, shared callers, query or workflow modes, persistence,
 exports, retries, batch paths, contracts, tests, configuration, and operational

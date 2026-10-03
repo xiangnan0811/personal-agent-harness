@@ -14,7 +14,11 @@ Project instructions track this selection policy, not a fixed release number.
 Keep the resolved tag, commit, and manifest version in execution evidence;
 report mismatches rather than silently rewriting the upstream manifest.
 Inspect the installation plan, preserve local edits and rollback, apply the
-selected source, then verify installed content and adapt project-owned shared
-contracts. Source changes explicitly authorized in this request may be applied
+selected source, then verify installed content. Adapt project-owned shared
+contracts only when separately authorized for that project. Source changes
+explicitly authorized in this request may be applied
 as a local overlay, clearly distinguished from the released baseline. This is
 an agent workflow, not an automatic updater or a new installer CLI option.
+
+Source edits alone do not authorize installing upgrades or changing consumer
+projects. The user chooses the target projects, platforms and upgrade timing.

@@ -35,9 +35,9 @@ framework requirement. Assigned child roles and direct specialists skip this rou
   is unavailable, use ordinary user interaction with the same boundary.
 
 Increase investigation only for affected uncertainty; return to direct work
-when resolved. High-risk work uses `$independent-review` when an allowed
-independent reviewer exists. Comprehensive requests cover the whole relevant
-change; repair reviews check closure and impact before expanding.
+when resolved. Follow the current tool's native review workflow. Load
+`$independent-review` for explicitly requested or project-required reviews.
+Source edits do not authorize consumer upgrades or changes.
 
 ## Completion and on-demand procedures
 

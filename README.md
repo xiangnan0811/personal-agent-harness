@@ -51,8 +51,13 @@ permissions, child-agent, and memory mechanisms separate.
 
 Read-heavy investigation may use a bounded read-only subagent, while all
 requirements, decisions, writes, and final verification remain with the main
-agent. High-risk changes receive a separate read-only review when the platform
-provides an allowed independent reviewer.
+agent. Reviews follow the current tool's native workflow and applicable project
+requirements. Tool-specific review orchestration stays in its own adapter.
+
+Source changes do not install or upgrade the harness, or authorize edits in
+consumer repositories. The user decides which projects and platforms adopt it
+and when to upgrade them; each target operation needs separate explicit
+authorization.
 
 Authorized behavior changes also pass a specification synchronization gate:
 reuse the project's existing contract, catalog, or guide, update it with focused
@@ -64,7 +69,7 @@ This adds no task journal or framework. The tool-neutral requirements are in
 It does not manage Codex configuration, system skills, agents, project files,
 secrets, caches, or task history.
 
-This source targets release `0.9.1`; all three installer manifests use that
+This source targets release `0.9.5`; all three installer manifests use that
 version. Verify the upstream tag and commit when selecting a release; local
 tags alone do not establish the latest upstream version. An installation at
 `0.9.0-local.21` can upgrade to `0.9.0`. Installing an older 0.8.x version is

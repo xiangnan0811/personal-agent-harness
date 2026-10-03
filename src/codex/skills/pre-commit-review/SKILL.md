@@ -37,8 +37,9 @@ reason:
   reference text is already in context. Project specs alone do not replace it.
   Check spec consistency, tests/builds and applicable acceptance;
   distinguish local commit requirements from release/deployment requirements.
-- Review: use proportional review and an allowed independent reviewer when
-  required. Self-review cannot silently replace unavailable independence.
+- Review: follow the current tool's native review workflow and project
+  requirements. Use an independent reviewer when explicitly requested or
+  required; do not claim independence without one.
 
 Reuse immediately preceding review, repairs and post-repair verification when
 they cover this unchanged candidate and conditions without blockers. Check

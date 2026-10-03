@@ -2,6 +2,10 @@
 
 For a requested project workflow migration, begin with inspection only.
 
+Changing harness source does not authorize adoption, installation, upgrades,
+or edits in consumer repositories. The user decides which projects and tools
+adopt it and when; each target operation needs explicit authorization.
+
 1. Discover authority, repository topology, workflow material, enabled platforms,
    inheritance boundaries, contracts, tests and verification entrypoints. Use
    fresh native sessions or diagnostics for effective instruction, configuration,
@@ -36,6 +40,10 @@ canonical authority; the filename does not assign it to one platform. Prefer
 native loading of the existing authority over creating a per-tool entrypoint.
 Only a needed secondary compatibility entrypoint should be a minimal pointer;
 platform guidance belongs in its native adapter.
+
+Codex, Grok Build and Claude Code retain their native review workflows.
+Keep tool-specific review orchestration in that tool's native entrypoint;
+shared project instructions contain project quality and evidence requirements.
 
 Claude Code 2.1.277 introduced `AGENTS.md` fallback when no project `CLAUDE.md`
 is present ([release notes](https://github.com/anthropics/claude-code/releases/tag/v2.1.277));

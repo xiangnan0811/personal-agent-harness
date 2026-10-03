@@ -3,6 +3,8 @@
 Current instructions and nearer project rules govern; do not import another
 platform's runtime configuration.
 
+Use the current tool's native review workflow.
+
 For an implementation request, load `work-governance` before editing, even for
 small changes. Skip only if routed earlier in this session. Use it also for
 new non-trivial investigations. Direct specialist requests and assigned child
