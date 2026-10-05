@@ -49,7 +49,7 @@ not document bodies or conversation history.
 
 ## Quick install
 
-This source targets **`0.9.6`**, matching all three installer manifests. Verify
+This source targets **`0.9.7`**, matching all three installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
