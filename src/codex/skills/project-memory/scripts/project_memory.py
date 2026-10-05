@@ -537,7 +537,10 @@ def _validate_entry(value: Any) -> dict[str, Any]:
     if relative.is_absolute() or ".." in relative.parts:
         raise MemoryIndexError(f"Unsafe indexed source: {source!r}")
     anchor = _validate_text("anchor", value.get("anchor", ""), allow_empty=True)
-    keywords = _validate_keywords(value.get("keywords"))
+    keyword_values = value.get("keywords")
+    if not isinstance(keyword_values, list):
+        raise MemoryIndexError("Project-memory keywords must be a list of strings")
+    keywords = _validate_keywords(keyword_values)
     replacement = value.get("superseded_by")
     if replacement is not None and (not isinstance(replacement, str) or not ID_PATTERN.fullmatch(replacement)):
         raise MemoryIndexError("superseded_by must be a project-memory entry id or null")

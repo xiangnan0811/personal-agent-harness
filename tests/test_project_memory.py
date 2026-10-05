@@ -101,7 +101,10 @@ class ProjectMemoryTests(unittest.TestCase):
         self.register()
         path = self.root / "indexes" / f"{project_memory.project_key(self.project)}.json"
         index = json.loads(path.read_text(encoding="utf-8"))
-        for field, invalid in (("kind", []), ("status", {}), ("source_base", [])):
+        for field, invalid in (
+            ("kind", []), ("status", {}), ("source_base", []),
+            ("keywords", [42]), ("keywords", [None]), ("keywords", ["api", False]),
+        ):
             with self.subTest(field=field, invalid=invalid):
                 damaged = json.loads(json.dumps(index))
                 damaged["entries"][0][field] = invalid
@@ -116,6 +119,47 @@ class ProjectMemoryTests(unittest.TestCase):
                 self.assertEqual("", output.getvalue())
                 self.assertEqual("error", json.loads(error.getvalue())["status"])
                 self.assertEqual(before, path.read_bytes())
+
+    def test_malformed_keyword_containers_return_cli_errors_without_writes(self) -> None:
+        self.register()
+        path = self.root / "indexes" / f"{project_memory.project_key(self.project)}.json"
+        index = json.loads(path.read_text(encoding="utf-8"))
+        invalid_values = (42, "api", {"api": True}, False, 0, None, True, 1.5, "", {})
+        commands = (("list",), ("search", "--query", "api"), ("audit",))
+        for invalid in invalid_values:
+            for command in commands:
+                with self.subTest(invalid=invalid, command=command):
+                    damaged = json.loads(json.dumps(index))
+                    damaged["entries"][0]["keywords"] = invalid
+                    path.write_bytes(json.dumps(damaged).encode("utf-8"))
+                    before = {
+                        file.relative_to(self.base): file.read_bytes()
+                        for file in self.base.rglob("*") if file.is_file()
+                    }
+                    result = subprocess.run(
+                        [sys.executable, "-B", str(HELPER), *command,
+                         "--state-root", str(self.root), "--project", str(self.project)],
+                        capture_output=True,
+                        text=True,
+                        check=False,
+                    )
+                    self.assertEqual(2, result.returncode, result.stderr)
+                    self.assertEqual("", result.stdout)
+                    self.assertNotIn("Traceback", result.stderr)
+                    error = json.loads(result.stderr)
+                    self.assertEqual("error", error["status"])
+                    self.assertIn("keywords", error["error"])
+                    after = {
+                        file.relative_to(self.base): file.read_bytes()
+                        for file in self.base.rglob("*") if file.is_file()
+                    }
+                    self.assertEqual(before, after)
+
+    def test_empty_keyword_list_remains_valid(self) -> None:
+        registered = self.register(keywords=[])
+        self.assertEqual([], registered["entry"]["keywords"])
+        listing = project_memory.list_entries(self.root, self.project)
+        self.assertEqual([], listing["entries"][0]["keywords"])
 
     def test_non_success_outcomes_carry_an_actionable_hint(self) -> None:
         empty = project_memory.search_index(self.root, self.project, "anything", now=self.now)

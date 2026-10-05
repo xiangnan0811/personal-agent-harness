@@ -30,6 +30,9 @@ are supplied by the caller, so topics, keywords, scopes, and anchors must not
 contain secrets, personal data, patient data, prompt text, or document excerpts.
 An index accepts at most 128 entries and 128 KiB. The complete private index
 store is capped at 4 MiB. Read, search, and audit operations do not write state.
+Persisted `keywords` must be a JSON array of strings; an empty array is valid.
+Other containers, scalars, null, and non-string elements are rejected with a
+controlled JSON error without rewriting the index.
 
 A moved project can explicitly link its new path key to an existing private
 index with the sibling `work-governance/scripts/link_identity.py` helper.
