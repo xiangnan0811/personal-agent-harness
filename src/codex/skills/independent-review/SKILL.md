@@ -29,8 +29,12 @@ commands; history and summaries are supporting evidence only.
 - Check correctness, privacy and security boundaries, failure and recovery
   behavior, concurrency where relevant, measured performance, maintainability,
   compatibility, configuration drift, and material test gaps.
+- Check duplicate guarantees, silent correction, speculative compatibility,
+  unnecessary state and abstractions against completion's engineering judgment.
 - Report findings first in severity order. Each finding includes a precise file
-  and line, affected behavior, reproducible evidence, and concise remediation.
+  and line, current trigger, actual impact, reproducible evidence and ownership,
+  and concise remediation. Label uncertain hypotheses and optional suggestions
+  separately; do not present them as blocking defects.
 - Do not manufacture findings, scores, or generic advice. State clearly when no
   actionable issue is found.
 - Distinguish verified local evidence from unavailable external systems,

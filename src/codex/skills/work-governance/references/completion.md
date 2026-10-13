@@ -1,41 +1,57 @@
 # Completion contract
 
-Read before authorized implementation, or when a specialist must assess
-specification/verification requirements not already available in context.
-This reference does not load the router or grant write authorization.
+Implementation/review/commit reuse this current reference; read when absent.
+No write authorization or router loading.
+
+## Engineering judgment
+
+- Understand guarantees: trace sources, callers, validation and contracts.
+  Use valid internal guarantees; handle external input, new trust boundaries,
+  optional states and concurrent invalidation.
+- Try a direct, minimal and complete solution: no added mechanism, removal or
+  simplification, project capabilities, standard library/platform, then new implementation.
+  Extend only for concrete unmet obligations.
+  Cover affected callers, readers/writers, migrations and regressions; avoid
+  speculative consumers, compatibility, frameworks and unrelated refactoring.
+- Preserve authentication, authorization, redaction, resource release, data
+  integrity, transactions, real races, published client/data compatibility and
+  explicit timeout/recovery requirements. Investigate unclear safeguards before removal.
+- Respect error responsibilities: never disguise failure as success, silently
+  repair invalid data or add unjustified coercion. Contractual defaults, normal
+  empty results and display degradation are valid. Propagate errors using project
+  conventions; do not scatter assertions, exception wrappers or panic.
+- Evidence creates no automatic implementation obligation. Assess reachable impact
+  and ownership; fix required defects. Weigh optional hardening against implementation,
+  verification, operation and maintenance costs. Counts/syntax cannot substitute for judgment.
+
+No per-branch reports, scores, approvals or proof files. Review must not reintroduce
+unjustified complexity.
 
 ## Specification synchronization
 
-Identify the existing authoritative contract, catalog, or guide before editing.
-Current contracts record behavior commitments: external behavior, defaults,
-configuration combinations, precedence, exceptions, affected consumers, API/data
-contracts, compatibility, and failure/recovery semantics. Synchronize affected
-commitments with focused regression evidence. "Recoverable from code" filters
-incidental implementation details and decision rationale, not those commitments.
-Major decision records explain lasting tradeoffs; do not create duplicate specs
-or task history.
+Identify existing authority before editing. Synchronize changed behavior commitments
+(external behavior, defaults, configuration combinations, precedence, exceptions,
+consumers, API/data, compatibility, failure/recovery) with focused regression evidence.
+"Recoverable from code" excludes incidental details and rationale, not commitments.
+Decision records hold lasting tradeoffs; no duplicate specs/history.
 
-For behavior-preserving or editorial work, an evidence-based no-change reason
-is sufficient. At completion name the spec and checks, or that reason. Missing
-or contradictory required specs/tests block completion. Report necessary changes
-outside authorization without making them. Read-only reviewers report gaps,
-never repair them themselves. Changed Markdown or name-only tests do not prove
-semantic agreement.
+Name spec/checks or an evidence-based no-change reason for unchanged behavior.
+Missing or contradictory required specs/tests block completion. Report out-of-scope
+changes; read-only reviewers report gaps. Markdown changes
+or name-only tests do not prove semantic agreement.
 
 ## Observable feedback
 
-Complete a small observable slice, inspect its outcome, and repair failures.
-Use the project's verification entrypoints. UI work checks actual states,
-interactions and relevant sizes; lint/build alone is insufficient. Backend work
-checks affected failure, permission and idempotency paths. Cross-service work
-exercises the real contract, not only each side's mocks.
+Inspect an observable slice and repair failures using project checks. UI verifies
+states, interactions and sizes beyond lint/build; backend verifies affected failure,
+permission and idempotency paths; cross-service checks exercise the real contract.
 
-Continue authorized repairs and affected verification; stop only for a genuine
-user decision, separate authorization, external blocker, or impossible outcome.
-Report local tests and target-environment acceptance separately. Missing required
-acceptance is not a pass. This is instruction-level guidance, not a Git hook,
-CI enforcement mechanism, or new task lifecycle.
+Continue authorized repairs until requirements/checks pass without material unresolved
+issues, then stop. Reinvestigate only for new evidence, candidate/condition changes,
+or explicit expansion; extra confidence is insufficient. Decisions, authorization
+or external blockers remain limits.
+Separate local checks from target acceptance; missing required acceptance is no pass.
 
-Tie verification claims to observed command/results or supplied candidate-bound
-evidence. Never report an unrun command as executed; label inferences and unrun
-checks explicitly.
+Use observed results or supplied candidate-bound evidence. Never report an unrun
+command as executed; label inferences and unrun checks. These are instructions,
+not hooks, CI enforcement or a task lifecycle.

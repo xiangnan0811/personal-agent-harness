@@ -27,6 +27,14 @@ class IndependentReviewSkillTests(unittest.TestCase):
         self.assertNotIn("Active task:", skill)
         self.assertIn("allow_implicit_invocation: true", metadata)
 
+    def test_findings_require_current_impact_and_do_not_invent_blockers(self) -> None:
+        skill = " ".join((SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8").split())
+        for phrase in ("duplicate guarantees", "silent correction", "speculative compatibility",
+                       "unnecessary state and abstractions", "current trigger", "actual impact",
+                       "evidence and ownership", "uncertain hypotheses and optional suggestions",
+                       "do not present them as blocking defects"):
+            self.assertIn(phrase, skill)
+
 
 if __name__ == "__main__":
     unittest.main()

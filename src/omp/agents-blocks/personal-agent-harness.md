@@ -3,6 +3,9 @@
 Current instructions and nearer project rules govern; do not import another
 platform's runtime configuration. This is the OMP-owned user trigger.
 
+Deliver the minimal complete implementation under current contracts; new mechanisms
+need a current purpose. Apply work-governance's completion reference.
+
 For an implementation request, load `work-governance` before editing, even for
 small changes. Skip only if routed earlier in this session. Use it also for
 new non-trivial investigations. Direct specialist requests and assigned child

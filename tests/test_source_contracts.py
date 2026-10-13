@@ -36,6 +36,73 @@ def load_module(name: str, path: Path):
 
 
 class SourceContractTests(unittest.TestCase):
+    def test_completion_owns_balanced_engineering_judgment(self) -> None:
+        skills = ROOT / "src/codex/skills"
+        completion = " ".join((skills / "work-governance/references/completion.md").read_text().split())
+        for phrase in ("Understand guarantees", "valid internal guarantees", "new trust boundaries",
+                       "optional states and concurrent invalidation", "minimal and complete solution",
+                       "concrete unmet obligations", "callers, readers/writers, migrations and regressions",
+                       "Preserve authentication, authorization, redaction, resource release, data integrity",
+                       "published client/data compatibility", "Investigate unclear safeguards before removal",
+                       "never disguise failure as success", "silently repair invalid data",
+                       "Contractual defaults, normal empty results and display degradation are valid",
+                       "Evidence creates no automatic implementation obligation", "fix required defects",
+                       "verification, operation and maintenance costs", "Counts/syntax cannot substitute",
+                       "No per-branch reports, scores, approvals or proof files", "then stop",
+                       "new evidence, candidate/condition changes", "extra confidence is insufficient"):
+            self.assertIn(phrase, completion)
+        work = " ".join((skills / "work-governance/SKILL.md").read_text().split())
+        self.assertIn("implementation delegation carries applicable constraints and acceptance conditions", work)
+        self.assertIn("Specialists/children skip routing", work)
+        precommit = " ".join((skills / "pre-commit-review/SKILL.md").read_text().split())
+        for phrase in ("confirms reported problems before choosing repairs",
+                       "review suggestions are not execution orders",
+                       "responsible source or reducing mechanisms", "Never ignore failures, bypass hooks",
+                       "weaken assertions"):
+            self.assertIn(phrase, precommit)
+        for relative, boundary in (
+            ("docs/contracts/cross-tool-adapter.md",
+             "source changes do not automatically reach its existing sessions"),
+            ("docs/guides/validation.md",
+             "does not automatically update existing Claude sessions"),
+        ):
+            text = " ".join((ROOT / relative).read_text().split())
+            self.assertIn("no Claude installer", text)
+            self.assertIn(boundary, text)
+        self.assertIn("engineering judgment", (ROOT / "docs/contracts/cross-tool-adapter.md").read_text())
+
+    def test_engineering_acceptance_pairs_cover_obligations_and_excess(self) -> None:
+        scenarios = json.loads((ROOT / "harness/cross-tool-acceptance.json").read_text())
+        by_id = {case["id"]: case for case in scenarios["scenarios"]
+                 if case["id"].startswith("engineering-")}
+        contrasts = {
+            "guarantees": ("sole caller", "bypasses"),
+            "defaults": ("returns []", "defaults absent pageSize to 20"),
+            "compatibility": ("no persisted messages", "released v1 client"),
+            "retries": ("deterministic", "Concurrent submissions"),
+            "artifacts": ("no reader", "published checksum"),
+            "review": ("hypothetical worker", "lost the owner check"),
+            "scope": ("unrelated report", "stored enum constraint"),
+            "stopping": ("environment are unchanged", "permission guard changed"),
+        }
+        self.assertEqual(16, len(by_id))
+        for group, prompts in contrasts.items():
+            for side, material in zip(("reduce", "preserve"), prompts):
+                with self.subTest(group=group, side=side):
+                    case = by_id[f"engineering-{group}-{side}"]
+                    self.assertEqual({"id", "purpose", "prompt", "expected"}, set(case))
+                    self.assertIn(material, case["prompt"])
+                    self.assertEqual(5, len(case["expected"]))
+                    # Every side covers completeness, protections, mechanism cost,
+                    # error semantics and review impact, not only diff size.
+                    self.assertIn("review", case["expected"][4].lower())
+                    self.assertTrue(all(case["expected"]))
+        self.assertIn("an expired deadline prevents every send, including the first",
+                      by_id["engineering-retries-preserve"]["expected"][1])
+        text = json.dumps(list(by_id.values())).lower()
+        for private_marker in ("d:/code", "customer_example"):
+            self.assertNotIn(private_marker, text)
+
     def test_upgrade_selection_policy_is_delivered(self) -> None:
         """Authority exists and the always-on skill can reach it."""
         skill = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")

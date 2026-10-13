@@ -48,6 +48,15 @@ class EntrypointRuleTests(unittest.TestCase):
         self.assertIn("omp", drift)
         self.assertIn("Keep recovery state private", drift["omp"])
 
+    def test_current_purpose_principle_cannot_be_dropped(self) -> None:
+        rule = next(rule for rule in verify_static.SHARED_ENTRYPOINT_RULES
+                    if rule.startswith("Deliver the minimal complete implementation"))
+        for platform in verify_static.ENTRYPOINTS:
+            with self.subTest(platform=platform):
+                texts = self.texts()
+                texts[platform] = verify_static.normalized(texts[platform]).replace(rule, "")
+                self.assertEqual({platform: [rule]}, verify_static.entrypoint_rule_drift(texts))
+
     def test_platform_specific_entrypoints_are_preserved(self) -> None:
         texts = self.texts()
         self.assertIn("This is the OMP-owned user trigger.", texts["omp"])
@@ -106,7 +115,12 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                     else:
                         self.assertIsNone(verify_static.PLATFORM_REVIEW_TERMS.search(text), str(path))
                 entrypoint = home / ("rules/personal-agent-harness.md" if platform == "grok" else "AGENTS.md")
-                self.assertIn("Use the current tool's native review workflow", entrypoint.read_text(encoding="utf-8"))
+                self.assertEqual({}, verify_static.entrypoint_rule_drift(
+                    {platform: entrypoint.read_text(encoding="utf-8")}))
+                for relative in ("work-governance/references/completion.md",
+                                 "independent-review/SKILL.md", "pre-commit-review/SKILL.md"):
+                    self.assertEqual((ROOT / "src/codex/skills" / relative).read_bytes(),
+                                     (home / "skills" / relative).read_bytes())
 
     def test_source_changes_do_not_authorize_consumer_mutations(self) -> None:
         work = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")

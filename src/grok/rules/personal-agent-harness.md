@@ -4,6 +4,8 @@ Current instructions and nearer project rules govern; do not import another
 platform's runtime configuration.
 
 Use the current tool's native review workflow.
+Deliver the minimal complete implementation under current contracts; new mechanisms
+need a current purpose. Apply work-governance's completion reference.
 
 For an implementation request, load `work-governance` before editing, even for
 small changes. Skip only if routed earlier in this session. Use it also for

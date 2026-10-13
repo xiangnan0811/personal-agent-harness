@@ -53,7 +53,10 @@ equivalence evidence.
 ## Repair and continue
 
 A commit request includes necessary in-scope repairs by the main agent.
-Preserve earlier repair authorization. Fix review, test, formatting, lint and
+Preserve earlier repair authorization. The main agent confirms reported problems
+before choosing repairs; review suggestions are not execution orders. Prefer
+fixing the responsible source or reducing mechanisms, following completion's
+engineering judgment. Fix confirmed review, test, formatting, lint and
 hook failures, then revalidate and continue without routine approval questions.
 Never ignore failures, bypass hooks, or weaken assertions.
 

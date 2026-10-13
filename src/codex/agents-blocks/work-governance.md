@@ -7,6 +7,8 @@ roles use their own skill without restarting routing.
 Current instructions and nearer project contracts govern.
 
 Use the current tool's native review workflow.
+Deliver the minimal complete implementation under current contracts; new mechanisms
+need a current purpose. Apply work-governance's completion reference.
 
 A read-only request stays read-only; routing does not expand write
 authorization. Do not create tasks, plans, journals, or framework directories

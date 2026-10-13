@@ -5,55 +5,45 @@ description: "Use before editing for a new implementation request, including sma
 
 # Work Governance
 
-Apply current instructions and nearer project authority. Read-only requests stay
-read-only. Routing grants no write authorization or task, plan, journal, or
-framework requirement. Assigned child roles and direct specialists skip this router.
+Current instructions and nearer authority govern. Read-only stays read-only;
+routing grants no writes/framework. Specialists/children skip routing; authorized
+implementation delegation carries applicable constraints and acceptance conditions.
 
 ## Establish only missing context
 
-- Authority or verification entrypoints unknown: use `$project-adapter`.
-- Relevant prior decisions or contracts not yet read: use `$project-memory`
-  before choosing scope or asking the user, including compatibility and fixed
-  runtime versions. Empty results still require bounded authority discovery;
-  retrieval errors are not evidence of no decision. Investigate code/contract
-  disagreement; neither automatically overrides the other.
+- Unknown authority/checks: `$project-adapter`.
+- Unavailable relevant decisions: `$project-memory` before choices/questions, including
+  compatibility/fixed versions. Empty results require bounded discovery; errors
+  do not prove absence. Investigate code/contract conflicts.
 
 ## Route and continue
 
-- **Direct:** goal, scope, authorization, and verification are clear. Execute
-  in-scope repairs and affected checks until verified or genuinely blocked.
-- **Evidence:** investigate or review the requested scope without writing.
-  Use `$bounded-subagent-orchestration` only for useful independent read-only
-  research when allowed; keep decisions, writes, and final verification with
-  the main agent unless an implementation role is explicitly authorized.
-- **Recovery needed:** cross-session or long-running work uses
-  [private state](references/private-state.md). Reuse matching state and
-  re-verify the current tree and change set before continuing. No state
-  facility: continue in the thread.
-- **User decision:** after research, an unresolved material behavior, scope,
-  risk, or authorization choice uses `$grill-with-docs`. If `$grill-with-docs`
-  is unavailable, use ordinary user interaction with the same boundary.
+- **Direct:** clear authorized work proceeds through in-scope repairs/checks.
+- **Evidence:** no writes. `$bounded-subagent-orchestration` supports useful allowed
+  read-only research; main owns decisions/writes/verification unless implementation
+  delegation is explicitly authorized.
+- **Recovery:** [private state](references/private-state.md) for long-running/cross-session
+  work; verify current changes before reuse. Otherwise continue in conversation.
+- **User decision:** research unresolved material user-owned choices, then `$grill-with-docs`.
+  If `$grill-with-docs` is unavailable, use ordinary user interaction.
 
-Increase investigation only for affected uncertainty; return to direct work
-when resolved. Follow the current tool's native review workflow. Load
-`$independent-review` for explicitly requested or project-required reviews.
+Resolve affected uncertainty, then proceed. Follow native review; use
+`$independent-review` when requested/required.
 Source edits do not authorize consumer upgrades or changes.
 
 ## Completion and on-demand procedures
 
-Before authorized implementation, read [completion](references/completion.md)
-for specification synchronization and Observable feedback. Reuse it while its
-content remains available and current. Named verification or an evidence-based
-no-change reason is required; missing required evidence blocks completion.
+Before authorized implementation, read [completion](references/completion.md):
+engineering judgment, specification synchronization, Observable feedback.
+Implementation/review/commit reuse current reference text.
 
-On a commit request or before an authorized commit, use `$pre-commit-review`
-or the project equivalent. READY is not authorization. This includes in-scope
-repairs without bypassing checks, not unrelated or independently restricted work.
+On commit requests/before authorized commits, use `$pre-commit-review` or equivalent;
+in-scope repairs cannot bypass checks. READY is not authorization; unrelated/restricted
+work stays outside scope.
 
 Read only for the requested operation:
 
 - Development scratch: [placement and cleanup](references/development-scratch.md).
 - Upgrade: [selection](references/upgrade-selection.md).
 - Worktree: [location and isolation](references/repository-worktrees.md).
-- Platform diagnostics/native command selection:
-  [adapter notes](references/platform-adapters.md).
+- Platform diagnostics/commands: [adapter notes](references/platform-adapters.md).

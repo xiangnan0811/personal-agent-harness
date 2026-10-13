@@ -177,7 +177,7 @@ class InstallerTests(unittest.TestCase):
         shutil.copytree(
             ROOT,
             portable_repo,
-            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "*.pyo"),
+            ignore=shutil.ignore_patterns(".git", ".tmp", "__pycache__", "*.pyc", "*.pyo"),
         )
         source_cache = portable_repo / "src" / "codex" / "skills" / "work-governance" / "__pycache__"
         source_cache.mkdir()
@@ -340,7 +340,7 @@ class InstallerTests(unittest.TestCase):
         shutil.copytree(
             ROOT,
             portable_repo,
-            ignore=shutil.ignore_patterns(".git", "__pycache__", "*.pyc", "*.pyo"),
+            ignore=shutil.ignore_patterns(".git", ".tmp", "__pycache__", "*.pyc", "*.pyo"),
         )
         installer = portable_repo / "scripts" / "install_codex.py"
         planned = subprocess.run(

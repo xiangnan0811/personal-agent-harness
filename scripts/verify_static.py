@@ -35,6 +35,8 @@ SHARED_ENTRYPOINT_RULES = (
     "Verify actual outcomes and synchronize affected specs",
     "READY is not authorization",
     "Use the current tool's native review workflow",
+    "Deliver the minimal complete implementation under current contracts; new mechanisms "
+    "need a current purpose. Apply work-governance's completion reference",
 )
 ENTRYPOINTS = {
     "codex": ROOT / "src" / "codex" / "agents-blocks" / "work-governance.md",
@@ -202,6 +204,24 @@ def main() -> int:
         fail("Independent review must distinguish first review from repair review")
     if "Observable feedback" not in work:
         fail("Work governance must include observable feedback")
+    completion = normalized(read(
+        ROOT / "src/codex/skills/work-governance/references/completion.md"
+    ))
+    for phrase in ("Understand guarantees", "concrete unmet obligations",
+                   "Preserve authentication", "Respect error responsibilities",
+                   "Evidence creates no automatic implementation obligation",
+                   "then stop", "extra confidence is insufficient"):
+        if phrase not in completion:
+            fail(f"Missing completion judgment: {phrase}")
+    for text, phrases in ((normalized(independent_review),
+                           ("duplicate guarantees", "current trigger", "actual impact",
+                            "optional suggestions", "blocking defects")),
+                          (normalized(pre_commit),
+                           ("confirms reported problems", "not execution orders",
+                            "responsible source or reducing mechanisms"))):
+        for phrase in phrases:
+            if phrase not in text:
+                fail(f"Missing review judgment: {phrase}")
     if "user-home worktrees directory is not equivalent" not in read(
         ROOT / "src/codex/skills/work-governance/references/repository-worktrees.md"
     ):
@@ -311,6 +331,7 @@ def main() -> int:
         "### 1. One project authority",
         "### 2. Shared behavior, local runtime",
         "### Project-local development scratch",
+        "### Complete implementation and proportionate safeguards",
         "### 3. Native capabilities first",
         "### 4. Native child-agent dispatch",
         "### 5. Read-only specialist proof",
@@ -344,6 +365,11 @@ def main() -> int:
     cross_tool_ids = [item.get("id") for item in cross_tool_items]
     if len(cross_tool_items) < 4 or len(cross_tool_ids) != len(set(cross_tool_ids)):
         fail("Cross-tool scenarios must contain at least four unique cases")
+    for group in ("guarantees", "defaults", "compatibility", "retries",
+                  "artifacts", "review", "scope", "stopping"):
+        for side in ("reduce", "preserve"):
+            if f"engineering-{group}-{side}" not in cross_tool_ids:
+                fail(f"Missing engineering acceptance pair: {group}/{side}")
     for item in cross_tool_items:
         if not item.get("purpose") or not item.get("prompt") or not item.get("expected"):
             fail("Cross-tool scenarios require purpose, prompt, and expected fields")

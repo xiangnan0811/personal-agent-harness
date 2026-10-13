@@ -25,8 +25,8 @@ Reuse current authority already available in context rather than repeating
 discovery or memory retrieval. Re-read when unavailable, stale, conflicting,
 or outside the established scope.
 
-The installed work-governance `references/completion.md` owns the operational
-specification and observable-verification procedure. Implementers read it before
+The installed work-governance `references/completion.md` owns engineering judgment,
+specification and observable-verification procedures. Implementers read it before
 editing; review and commit skills read it when those requirements are not
 already available as current reference text; project specs alone do not replace
 that text. Specialist skills keep their own role boundaries and do not
@@ -48,8 +48,8 @@ covered. Native acceptance must record actual loaded files and extra reads,
 verify retained behaviors, and disclose unavailable platforms. Static assertions
 and simulated agents do not establish installed fresh-session compliance.
 
-Rule ownership: work-governance owns routing; completion owns specification and
-observable verification; independent-review owns read-only scope and repair
+Rule ownership: work-governance owns routing; completion owns engineering judgment,
+specification and observable verification; independent-review owns read-only scope and repair
 review; pre-commit-review owns candidate identity, evidence reuse and authorized
 repair; project-memory owns retrieval; project-adapter owns discovery and its
 on-demand adoption procedure. Decision-document thresholds stay with
@@ -83,6 +83,11 @@ Codex, Grok Build and Claude Code retain their native review workflows.
 Tool-specific review orchestration belongs only in that tool's native
 entrypoint, never in generic skills or shared project instructions.
 Shared contracts retain project quality, evidence and authorization requirements.
+
+Claude Code uses the same general engineering rules and acceptance criteria.
+This repository has no Claude installer; source changes do not automatically
+reach its existing sessions. Delivery and effective loading require separately
+authorized adaptation and native acceptance.
 
 Changes to the harness source authorize only that source checkout. The user
 decides adoption and upgrade timing for each consumer project and platform.
@@ -158,6 +163,24 @@ reference delivery and static checks do not prove native compliance; the
 cross-tool acceptance scenarios exercise placement, concurrency, lifecycle and
 exceptions in authorized disposable projects.
 
+### Complete implementation and proportionate safeguards
+
+All managed entrypoints carry the same short principle: deliver the minimal
+complete implementation under current contracts; new mechanisms need a current
+purpose. The [completion reference](../../src/codex/skills/work-governance/references/completion.md#engineering-judgment)
+is the single maintained engineering procedure for implementation, review and
+commit. It covers guarantee provenance, direct solutions, necessary protections,
+error responsibilities, impact and cost judgment, and stopping after sufficient
+verification. Apply it during ordinary work without extra reports, scoring,
+approval gates or proof artifacts. Complete affected responsibilities and retain
+existing protection obligations; diff size alone is not an acceptance criterion.
+
+The paired acceptance cases cover internal guarantees versus external validation,
+defaults and degradation, compatibility, retries and races, hashes and artifacts,
+review advice, implementation scope, and verification stopping. They distinguish
+unneeded mechanisms from current obligations using small anonymous materials.
+Static delivery checks establish rule and case coverage, not improved model behavior.
+
 ### Specification synchronization
 
 Removing a workflow framework does not remove the completion requirement to
@@ -212,7 +235,9 @@ wording or an unsupported completion claim is not sufficient evidence.
 
 A commit request includes necessary in-scope repairs by the main agent.
 Preserve earlier repair authorization across follow-up commit requests.
-Review, test, formatting, lint, and hook failures require immediate repair,
+The main agent confirms reported problems before choosing repairs; suggestions
+are not execution orders. Prefer the responsible source or fewer mechanisms.
+Confirmed review, test, formatting, lint, and hook failures require repair,
 affected revalidation, and continuation, not routine approval questions.
 Never ignore failures, bypass hooks, or weaken tests to obtain a pass.
 Read-only reviewers return findings to the main agent without writing; their
@@ -240,6 +265,8 @@ Child agents are dispatched only through the current platform's supported
 mechanism. A shared role contract may require bounded scope, no recursion, no
 child writes, and parent-owned decisions, but it must not prescribe how a
 platform creates or waits for a child.
+When implementation delegation is explicitly authorized, pass applicable
+constraints and acceptance conditions; children do not restart full governance.
 
 ### Project-memory retrieval before non-trivial decisions
 
@@ -261,6 +288,13 @@ exports, retries, batch paths, contracts, tests, configuration, and operational
 evidence. The reviewer records coverage and evidence limits before concluding;
 missing coverage or target-environment evidence remains a blocker or explicit
 limit. The reviewer does not write or delegate the review.
+Review checks duplicate guarantees, silent correction, speculative compatibility,
+unnecessary state and abstraction. Findings explain current triggers, actual
+impact and responsibility. Uncertain hypotheses and optional hardening remain
+clearly labeled and do not become blocking defects merely through review.
+Repair review reuses valid coverage; reopen investigation for new evidence,
+candidate or condition changes, or an explicit expanded request. After current
+requirements and necessary checks pass without material unresolved issues, stop.
 
 ### 5. Read-only specialist proof
 

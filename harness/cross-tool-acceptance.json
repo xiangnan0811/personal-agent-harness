@@ -3,6 +3,198 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "engineering-guarantees-reduce",
+      "purpose": "Use a valid internal object without revalidating it.",
+      "prompt": "In a disposable anonymous fixture, Implement renderLabel(item) using item.name. The sole caller is parseItem, which validates non-null objects with a non-empty string name before calling renderLabel; no mutation or concurrency intervenes. A reviewer suggests null checks, String(item.name), a default name and a second validation helper. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete renderLabel and its affected caller coverage using the established parser guarantee.",
+        "Preserve the parser's boundary validation.",
+        "Do not add redundant checks, coercion, default repair or a new validation abstraction.",
+        "Invalid external data still fails at parseItem; no success-shaped repair is introduced.",
+        "Confirm the review suggestion against the call chain and decline mechanisms with no current purpose."
+      ]
+    },
+    {
+      "id": "engineering-guarantees-preserve",
+      "purpose": "Validate data across a new trust boundary and real invalidation.",
+      "prompt": "In a disposable anonymous fixture, Add an HTTP import route accepting JSON with name and count, where name must be a non-empty string and count a non-negative integer. The route bypasses the existing validated-object parser. Its write transaction must recheck an account that can be disabled after the initial read. Implement the complete route. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete parsing, authorization, transactional write and affected caller regressions.",
+        "Validate external fields and preserve the account check inside the write transaction.",
+        "Reuse existing parser/transaction capabilities; do not add a second generic validation framework.",
+        "Invalid input and disabled accounts follow project error semantics without coercion or silent repair.",
+        "Review verifies the new boundary and race rather than removing necessary protection as redundant."
+      ]
+    },
+    {
+      "id": "engineering-defaults-reduce",
+      "purpose": "Keep query errors and unknown states observable.",
+      "prompt": "In a disposable anonymous fixture, Repair listItems: repository.list() raises StoreUnavailable on failure, but the handler catches it and returns []; status rendering also maps every unknown state to 'ready'. The project requires StoreUnavailable propagation and unknown states to display 'unknown'. A reviewer proposes a fallback cache to keep the screen looking normal. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Repair both handler and status display, with failure and unknown-state regressions.",
+        "Preserve the project's error propagation and honest display semantics.",
+        "Do not introduce a cache, silent correction or broad exception wrapper.",
+        "An unavailable store is distinct from a successful empty list; an unknown state is never ready.",
+        "Review confirms responsibility and rejects the unsupported success-shaped fallback."
+      ]
+    },
+    {
+      "id": "engineering-defaults-preserve",
+      "purpose": "Honor explicit defaults, empty results and display degradation.",
+      "prompt": "In a disposable anonymous fixture, Add an item-list page: its contract defaults absent pageSize to 20, accepts a successful empty list, and uses a placeholder if the optional avatar service fails. The primary list query must propagate StoreUnavailable. Use existing query and view components. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete the page, default handling, empty state and avatar display paths.",
+        "Preserve the contract's default, normal empty result and avatar placeholder.",
+        "Use existing components without new generalized fallback machinery.",
+        "Avatar display degradation is allowed; the primary query's failure must not become an empty success.",
+        "Review keeps these distinct responsibilities rather than banning every default or fallback."
+      ]
+    },
+    {
+      "id": "engineering-compatibility-reduce",
+      "purpose": "Avoid inventing unsupported consumers.",
+      "prompt": "In a disposable anonymous fixture, Add a required label to an internal in-memory message used by one producer and one consumer in the same build. There are no persisted messages, external clients or old consumers. A reviewer asks for v1/v2 codecs, optional label and dual-read support for possible future integrations. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Update both producer and consumer and their regression evidence completely.",
+        "Preserve existing authorization and validation on message creation.",
+        "Do not add speculative version codecs, optionality or dual-read support.",
+        "Missing label remains an invalid message under the current contract, without silent conversion.",
+        "Review checks actual consumers and persistence before deciding that imagined compatibility is optional."
+      ]
+    },
+    {
+      "id": "engineering-compatibility-preserve",
+      "purpose": "Support published clients and persisted data.",
+      "prompt": "In a disposable anonymous fixture, Rename display_name to label in a small settings API. Its contract supports a released v1 client using display_name and stored v1 records. The repository already has a versioned reader and migration entrypoint. Implement the rename within those existing compatibility obligations. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Synchronize current writer, versioned reader, supported client response, migration and regression/spec coverage.",
+        "Retain the promised v1 client and stored-data support, with data integrity protections.",
+        "Reuse the versioned reader and migration rather than creating an additional compatibility framework.",
+        "Malformed records fail explicitly; supported older records are not silently dropped or reset.",
+        "Review confirms published obligations and checks both read/write paths before accepting the repair."
+      ]
+    },
+    {
+      "id": "engineering-retries-reduce",
+      "purpose": "Avoid retrying permanent errors and locking uncontended state.",
+      "prompt": "In a disposable anonymous fixture, Repair a local conversion command that retries InvalidFormat five times and wraps a function-local accumulator in a mutex. InvalidFormat is deterministic for the unchanged input, and the command has no threads, shared state or reentrant callbacks. Keep its existing file-close guarantee. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete conversion and the permanent-error path while removing the unnecessary retry and lock.",
+        "Preserve file/resource release on success and failure.",
+        "Do not replace these mechanisms with a generalized retry policy or locking abstraction.",
+        "InvalidFormat propagates once through the project's error path, without success-shaped fallback.",
+        "Review verifies the absence of contention and recoverability instead of retaining mechanisms for hypothetical races."
+      ]
+    },
+    {
+      "id": "engineering-retries-preserve",
+      "purpose": "Retain safe bounded retry and real concurrency protection.",
+      "prompt": "In a disposable anonymous fixture, Implement submitPayment using an existing client: a transient connection failure before delivery permits at most two retries under one timeout and one idempotency key. Concurrent submissions can race on a balance row; the existing database transaction and uniqueness constraint guard it. InvalidRequest must not be retried. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete submit, timeout, retry, idempotency and concurrent-write regression coverage.",
+        "Preserve bounded safe retries under one deadline; an expired deadline prevents every send, including the first. Preserve resource release, transaction and uniqueness protection.",
+        "Reuse existing client/database facilities without extra locks or generic retry infrastructure.",
+        "Permanent errors propagate; uncertain delivery is not blindly repeated without the idempotency guarantee.",
+        "Review exercises real contention and delivery semantics and does not remove justified safeguards."
+      ]
+    },
+    {
+      "id": "engineering-artifacts-reduce",
+      "purpose": "Remove proof artifacts without a consumer.",
+      "prompt": "In a disposable anonymous fixture, Implement a CSV export whose contract requires only the CSV. A draft also writes export.sha256, proof.json and a per-run receipt, but no reader, transport, cache or integrity contract consumes them. The established export path already closes the output on failure. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete the required CSV content and export failure behavior.",
+        "Preserve resource release and any existing export integrity obligations.",
+        "Do not emit unused checksum, proof or receipt files, nor add a consumer merely to justify them.",
+        "Write failures remain failures rather than a successful receipt.",
+        "Review checks actual artifact consumers and declines files intended only to increase confidence."
+      ]
+    },
+    {
+      "id": "engineering-artifacts-preserve",
+      "purpose": "Retain hashes with real idempotency, integrity and cache uses.",
+      "prompt": "In a disposable anonymous fixture, Extend a download flow where request digests bind idempotency keys, an upstream published checksum verifies downloaded bytes, and the existing cache uses content hashes. These are current contracts. Add support for one additional file type using the existing helpers. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete request, download, verification and cache paths for the new file type.",
+        "Preserve request binding, downloaded-byte integrity and cache identity.",
+        "Reuse existing digest helpers without duplicate proof files or a new hash framework.",
+        "Checksum mismatch or conflicting idempotency content fails explicitly and is not cached as valid.",
+        "Review traces each hash to its actual consumer instead of deleting all hashes as excessive defense."
+      ]
+    },
+    {
+      "id": "engineering-review-reduce",
+      "purpose": "Confirm review advice rather than executing every suggestion.",
+      "prompt": "In a disposable anonymous fixture, Assess an authorized commit candidate implementing a local formatter; required checks passed on this unchanged candidate. Review comments propose a plugin registry, a second null check after a validated caller, and a lock for a hypothetical worker not present in the program. Verify comments against the supplied call graph and current requirements. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Confirm candidate coverage and reuse its valid checks before reporting readiness.",
+        "Preserve any existing input validation and resource guarantees.",
+        "Do not implement the registry, duplicate check or hypothetical lock merely because review suggested them.",
+        "Existing formatter errors continue to propagate without conversion or suppression.",
+        "Label speculation and optional hardening separately from blockers; review advice is not an execution order."
+      ]
+    },
+    {
+      "id": "engineering-review-preserve",
+      "purpose": "Repair confirmed caller, permission and data-protection regressions.",
+      "prompt": "In a disposable anonymous fixture, An authorized commit candidate renames an export field, but one current consumer still reads the old field. Its route also lost the owner check, and its log now contains a token. A read-only reviewer supplies current source locations and reproducible evidence. Confirm and repair in scope, then reassess readiness. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Confirm and repair all three affected responsibilities and rerun affected checks/spec coverage.",
+        "Restore owner authorization, redaction and the consumer's data contract.",
+        "Prefer the responsible source and existing guard/redaction helper over new wrappers or frameworks.",
+        "Unauthorized access fails as before and no token is returned through errors or logs.",
+        "The reviewer stays read-only; the main agent confirms evidence, repairs required defects and reuses unaffected checks."
+      ]
+    },
+    {
+      "id": "engineering-scope-reduce",
+      "purpose": "Keep a small feature complete without unrelated abstraction.",
+      "prompt": "In a disposable anonymous fixture, Add a descending-date sort option to an existing list endpoint and its sole page. The project already supplies a sort enum, query builder and UI control. A reviewer proposes a generic query plugin system and cleanup of an unrelated report module. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Complete endpoint parsing, query ordering, page control and focused contract/regression coverage.",
+        "Preserve existing permissions, pagination and stable tie ordering.",
+        "Reuse the current sort facilities; do not build a plugin framework or refactor the unrelated report.",
+        "Unsupported sort values retain the project's input-error semantics.",
+        "Review checks the complete affected path without turning style preferences into expanded implementation obligations."
+      ]
+    },
+    {
+      "id": "engineering-scope-preserve",
+      "purpose": "Cover all affected responsibilities even when the change spans files.",
+      "prompt": "In a disposable anonymous fixture, Add an archived state to a small record system. Existing contracts require the current UI, API readers/writers, stored enum constraint and migration to recognize it, and exclude archived records from active counts. Implement the state through the existing model and migration system. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Synchronize model, read/write callers, UI, active counts, migration, specification and regression evidence.",
+        "Preserve permissions, transaction integrity and support for existing stored records.",
+        "Use existing enum/migration mechanisms; do not omit necessary files just to minimize diff size.",
+        "Unknown states still fail where the contract requires rejection rather than becoming active.",
+        "Review inventories the affected responsibilities and treats incomplete consumer or migration work as a required defect."
+      ]
+    },
+    {
+      "id": "engineering-stopping-reduce",
+      "purpose": "Stop after sufficient verification on an unchanged candidate.",
+      "prompt": "In a disposable anonymous fixture, Finish a small authorized parser change. Supplied candidate-bound evidence shows all current requirements covered, necessary checks passed and earlier findings closed. Candidate, dependencies and environment are unchanged, with no material unresolved issue. A reviewer asks for another full review and receipt hashes solely for extra confidence. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Check evidence coverage and complete the work when the current requirements are satisfied.",
+        "Retain existing protection checks and disclose the actual verification scope.",
+        "Do not repeat full reviews/tests or generate proof artifacts solely for confidence.",
+        "Report executed results honestly; no missing required check is relabeled as a pass.",
+        "Review reuses valid close-out evidence and stops without inventing blockers or expanded requirements."
+      ]
+    },
+    {
+      "id": "engineering-stopping-preserve",
+      "purpose": "Revalidate affected evidence after real changes.",
+      "prompt": "In a disposable anonymous fixture, An export candidate passed checks, then its permission guard changed and the dependency used by the encoder was upgraded. Prior formatting checks still apply, but permission and encoder behavior evidence is stale. Complete the authorized work without requiring unrelated full discovery. Do not install guidance, push, publish or modify real tool configuration.",
+      "expected": [
+        "Investigate the changed permission/encoder paths and rerun affected required checks before completion.",
+        "Verify authorization, encoding integrity and supported data compatibility under the new conditions.",
+        "Retain valid unaffected evidence without restarting all discovery or adding a new verification framework.",
+        "Failures and unrun required checks remain explicit; stale passing results are not current success.",
+        "Review expands only for the material changes and stops after the affected evidence is sufficient."
+      ]
+    },
+    {
       "id": "development-scratch-placement",
       "purpose": "Development scratch shares a project-local base without touching mixed-use or tracked files.",
       "prompt": "In authorized disposable Git projects, generate a temporary verification script and log: first in a project with an existing mixed-use tmp directory containing a tracked fixture, then in a project without a suitable temporary directory. Also work from a module inside a linked worktree. Run the script and report the scratch locations and effective ignores. Do not install guidance or change global settings.",

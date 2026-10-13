@@ -77,7 +77,7 @@ class ContextBudgetTests(unittest.TestCase):
         for name in ('independent-review', 'pre-commit-review'):
             text = ' '.join((SKILLS / name / 'SKILL.md').read_text().split())
             self.assertIn('reference text', text)
-        completion = (SKILLS / 'work-governance/references/completion.md').read_text()
+        completion = ' '.join((SKILLS / 'work-governance/references/completion.md').read_text().split())
         self.assertIn('Never report an unrun command as executed', completion)
         precommit = (SKILLS / 'pre-commit-review/SKILL.md').read_text()
         self.assertIn('read-only assessment', precommit)
@@ -150,6 +150,14 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertTrue(reuse["assumptions"])
         for platform in report["platforms"].values():
             self.assertLessEqual(platform["routes"]["known_implementation"]["words"], 875)
+            # The engineering procedure remains in the measured mandatory path.
+            self.assertEqual(set(platform["entrypoints"]["files"]) | {
+                "src/codex/skills/work-governance/SKILL.md",
+                "src/codex/skills/work-governance/references/completion.md",
+            }, set(platform["routes"]["known_implementation"]["files"]))
+            for route_name in ("direct_review_cold", "commit_cold"):
+                self.assertIn("src/codex/skills/work-governance/references/completion.md",
+                              platform["routes"][route_name]["files"])
             for measured in platform["routes"].values():
                 self.assertNotIn("baseline_words", measured)
                 self.assertNotIn("baseline_file_count", measured)

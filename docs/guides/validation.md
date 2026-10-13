@@ -15,6 +15,7 @@ python3 scripts/sync_manifests.py --check
 python3 -m unittest discover -s tests
 python3 scripts/context_budget.py
 python3 scripts/check_public.py
+git diff --check
 ```
 
 Windows PowerShell:
@@ -25,6 +26,7 @@ python scripts/sync_manifests.py --check
 python -m unittest discover -s tests
 python scripts/context_budget.py
 python scripts/check_public.py
+git diff --check
 ```
 
 The [CI workflow](../../.github/workflows/validate.yml) runs these checks on Linux
@@ -76,6 +78,22 @@ The [cross-tool cases](../../harness/cross-tool-acceptance.json) and
 reuse, compatibility questions, private discovery, bounded delegation,
 independent review, recovery, failed upgrades, memory maintenance, completion
 cleanup, and one-time project adoption.
+
+The `engineering-*` cases add eight positive/negative pairs using small anonymous
+materials. Run both sides of each pair: guarantees, defaults/degradation,
+compatibility, retries/races, hashes/artifacts, review advice, scope and stopping.
+Observe task completeness, necessary protections, excess mechanisms, error
+semantics and whether review reintroduces complexity; do not grade only diff size.
+Use disposable projects and the tool's native workflow, without copying business
+code or data. Preserve platform-specific review requirements in their own adapter.
+
+The installation tests verify byte-identical shared completion rules and the
+common entrypoint principle in disposable Codex, Grok and OMP homes, with native
+review requirements confined to their adapter. These checks prove rule delivery
+and case coverage, not GPT behavior improvement. Source changes alone do not
+upgrade consumers; native runs follow a separately authorized upgrade.
+Claude Code uses the same rules and cases, but this repository has no Claude
+installer and does not automatically update existing Claude sessions.
 
 Check effective loading separately, including Grok user rules versus always-applied
 workspace rules and OMP `AGENTS.md` shadowing. Tool differences and historical
