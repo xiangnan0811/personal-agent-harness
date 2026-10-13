@@ -4,6 +4,11 @@ Personal, tool-neutral workflow rules with small adapters for **Codex, Grok,
 and OMP**. Clear work proceeds directly; discovery, decision questions, review,
 and recovery are used when the work needs them.
 
+Deliver the minimal complete implementation under current contracts, preserve
+necessary safeguards, and add mechanisms only for concrete needs. Continue
+through required repairs and verification, then stop once requirements and checks
+pass without material unresolved issues.
+
 The source repository stays separate from business repositories and coding-tool
 runtime directories. Project-specific instructions remain authoritative.
 
@@ -80,8 +85,10 @@ python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent"
 python3 scripts/install_omp.py apply --omp-home "$HOME/.omp/agent" --expected-plan PLAN_ID
 ```
 
-Existing managed content may require `--adopt-existing`; planned removals require
-`--allow-removals`. Later local edits are treated as conflicts and preserved.
+Taking over existing unmanaged content requires `--adopt-existing`;
+planned removals require `--allow-removals`.
+Local edits to managed content are treated as conflicts and preserved;
+`--adopt-existing` does not override them.
 See the [installation and recovery guide](docs/guides/installation.md) for
 PowerShell examples, custom homes, upgrades, rollback, and interrupted operations.
 
