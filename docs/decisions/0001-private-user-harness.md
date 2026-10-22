@@ -1,7 +1,20 @@
 # Private User Harness
 
-- Status: accepted
+- Status: accepted; grilling/recovery-location clauses below partially superseded
 - Scope: personal agent workflow and project integration
+
+## Current supersession
+
+The [cross-tool contract](../contracts/cross-tool-adapter.md#explicit-interviews-and-autonomous-implementation)
+supersedes the historical automatic-grilling clause: grill now requires an
+explicit user request; ordinary clarification does not invoke it. Its
+[recovery contract](../contracts/cross-tool-adapter.md#separate-project-local-recovery)
+supersedes only recovery's outside-project location with dedicated untracked
+`.agent-state/` in the current checkout (explicit non-Git project directory
+otherwise). Memory/profile caches retain their global defaults and pointer/profile
+roles. No existing global recovery is automatically migrated. The original
+clauses below preserve historical rationale, not competing current instructions.
+
 
 ## Context
 
@@ -24,10 +37,11 @@ runtime state remain private. Publishing source never authorizes publishing its
 existing private Git history.
 
 - Clear and verifiable work proceeds without a framework task.
-- `grill-with-docs` remains automatically available through a short entry point
-  and asks only about unresolved user-owned decisions.
-- Cross-session recovery, project discovery, and the project-memory index stay
-  in bounded private state outside project repositories.
+- **Historical, superseded for grilling:** `grill-with-docs` remained automatically
+  available through a short entrypoint for unresolved user-owned decisions.
+- **Historical, superseded for recovery location only:** cross-session recovery,
+  project discovery and the project-memory index stayed in bounded private state
+  outside project repositories.
 - Project memory stores pointers only. Authoritative content remains in current
   project contracts or a small number of major decision records.
 - Major decision records may preserve material rationale and rejected

@@ -4,6 +4,12 @@ Read only the applicable section when installing/diagnosing an adapter, selectin
 a native review/commit command, or creating a worktree. These notes do not load
 the work router. Current platform capabilities and project instructions govern.
 
+For explicitly requested project setup and capability selection, read
+[tool coverage](../../project-adapter/references/tool-coverage.md) on demand.
+It covers OMP, Codex, Claude Code, DSH and AGY without inventing new global
+installers, and retains Grok. Native metadata/discovery differences require
+target evidence, not an assumed equivalent directory or command name.
+
 ## Grok
 
 After installation, `grok inspect` lists discovered rules and skills. Confirm

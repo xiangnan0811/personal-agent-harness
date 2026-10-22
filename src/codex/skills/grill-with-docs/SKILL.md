@@ -1,20 +1,22 @@
 ---
 name: grill-with-docs
-description: "Resolve material user-owned decisions on non-trivial behavior, architecture, APIs, data models, migrations, compatibility, or risk. Exit silently when evidence and prior decisions settle it; skip factual answers, evidence-only review, fully specified low-risk work, and agent-verifiable choices. An explicit grill or stress-test request runs the deep interview."
+description: "Explicit batch interview for a user-requested grill or design stress-test. Research facts, explain concrete consequences, and resolve genuinely user-owned decisions together without authorizing implementation or documents."
+disable-model-invocation: true
 ---
 
 # Grill With Docs
 
-Resolve facts first, then ask only for decisions that genuinely belong to the
-user. Automatic and explicit paths share this decision boundary; they differ
-in trigger and exit conditions.
+Run only for an explicit invocation of this skill (such as its slash command)
+or an unambiguous natural-language request to grill, stress-test, or deeply
+challenge a design. An unresolved decision alone is not a trigger; ordinary
+necessary clarification stays in the conversation.
 
 ## Respect authority and scope
 
 Follow current instructions and the nearest project contracts. An analysis-only
 or read-only request remains read-only. The interview itself never authorizes a
 file, task, configuration, Git, database, deployment, deletion, or external
-change. Ending either path does not add implementation authorization.
+change. Ending the interview does not add implementation authorization.
 
 ## Ownership boundary
 
@@ -32,38 +34,28 @@ Unavailable evidence is a gap to report, not a preference question. A failed
 memory lookup must be distinguished from a successful lookup with no matching
 decision.
 
-## Automatic check
+## Explicit batch interview
 
-Use this path unless the user explicitly asks to grill, stress-test, or push
-on the design before implementation.
-
-1. Restate the intended outcome internally without assuming the proposed
-   mechanism is required.
-2. Inspect the minimum relevant code, tests, configuration, current contracts,
-   and available project memory.
-3. Separate repository-answerable facts and technical choices from material
-   user-owned decisions.
-4. If none remain, return control immediately. Zero questions is a correct result, not a quota to hit.
-5. If a material user-owned decision remains, ask only the highest-value
-   currently answerable question, with one recommended answer and its
-   meaningful consequence.
-6. After each answer, investigate newly resolvable facts and recompute.
-7. Reopen only when later evidence creates a new material ambiguity.
-
-Do not ask for an additional summary confirmation.
-
-## Explicit deep interview
-
-Use this path when the user asks to grill, stress-test, deepen, or push on the
-plan or domain before implementation. Do not end because the work already looks
-implementable. Do not invent questions to appear thorough.
-
-Start from the same ownership boundary. Then challenge assumptions, domain
-terms, boundary cases, and counterexamples. Give an evidence-based challenge
-first; ask the user only when the answer cannot be established from the
-repository or a safe check. Read
-[references/decision-interview.md](references/decision-interview.md) when
-several dependent decisions remain.
+1. Establish the intended outcome, existing authority and already agreed choices.
+   Inspect relevant code, tests, configuration, contracts and available project
+   memory before asking the user for facts.
+2. Challenge assumptions, ambiguous domain terms, boundary cases and
+   counterexamples. An implementable design can still deserve a requested
+   stress-test; do not manufacture decisions to appear thorough.
+3. Use [decision-interview](references/decision-interview.md) to group all useful,
+   currently answerable related decisions into a coherent round. Respect
+   dependencies; there is no fixed question count or required native question UI.
+4. Explain examples and consequences before jargon or a recommendation. The user
+   may request a demonstration instead of accepting a recommendation. Use a safe
+   read-only illustration; a runnable prototype or other mutation needs its own
+   authorization.
+5. After each round, research newly relevant facts and ask only what remains
+   genuinely user-owned. Do not reopen choices solely because a new session,
+   tool or worker picked up the work.
+6. Finish with a concise summary of direction, major details and acceptance,
+   visibly distinguishing any unresolved decision. Existing explicit agreement
+   is sufficient; do not demand a ceremonial second approval. Continue only
+   work already authorized.
 
 ## Documentation
 

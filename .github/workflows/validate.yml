@@ -16,12 +16,41 @@ jobs:
       matrix:
         os: [ubuntu-latest, windows-latest]
         python-version: ["3.11", "3.13"]
+    env:
+      PYTHONDONTWRITEBYTECODE: "1"
     steps:
       - uses: actions/checkout@v7
 
       - uses: actions/setup-python@v7
         with:
           python-version: ${{ matrix.python-version }}
+
+      - name: Reserve source-local verification scratch
+        shell: python -B {0}
+        run: |
+          import importlib.util
+          import os
+          from pathlib import Path
+          import sys
+          import uuid
+
+          root = Path.cwd()
+          helper = root / "src/codex/skills/work-governance/scripts/repo_identity.py"
+          spec = importlib.util.spec_from_file_location("ci_repo_identity", helper)
+          module = importlib.util.module_from_spec(spec)
+          sys.modules[spec.name] = module
+          spec.loader.exec_module(module)
+          base = root / ".tmp" / "agent"
+          module.assert_ignored_untracked(base)
+          base.mkdir(parents=True, exist_ok=True)
+          run = base / ("ci-" + uuid.uuid4().hex)
+          run.mkdir(mode=0o700)
+          temporary = run / "tmp"
+          temporary.mkdir(mode=0o700)
+          with open(os.environ["GITHUB_ENV"], "a", encoding="utf-8") as output:
+              for name in ("TMPDIR", "TEMP", "TMP"):
+                  output.write(f"{name}={temporary}\n")
+          print(f"Verification temporary root: {temporary}")
 
       - name: Static harness contracts
         run: python scripts/verify_static.py

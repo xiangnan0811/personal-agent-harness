@@ -3,8 +3,15 @@
 The project index lives under
 `~/.local/state/personal-agent-harness/project-memory/` by default, or under
 `$XDG_STATE_HOME/personal-agent-harness/` when configured. This stable path
-avoids Windows Store application virtualization and remains outside project Git
-and the versioned harness source. Indexes are keyed by the local Git identity (common git directory or path).
+avoids Windows Store application virtualization. The cache must remain outside
+the protected target checkout (or supplied non-Git directory), not merely
+outside the invoking module. Explicit caches may live in an unrelated checkout's
+proven ignored/untracked subtree, including source-local verification scratch.
+Require that containing worktree's directory-boundary ignore rule and empty
+index selection; reject links, malformed metadata and Git command errors.
+This path-based exception applies equally to CLI/environment-selected roots;
+global defaults remain unchanged. Missing-cache reads create nothing.
+Indexes are keyed by local Git identity (common git directory or path).
 Worktrees of the same checkout share an index. Independent clones of the same
 remote do not share an index unless explicitly linked. Search and audit read
 every local index that belongs to the checkout, so a later repository-level

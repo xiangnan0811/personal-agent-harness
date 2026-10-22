@@ -1,9 +1,10 @@
 ## Decision grilling
 
-Use `$grill-with-docs` when investigation leaves a material user-owned decision
-about behavior, scope, compatibility, risk, or authorization. Resolve repository
-facts and existing decisions first; settled work continues without questions.
+Invoke `$grill-with-docs` only for an explicit grill or stress-test request.
+Ordinary necessary clarification uses conversation/native questions after research.
+Settled decisions carry forward; missing evidence calls for investigation.
 
-Explicit grill or stress-test requests use its deep interview, even when the
-design is implementable. An interview remains read-only and grants no
-implementation authorization.
+The explicit interview batches useful currently answerable related decisions,
+explains examples and consequences, and permits a requested demonstration.
+Read-only interviews grant neither document writes nor implementation authority.
+Prior explicit agreement needs no ceremonial second approval.

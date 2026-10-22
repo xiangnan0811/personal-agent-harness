@@ -1,0 +1,6 @@
+interface:
+  display_name: "Prototype"
+  short_description: "Answer one question with runnable behavior"
+  default_prompt: "Use $prototype for this explicit request: build and exercise a visibly nonproduction experiment for one design question in authorized local storage, report observations and uncertainty, and do not commit or adopt it as production implicitly."
+policy:
+  allow_implicit_invocation: false

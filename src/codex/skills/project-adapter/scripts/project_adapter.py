@@ -178,13 +178,6 @@ def _is_within(path: Path, parent: Path) -> bool:
         return False
 
 
-def _inside_git_repository(path: Path) -> bool:
-    for candidate in (path, *path.parents):
-        if (candidate / ".git").exists():
-            return True
-    return False
-
-
 def validate_project(project: Path) -> Path:
     project = _lexical_absolute(project)
     _assert_no_reparse_points(project, "project root")
@@ -200,11 +193,13 @@ def validate_state_root(state_root: Path, project: Path | None = None) -> Path:
     if resolved.exists() and not resolved.is_dir():
         raise AdapterError(f"State root is not a directory: {resolved}")
     if project is not None:
-        project = validate_project(project)
-        if _is_within(resolved, project) or _is_within(project, resolved):
+        project_root = inspect_workspace(project).git_root
+        if _is_within(resolved, project_root) or _is_within(project_root, resolved):
             raise AdapterError("Project-adapter state must remain outside the project")
-    if _inside_git_repository(resolved):
-        raise AdapterError("Project-adapter state root inside a Git repository is rejected")
+    try:
+        _repo_identity().assert_ignored_untracked(resolved)
+    except _repo_identity().IdentityError as exc:
+        raise AdapterError(str(exc)) from exc
     return resolved
 
 

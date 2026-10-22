@@ -1,0 +1,72 @@
+# Engineering workflow index
+
+Read when the user asks how to choose or combine workflows. This is a human/method
+index, not a second router or an ordinary-task prerequisite. Current project
+authority, settled decisions and authorization outrank these recipes. Select
+only useful methods; native equivalents may replace optional skills after their
+behavior and storage constraints are verified.
+
+## Proportionate routes
+
+- **Small / settled:** execute in the current conversation, with no required artifact.
+- **Medium:** stay in-session, write a useful spec, or hand off directly, depending
+  on uncertainty, dependencies and session needs.
+- **Large / dependent:** discover unresolved areas first; an agreed spec can become
+  a few end-to-end tickets and then a whole-graph implementation.
+
+These are options, not size classes determined by file counts. The user may
+explicitly choose a route. Do not insert a grill, spec, tracker or ticket merely
+because implementation spans several files. Once direction is agreed and work
+is authorized, use the [execution contract](execution.md) and finish under the
+[completion contract](completion.md) without routine approval pauses.
+
+## User-requested methods
+
+Invoke explicit methods through the host's supported command/skill mechanism,
+or read the installed method reference by path when native discovery is absent.
+Manual file consumption is not evidence of native discovery. No method assumes
+a tool literally named `Skill`.
+
+| Method | Useful when / concrete result |
+| --- | --- |
+| `setup-project` | Inspect authority, checks, tool capabilities and local storage; propose concrete changes, apply only authorized setup and reinspect for idempotence. Not a development prerequisite. |
+| `grill-with-docs` | Explicitly requested design stress-test: research first, explain examples, group eligible related decisions, summarize direction/major details/acceptance. Read-only unless separately authorized. |
+| `to-spec` | Synthesize agreed discussion and authority into a buildable behavior spec; expose genuinely open decisions rather than repeat the interview. |
+| `to-tickets` | Slice an approved request/spec into independently verifiable end-to-end units with references, blockers and an acyclic dependency graph. Process artifacts are scratch; tracker publication is separate. |
+| `matt-implement` | Execute the approved conversation, spec or ticket through code, relevant feedback, review and necessary repairs. No implicit commit/push. |
+| `implement-spec` | Complete the whole approved dependency graph, integrating its result; sequential execution is valid when authorized parallel dispatch is unavailable. |
+| `matt-handoff` | Explicitly export compact continuation to the dedicated recovery handoff location; return its exact path/resume instruction without launching or clearing sessions. |
+| `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
+| `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |
+| `prototype` | Answer one design question with authorized disposable runnable behavior and visible state; report the answer and uncertainty, not a production feature claim. |
+
+## Model-eligible methods, when relevant
+
+| Method | Useful when / concrete result |
+| --- | --- |
+| `diagnosing-bugs` | Use supplied failure evidence, an exact-symptom feedback signal and falsifiable probes to fix the responsible cause; do not reconfirm user observations merely to establish them. |
+| `tdd` | Select public-behavior tests and useful red/green vertical cycles; honor requested test-first without imposing permanent tests on every change. |
+| `codebase-design` | Place complexity behind deep interfaces using real callers, locality and test boundaries; avoid speculative abstraction. |
+
+Ordinary necessary clarification uses conversation/native questions, not an
+implicit deep interview. Unknown project authority/checks use `project-adapter`;
+missing relevant prior decisions use `project-memory`; useful bounded read-only
+investigation uses `bounded-subagent-orchestration`. Existing Trellis projects
+retain their applicable routing until retirement is authorized. Review uses the
+host's native policy and `independent-review`; commit requests use
+`pre-commit-review`, which never grants commit/release authority.
+
+## Reference ownership and destinations
+
+Implementation continuation belongs to execution; quality/spec synchronization
+and stopping belong to completion. Shared installed methods live under
+`work-governance/references/`: `specification.md`, `ticket-slicing.md`, `handoff.md`,
+`diagnosing-bugs.md`, `testing.md`, `codebase-design.md`, `prototype.md`,
+`retrospective.md` and `writing-for-agents.md`. Read only the relevant method;
+optional wrapper omission must not remove its shared reference owner.
+
+Use the existing approved spec/contract home, not a competing authority. Drafts,
+tickets and process reports use project-local scratch; explicit handoffs and
+recovery use the separate `.agent-state` convention. Neither is a mandatory task
+database. Lasting decisions are promoted only with authorization; process
+chronology is not durable project knowledge.

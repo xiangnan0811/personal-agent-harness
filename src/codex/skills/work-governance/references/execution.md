@@ -1,0 +1,85 @@
+# Execution contract
+
+Use for authorized implementation continuation, including pickup from a spec,
+ticket, handoff or approved conversation. This is the single continuation method,
+not another router or an authorization grant. The [completion contract](completion.md)
+solely owns engineering judgment, specification synchronization, quality feedback
+and stopping; reuse its current text rather than restating its procedure here.
+
+## Carry the agreement, not the transcript
+
+Keep the minimum useful execution contract in the conversation or existing
+appropriate artifact:
+
+- goal and desired observable behavior;
+- settled major decisions and essential reasons, with authoritative source pointers;
+- scope and exclusions, including affected consumers;
+- acceptance conditions and verification obligations;
+- authorization boundaries for edits, checks, dependencies, data, Git and external actions;
+- delegated technical choices that the implementer owns;
+- genuinely unresolved decisions, their dependencies and what evidence is missing.
+
+Point to existing current authority instead of copying specs, conversations or
+reports. Clearly distinguish agreed behavior from proposals and assumptions.
+Small work can keep this entirely in-session; do not manufacture a spec, ticket,
+record or handoff just to satisfy a format. A new session, tool or worker validates
+current candidate/workspace facts and authorization without reopening settled
+choices. Missing referenced artifacts are evidence gaps: rediscover facts or
+restore the needed continuation material, never invent the prior agreement.
+
+## Choose only useful coordination
+
+Use uncertainty, dependencies and session needs, not file counts. Small work may
+execute directly. Medium work may remain in-session, use a spec or hand off
+directly. Large work may use spec → tickets → matt-implement/implement-spec. An
+explicit user route choice governs; none of these artifacts is a universal gate.
+
+For unfamiliar or large work, stage discovery and safe prototypes before dependent
+implementation where they resolve material uncertainty. Investigation and prototypes
+retain their own write boundaries; discovery is not permission to install, migrate
+or publish. Do not turn pre-implementation stages into recurring implementation
+approval pauses.
+
+When executing a dependency graph, validate missing/cyclic dependencies first,
+then work the ready frontier. Dispatch only separable, authorized scopes through
+supported host mechanisms; never overlap writers. Main owns shared contracts,
+integration and final evidence. Without suitable dispatch/isolation, execute the
+same whole graph sequentially in the authorized workspace, not a reduced subset.
+Branch/worktree/commit/merge permissions are independent, not graph prerequisites.
+
+## Continue under existing authority
+
+Agreed direction and implementation authorization carry through coding, necessary
+in-scope repairs, verification and applicable review. Reports, ticket boundaries
+and worker/session changes are not approval gates. Pause during implementation
+only at an expressly agreed milestone or for the material-change condition below.
+Technical implementation details, useful test selection and recoverable failures
+remain agent-owned within the authorized scope. Do not infer commit, push,
+publication, dependency installation or destructive/external permission from a
+request to implement.
+
+Reask a user-owned decision only when **all** are true:
+
+1. new evidence invalidates a material assumption;
+2. current authority and prior decisions cannot settle the change;
+3. it changes user-owned behavior, scope, compatibility, risk or external authorization.
+
+Explain the concrete changed scenario and consequence; pause only dependent work
+and preserve unaffected decisions. Otherwise research missing facts, choose an
+in-scope technical solution and continue. An unavailable reproduction/access path
+is an evidence limit, not a request for an arbitrary preference.
+
+Use supplied candidate-bound failure evidence as evidence; never rerun a reported
+failure merely to prove the user right. Run discriminating probes and checks
+relevant to the changed candidate, retaining still-valid evidence. Explain a
+necessary recommendation in ordinary language with an example before jargon;
+a request for a demonstration does not require accepting that recommendation.
+
+## Materialization boundaries
+
+Read-only work keeps its results in conversation. Authorized temporary plans,
+process notes and reports follow [development scratch](development-scratch.md).
+Recovery and explicit handoffs follow [private state](private-state.md), not
+scratch; do not create a task record just to export a handoff. Existing durable
+contracts are not disposable process artifacts. Source work never authorizes
+consumer installation, personal configuration or remote publication.

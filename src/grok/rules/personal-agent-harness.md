@@ -3,9 +3,10 @@
 Current instructions and nearer project rules govern; do not import another
 platform's runtime configuration.
 
-Use the current tool's native review workflow.
-Deliver the minimal complete implementation under current contracts; new mechanisms
-need a current purpose. Apply work-governance's completion reference.
+Use native review policy and work-governance's completion reference.
+Deliver the minimal complete implementation; new mechanisms need a current purpose.
+After agreed direction and authorization, continue through coding, repairs,
+verification and applicable review. Reports are not approval gates.
 
 For an implementation request, load `work-governance` before editing, even for
 small changes. Skip only if routed earlier in this session. Use it also for
@@ -14,13 +15,13 @@ roles use their own skill without restarting routing.
 
 Load `project-adapter` only when authority/verification entrypoints are unknown;
 `project-memory` only when relevant prior decisions are not already available.
-Load `grill-with-docs` for unresolved user-owned choices or explicit deep
-interviews. Settled work needs no questions. On a commit request or before an
-authorized commit, load `pre-commit-review`; reuse valid candidate evidence.
-READY is not authorization.
+Invoke `grill-with-docs` only for an explicit grill/stress-test request;
+ordinary necessary clarification uses conversation/native questions after research.
+Settled decisions carry forward. On a commit request or before an authorized commit,
+load `pre-commit-review`; reuse valid candidate evidence. READY is not authorization.
 
 A read-only request stays read-only. Do not create tasks, plans, journals, or
-framework directories merely to classify work. Keep recovery state private.
+framework directories merely to classify work. Keep recovery separate from scratch.
 Verify actual outcomes and synchronize affected specs.
 
 Keep development scratch project-local, including command-state files; read references/development-scratch.md

@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
@@ -35,7 +36,7 @@ class InstallerSafetyTests(unittest.TestCase):
         return repo
 
     def apply(self, repo, **kwargs):
-        plan = installer.build_plan(self.home, repo)
+        plan = installer.build_plan(self.home, repo, skipped_skills=kwargs.get("skipped_skills"))
         return installer.apply_plan(self.home, plan["plan_id"], repo_root=repo, **kwargs)
 
     def test_retirement_requires_permission_and_round_trips(self):
@@ -273,6 +274,211 @@ i.rollback(Path(sys.argv[2]), Path(sys.argv[3]))
         self.assertTrue(path.read_bytes().startswith(prefix))
         installer.rollback(self.home, repo)
         self.assertTrue(path.read_bytes().startswith(prefix))
+
+    def test_skipping_foreign_content_never_acquires_ownership(self):
+        repo = self.repo("1.0.0", ("a", "optional"))
+        target = self.home / "skills/optional"
+        target.mkdir(parents=True)
+        payload = target / "SKILL.md"
+        payload.write_bytes(b"native provider\n")
+        plan = installer.build_plan(self.home, repo, skipped_skills=["optional"])
+        self.assertFalse(any(a["target"] == "skills/optional" for a in plan["actions"]))
+        self.assertNotIn("skills/optional", installer.render_diff(self.home, plan, repo))
+        self.apply(repo, skipped_skills=["optional"])
+        state = installer._load_state(self.home)
+        self.assertEqual(2, state["schema_version"])
+        self.assertEqual(["optional"], state["skipped_skills"])
+        self.assertNotIn("skills/optional", state["directories"])
+        self.assertEqual(b"native provider\n", payload.read_bytes())
+        self.assertEqual(["optional"], installer.build_plan(self.home, repo)["skipped_skills"])
+        included = installer.build_plan(self.home, repo, skipped_skills=[])
+        self.assertEqual("adopt", next(a["status"] for a in included["actions"] if a["target"] == "skills/optional"))
+        with self.assertRaisesRegex(installer.InstallError, "adopt-existing"):
+            installer.apply_plan(self.home, included["plan_id"], repo_root=repo, skipped_skills=[])
+        self.assertEqual(b"native provider\n", payload.read_bytes())
+        self.apply(repo, skipped_skills=[], adopt_existing=True)
+        self.assertEqual([], installer._load_state(self.home)["skipped_skills"])
+        installer.rollback(self.home, repo)
+        self.assertEqual(state, installer._load_state(self.home))
+        self.assertEqual(b"native provider\n", payload.read_bytes())
+
+    def test_identical_foreign_skipped_content_is_not_owned(self):
+        repo = self.repo("1.0.0", ("a", "optional"))
+        target = self.home / "skills/optional"
+        target.mkdir(parents=True)
+        (target / "SKILL.md").write_text("1.0.0")
+        self.apply(repo, skipped_skills=["optional"])
+        self.assertNotIn("skills/optional", installer._load_state(self.home)["directories"])
+        installer.rollback(self.home, repo)
+        self.assertEqual("1.0.0", (target / "SKILL.md").read_text())
+
+    def test_selection_retirement_round_trips_payload_and_selection(self):
+        repo = self.repo("1.0.0", ("a", "optional"))
+        self.apply(repo)
+        previous = installer._load_state(self.home)
+        plan = installer.build_plan(self.home, repo, skipped_skills=["optional"])
+        retired = next(a for a in plan["actions"] if a["target"] == "skills/optional")
+        self.assertEqual("remove", retired["status"])
+        self.assertIn("skills/optional", installer.render_diff(self.home, plan, repo))
+        with self.assertRaisesRegex(installer.InstallError, "allow-removals"):
+            installer.apply_plan(self.home, plan["plan_id"], repo_root=repo, skipped_skills=["optional"])
+        self.assertEqual(previous, installer._load_state(self.home))
+        result = self.apply(repo, skipped_skills=["optional"], allow_removals=True)
+        self.assertFalse((self.home / "skills/optional").exists())
+        metadata = json.loads((Path(result["backup"]) / "backup.json").read_text())
+        self.assertEqual(previous, metadata["previous_state"])
+        self.assertIn("skills/optional", {i["target"] for i in metadata["manifest"]["managed_directories"]})
+        installer.rollback(self.home, repo)
+        self.assertEqual(previous, installer._load_state(self.home))
+        self.assertEqual("1.0.0", (self.home / "skills/optional/SKILL.md").read_text())
+
+    def test_edited_or_missing_skipped_managed_payload_is_a_conflict(self):
+        repo = self.repo("1.0.0", ("a", "optional"))
+        self.apply(repo)
+        payload = self.home / "skills/optional/SKILL.md"
+        for content in ("personal edit", None):
+            with self.subTest(content=content):
+                if content is None:
+                    payload.unlink()
+                else:
+                    payload.write_text(content)
+                plan = installer.build_plan(self.home, repo, skipped_skills=["optional"])
+                self.assertEqual("conflict", next(a["status"] for a in plan["actions"] if a["target"] == "skills/optional"))
+                with self.assertRaisesRegex(installer.InstallError, "Locally modified"):
+                    installer.apply_plan(
+                        self.home, plan["plan_id"], repo_root=repo,
+                        skipped_skills=["optional"], allow_removals=True,
+                    )
+                self.assertEqual([], installer._load_state(self.home)["skipped_skills"])
+
+    def test_schema_one_migrates_without_payload_changes_and_restores_exact_value(self):
+        repo = self.repo("1.0.0")
+        self.apply(repo)
+        state_path = self.home / installer.STATE_NAME
+        previous = installer._load_state(self.home)
+        previous["schema_version"] = 1
+        previous.pop("skipped_skills")
+        state_path.write_text(json.dumps(previous))
+        raw = state_path.read_bytes()
+        self.assertEqual(previous, installer._load_state(self.home))
+        self.assertEqual(raw, state_path.read_bytes())
+        plan = installer.build_plan(self.home, repo)
+        self.assertTrue(all(a["status"] == "unchanged" for a in plan["actions"]))
+        result = installer.apply_plan(self.home, plan["plan_id"], repo_root=repo)
+        self.assertFalse(result.get("unchanged", False))
+        self.assertEqual(2, installer._load_state(self.home)["schema_version"])
+        metadata_path = Path(result["backup"]) / "backup.json"
+        metadata = json.loads(metadata_path.read_text())
+        self.assertEqual(previous, metadata["previous_state"])
+        unchanged_metadata = metadata_path.read_bytes()
+        installer._load_backup_metadata(metadata_path.parent, repo)
+        self.assertEqual(unchanged_metadata, metadata_path.read_bytes())
+        installer.rollback(self.home, repo)
+        self.assertEqual(previous, installer._load_state(self.home))
+        self.assertEqual("1.0.0", (self.home / "skills/a/SKILL.md").read_text())
+
+    def test_retired_saved_selection_is_dropped_via_state_only_apply(self):
+        repo = self.repo("1.0.0")
+        self.apply(repo)
+        state_path = self.home / installer.STATE_NAME
+        previous = installer._load_state(self.home)
+        previous["skipped_skills"] = ["retired-method"]
+        state_path.write_text(json.dumps(previous))
+        plan = installer.build_plan(self.home, repo)
+        self.assertEqual([], plan["skipped_skills"])
+        self.assertTrue(all(a["status"] == "unchanged" for a in plan["actions"]))
+        result = installer.apply_plan(self.home, plan["plan_id"], repo_root=repo)
+        self.assertFalse(result.get("unchanged", False))
+        self.assertEqual([], installer._load_state(self.home)["skipped_skills"])
+        installer.rollback(self.home, repo)
+        self.assertEqual(previous, installer._load_state(self.home))
+
+    def test_state_schema_and_selection_validation_is_exact_and_nonmutating(self):
+        repo = self.repo("1.0.0")
+        self.apply(repo)
+        path = self.home / installer.STATE_NAME
+        valid = installer._load_state(self.home)
+        malformed = [
+            {**valid, "extra": True},
+            {k: v for k, v in valid.items() if k != "skipped_skills"},
+            {**valid, "schema_version": 1},
+            {**valid, "schema_version": 3},
+            {**valid, "schema_version": True},
+        ]
+        for selection in (None, {}, "a", ["a", "a"], ["../a"], ["skills/a"], [1], ["NUL"]):
+            malformed.append({**valid, "skipped_skills": selection})
+        for value in malformed:
+            with self.subTest(value=value):
+                before = json.loads(json.dumps(value))
+                with self.assertRaises(installer.InstallError):
+                    installer._validate_state(value, path)
+                self.assertEqual(before, value)
+        valid["skipped_skills"] = ["retired-method"]
+        before = json.loads(json.dumps(valid))
+        self.assertEqual(before, installer._validate_state(valid, path))
+        self.assertEqual(before, valid)
+
+    def test_changed_selection_rejected_before_installation_changes(self):
+        repo = self.repo("1.0.0", ("a", "optional"))
+        plan = installer.build_plan(self.home, repo, skipped_skills=["optional"])
+        different = installer.build_plan(self.home, repo, skipped_skills=[])
+        self.assertNotEqual(plan["plan_id"], different["plan_id"])
+        with self.assertRaisesRegex(installer.InstallError, "Plan changed"):
+            installer.apply_plan(self.home, plan["plan_id"], repo_root=repo, skipped_skills=[])
+        self.assertEqual([], list(self.home.iterdir()))
+
+    def test_apply_revalidates_plan_after_acquiring_lock(self):
+        repo = self.repo("1.0.0")
+        plan = installer.build_plan(self.home, repo)
+        original_lock = installer.installation_lock
+
+        @contextmanager
+        def lock_and_change_source(home):
+            with original_lock(home):
+                (repo / "src/a/SKILL.md").write_text("changed after preflight")
+                yield
+
+        with patch.object(installer, "installation_lock", side_effect=lock_and_change_source):
+            with self.assertRaisesRegex(installer.InstallError, "Plan changed"):
+                installer.apply_plan(self.home, plan["plan_id"], repo_root=repo)
+        self.assertEqual([installer.LOCK_NAME], [path.name for path in self.home.iterdir()])
+
+    def test_selection_retirement_rollback_refuses_replacement_provider(self):
+        repo = self.repo("1.0.0", ("a", "optional"))
+        self.apply(repo)
+        self.apply(repo, skipped_skills=["optional"], allow_removals=True)
+        previous = installer._load_state(self.home)
+        target = self.home / "skills/optional"
+        target.mkdir()
+        with self.assertRaisesRegex(installer.InstallError, "rollback refused"):
+            installer.rollback(self.home, repo)
+        self.assertTrue(target.is_dir())
+        self.assertEqual(previous, installer._load_state(self.home))
+
+    def test_interrupted_selection_publication_restores_previous_ownership(self):
+        repo = self.repo("1.0.0", ("a", "optional"))
+        self.apply(repo)
+        state_path = self.home / installer.STATE_NAME
+        previous = installer._load_state(self.home)
+        previous["schema_version"] = 1
+        previous.pop("skipped_skills")
+        state_path.write_text(json.dumps(previous))
+        original_write = installer._atomic_write
+        interrupted = False
+
+        def interrupt_after_state(path, data):
+            nonlocal interrupted
+            original_write(path, data)
+            if path == state_path and not interrupted:
+                interrupted = True
+                raise KeyboardInterrupt()
+
+        with patch.object(installer, "_atomic_write", side_effect=interrupt_after_state):
+            with self.assertRaisesRegex(installer.InstallError, "previous managed content was restored"):
+                self.apply(repo, skipped_skills=["optional"], allow_removals=True)
+        self.assertEqual(previous, installer._load_state(self.home))
+        self.assertEqual("1.0.0", (self.home / "skills/optional/SKILL.md").read_text())
+        self.assertFalse((self.home / installer.TRANSACTION_NAME).exists())
 
 
 if __name__ == "__main__":

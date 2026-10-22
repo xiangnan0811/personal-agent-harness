@@ -1,0 +1,6 @@
+interface:
+  display_name: "Codebase Design"
+  short_description: "Place complexity behind useful interfaces"
+  default_prompt: "Use $codebase-design when relevant: inspect real callers and invariants, favor locality and deep cohesive interfaces, and compare focused alternatives only for material uncertainty without speculative abstraction."
+policy:
+  allow_implicit_invocation: true

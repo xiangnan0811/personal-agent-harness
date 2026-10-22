@@ -1,0 +1,6 @@
+interface:
+  display_name: "To Spec"
+  short_description: "Synthesize a buildable behavior spec"
+  default_prompt: "Use $to-spec for this explicit request: synthesize current authority and agreed choices into observable behavior, scope, acceptance and genuinely open decisions without repeating the interview or publishing to a tracker."
+policy:
+  allow_implicit_invocation: false

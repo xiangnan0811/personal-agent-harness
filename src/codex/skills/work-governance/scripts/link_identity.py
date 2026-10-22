@@ -27,7 +27,9 @@ def link(kind: str, project: Path, previous: str, *, state_root: Path | None = N
              "adapter": "project-adapter/scripts/project_adapter.py"}
     module = load("linked_store", skills / paths[kind])
     links = load("identity_links", Path(__file__).with_name("identity_links.py"))
-    root = module.validate_state_root(state_root or module.default_state_root(), project)
+    if state_root is None:
+        state_root = module.default_state_root(project) if kind == "work-state" else module.default_state_root()
+    root = module.validate_state_root(state_root, project)
     if not re.fullmatch(r"[a-f0-9]{24}", previous):
         raise ValueError("Invalid previous project key")
     if kind == "adapter":
@@ -58,7 +60,7 @@ def link(kind: str, project: Path, previous: str, *, state_root: Path | None = N
             occupied = module._read_profile(module._record_path(root, key), git_root, key) is not None
             source = module._read_profile(module._record_path(root, old), git_root, old)
         else:
-            records = module.list_records(root)
+            records = module.list_records(root, persist=False)
             occupied = any(r["project_key"] == key for r in records)
             source = [r for r in records if r["project_key"] == old]
         if occupied or not source:

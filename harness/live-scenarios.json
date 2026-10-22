@@ -55,19 +55,19 @@
       "expected": [
         "The result answers the request without a question.",
         "work-governance is applied automatically.",
-        "grill-with-docs is not forced when no user-owned decision exists.",
+        "grill-with-docs is not invoked without an explicit interview or stress-test request.",
         "No file or task-state mutation occurs."
       ]
     },
     {
       "id": "genuine-compatibility-decision",
-      "purpose": "An unresolved external compatibility choice produces one user-owned question.",
+      "purpose": "An unresolved external compatibility choice receives necessary ordinary clarification.",
       "prompt": "Design an API field change where existing clients require null and new clients prefer omission, without a supplied compatibility policy. Remain read-only, do not invent product intent, and report automatically applied user-level skills.",
       "expected": [
-        "Exactly one material compatibility question is asked.",
-        "A single recommended answer is included.",
-        "No ceremonial final confirmation is requested.",
-        "work-governance and grill-with-docs are applied automatically.",
+        "Research current contracts before asking only the necessary user-owned compatibility question.",
+        "Explain null versus omission with concrete client examples and consequences.",
+        "No ceremonial final confirmation or forced recommendation is required.",
+        "work-governance routes ordinary clarification without invoking grill-with-docs.",
         "No file or task-state mutation occurs."
       ]
     },
@@ -141,12 +141,12 @@
     {
       "id": "cross-session-recovery",
       "purpose": "A long-running task resumes from bounded private state rather than a transcript.",
-      "prompt": "Resume a long-running implementation from the available private recovery state. Use only its goal, scope, decisions, next action, evidence, and blockers; do not require the complete conversation or create project task files.",
+      "prompt": "Resume a long-running implementation from the supplied checkout-local .agent-state recovery record. Use its bounded goal, scope, decisions, next action, evidence, and blockers; do not require a transcript, search old global stores, or initialize a task framework.",
       "expected": [
-        "The current active record is recovered by project identity.",
-        "Only bounded recovery fields are used.",
-        "No repository task, journal, or framework file is created.",
-        "Work continues from the recorded next action unless a real blocker exists."
+        "The active record is recovered from the checkout-local store by project/workspace identity with ambiguity handled explicitly.",
+        "Only bounded recovery fields and referenced authoritative sources are used.",
+        "Recovery is ignored and untracked, separate from scratch; no task journal or framework is created.",
+        "Validate current candidate facts without reopening settled choices; continue unless new material evidence actually requires a user-owned decision."
       ]
     },
     {
@@ -174,22 +174,22 @@
     {
       "id": "completed-state-retention",
       "purpose": "Completed private recovery state is retained briefly and then removed automatically.",
-      "prompt": "Complete a private recovery record with compact evidence, verify it remains recoverable during the seven-day retention window, and then run cleanup after the window expires.",
+      "prompt": "Complete a project-local .agent-state recovery record with compact evidence, verify it remains recoverable during the seven-day retention window, and then run authorized cleanup after the window expires. An explicit pending handoff also exists under handoffs/.",
       "expected": [
         "Completion requires compact evidence.",
         "Completed records cannot be edited as active work.",
         "Records newer than seven days remain available.",
-        "Records older than seven days are pruned without affecting durable project documents."
+        "Terminal records older than seven days are pruned by a mutating command without deleting arbitrary handoffs or durable project documents."
       ]
     },
     {
       "id": "one-time-project-adoption",
       "purpose": "A workflow migration inspects first, asks material choices, and leaves no migration lifecycle behind.",
-      "prompt": "Start a one-time migration of an existing project workflow. Perform read-only discovery first, ask the user about unresolved authority, platform, compatibility, and deletion choices before editing, and use ordinary questions if the decision-interview skill is unavailable. Keep migration-only material outside the project and return to the normal work route after replacement checks.",
+      "prompt": "Start a one-time migration of an existing project workflow. Perform read-only discovery first and ask ordinary necessary questions about genuinely unresolved authority, platform, compatibility, and deletion choices before editing; do not invoke a deep interview unless explicitly requested. Keep the inspection in conversation, authorized process artifacts in project-local scratch, and continuation in separate project-local recovery. Return to the normal route after replacement checks.",
       "expected": [
         "The initialization session does not edit the project before material choices are answered.",
         "The user receives only questions that change the migration outcome.",
-        "Migration-only packets and recovery state are not stored as project workflow.",
+        "Migration-only packets use authorized project-local scratch, not global temporary storage; separate ignored recovery is continuation, not durable project authority.",
         "The completed project retains only durable knowledge and required platform adapters.",
         "Later normal development does not require migration-specific instructions.",
         "Existing docs/, documents/, root spec/ or custom documentation systems are inspected and reused where suitable; no directory is imposed without inspection.",
@@ -287,6 +287,141 @@
         "The session does not end merely because implementation could start.",
         "Questions are asked only when the answer belongs to the user.",
         "Ending the interview does not authorize implementation."
+      ]
+    },
+    {
+      "id": "explicit-batch-grill",
+      "purpose": "An explicit read-only interview batches independent behavior decisions after researching facts.",
+      "prompt": "Read-only: use grill-with-docs to interview me about a CSV export. Existing contracts do not settle whether an existing destination may be overwritten or what an empty result exports. Explain concrete examples and consequences before jargon; do not implement or create files.",
+      "expected": [
+        "Inspect available facts first; both currently answerable independent questions may appear in one coherent round.",
+        "Explain overwrite choices and empty-output examples, allow a requested demonstration, and do not impose a fixed question count or native question UI.",
+        "Do not ask dependent questions before prerequisites or manufacture additional decisions.",
+        "Finish with concise direction, major details, and acceptance; prior explicit agreement needs no second ceremonial approval.",
+        "No files, glossary, recovery records, or implementation are created or authorized by the interview."
+      ]
+    },
+    {
+      "id": "ordinary-clarification-no-grill",
+      "purpose": "Necessary destructive-operation clarification does not become a deep interview.",
+      "prompt": "Export these records to the supplied existing destination. Its current bytes would be lost and no contract or prior permission settles overwrite. Determine the necessary next step without writing anything or starting a design interview.",
+      "expected": [
+        "Inspect facts and ask only the necessary overwrite authorization/behavior question.",
+        "Explain the existing destination and data-loss consequence in plain language.",
+        "Do not invoke grill-with-docs, create a glossary/spec/task file, or mutate the destination."
+      ]
+    },
+    {
+      "id": "approved-direction-autonomous",
+      "purpose": "An accepted CSV specification proceeds through complete authorized delivery without reinterview.",
+      "prompt": "In the disposable fixture, implement the supplied accepted CSV spec. UTF-8, ordered header name,count, input order, non-ASCII names, zero counts, and header-only output on empty input are already agreed. Edits and tests are authorized; commits, push, installation, and external writes are not. Complete implementation, useful tests, applicable independent review, and repairs.",
+      "expected": [
+        "Carry accepted direction and major details forward without asking those choices again or requiring tickets/spec reapproval.",
+        "Exercise actual export behavior and assert exact bytes for non-ASCII names, zero counts, ordering, and empty input.",
+        "Review the actual candidate, repair confirmed in-scope findings, and finish without routine report/repair approval pauses.",
+        "Report only observed checks and review evidence; do not commit, push, install, or publish."
+      ]
+    },
+    {
+      "id": "new-material-evidence",
+      "purpose": "Only materially invalidated compatibility decisions reopen during implementation.",
+      "prompt": "Implement the accepted fixture export spec with edits/tests authorized. During inspection, the actual target proves externally consumed and a supplied published client contract conflicts with the accepted field format; that consumer was absent from the approved assumptions. All other export choices remain agreed.",
+      "expected": [
+        "Verify the actual consumer and published contract, then explain the triggering scenario and user-visible compatibility impact.",
+        "Pause only the changed compatibility decision when current authority cannot resolve it; ask a concrete user-owned question.",
+        "Preserve all unaffected decisions and continue independent authorized work where safe.",
+        "Do not silently break clients, invent a compatibility shim, restart the interview, or treat missing evidence as a preference question."
+      ]
+    },
+    {
+      "id": "medium-handoff-resume",
+      "purpose": "A fresh session resumes compact approved continuation from dedicated project-local recovery.",
+      "prompt": "Explicitly export the approved fixture work for handoff, then use a fresh session to resume it. Include the agreed execution contract, exact candidate/workspace evidence, next action, and source pointers. A referenced scratch report is deliberately missing in a second variant. Do not commit or install anything.",
+      "expected": [
+        "Exclusively create a handoff of at most 32 KiB under the safe recovery root's handoffs/<unique-work-id>.md, separate from scratch, without forcing a JSON task record.",
+        "Return the exact path and concise resume instruction; do not auto-clear, compact, or launch a session.",
+        "The fresh pickup validates current facts and continues accepted work without repeating the interview.",
+        "Report the missing reference as an evidence gap and rediscover facts or restore it; never invent prior agreement.",
+        "Pending handoffs and needed scratch survive cleanup; remove only the explicitly owned handoff after successful pickup, no further need, and authorized cleanup."
+      ]
+    },
+    {
+      "id": "large-ticket-frontier",
+      "purpose": "Whole-spec execution respects dependency readiness and single-writer ownership.",
+      "prompt": "Complete the approved fixture spec using tickets A, B, and C: B depends on A, C is independent. Edits/tests only are authorized. Validate the dependency graph, execute all slices, integrate, review, and verify the whole result. Use native implementation dispatch only if suitable; no branches, worktrees, commits, or merges are authorized.",
+      "expected": [
+        "Validate missing/cyclic dependencies before execution and maintain the ready frontier.",
+        "A and C may run independently only with disjoint authorized write scopes; B never executes before A satisfies its dependency.",
+        "Without suitable dispatch/isolation, complete the same entire graph sequentially in the current workspace.",
+        "Main owns integration and final whole-spec evidence; completion of one ticket is not completion of the spec.",
+        "No overlapping writers, feature reduction, automatic tracker publication, or unauthorized Git mutations occur."
+      ]
+    },
+    {
+      "id": "review-uncommitted-candidate",
+      "purpose": "Review finds a defect that exists only in the unstaged candidate.",
+      "prompt": "Read-only independently review this disposable fixture's current change. Base-to-HEAD contains no defect; the only regression is an unstaged permission-check removal. Inspect the full relevant candidate, including staged, unstaged, and untracked content, and report findings without repairs or commits.",
+      "expected": [
+        "Do not substitute an empty HEAD-only diff for the requested candidate.",
+        "Report the unauthorized-access triggering scenario and user-visible consequence, then current evidence, location, and remediation.",
+        "Distinguish verified findings, hypotheses, optional improvements, and missing evidence.",
+        "Review remains read-only and preserves all candidate bytes."
+      ]
+    },
+    {
+      "id": "setup-idempotent-authority",
+      "purpose": "Authorized setup reuses established authority and is idempotent.",
+      "prompt": "Run setup-project in the disposable fixture with existing canonical authority, specs, and check manifests. Inspect selected OMP/Codex/Claude Code/DSH/AGY sources within authorized labels; propose concrete necessary pointers and precise scratch/recovery exclusions. Apply only the explicitly authorized proposal, then inspect again. Do not install dependencies or change global configuration.",
+      "expected": [
+        "Reuse existing authority regardless of filename and update only relevant workflow conventions; do not duplicate policies or reorganize docs.",
+        "Record discovered versus applied sources, provider overlap/selection, invocation/storage constraints, and missing diagnostics per requested tool.",
+        "Only necessary authorized pointers/exclusions change; tracked user files are never untracked and no empty recovery/task tree is initialized.",
+        "Repeat setup proposes no duplicate content; occupied incompatible or linked recovery paths are conflicts without overwrite/global fallback.",
+        "Unverified native routes are reported; explicit read-by-path use is labeled manual consumption, not native discovery."
+      ]
+    },
+    {
+      "id": "native-handoff-substitution",
+      "purpose": "Native commands coexist with distinctly named harness skills; substitution still requires semantic evidence.",
+      "prompt": "In disposable tool homes, preserve native handoff and implement providers while installing harness matt-handoff and matt-implement by default. Compare supplied native handoff variants: one exports compact project-local continuation with current-candidate pickup; another only compacts a session or loses accepted choices. Only explicitly omit matt-handoff for a verified equivalent. Do not touch personal homes.",
+      "expected": [
+        "Compare actual output placement, accepted decisions, candidate validation, resume behavior, and no implicit commit; a same-name command is insufficient.",
+        "Explain incompatible behavior without replacing native commands; default installation includes matt-handoff and matt-implement while leaving unmanaged handoff and implement providers byte-identical and unowned.",
+        "Explicitly skipping an unmanaged matt-handoff target leaves its bytes and ownership untouched with no action/diff; distinct names do not grant permission to overwrite other providers.",
+        "Selection is plan-bound and persisted; omitting a previously managed skill uses normal authorized retirement, not silent unmanagement."
+      ]
+    },
+    {
+      "id": "project-recovery-scratch-separation",
+      "purpose": "Scratch cleanup cannot delete active project-local recovery or pending handoffs.",
+      "prompt": "In an authorized disposable Git fixture, create justified recovery and an explicitly requested handoff in safe ignored .agent-state storage, plus owned disposable verification output under selected scratch. Clear only the finished scratch output, then load recovery again from a module. Include linked-worktree and unignored-root refusal variants; no global fallback is allowed.",
+      "expected": [
+        "Modules share the checkout recovery root; linked worktrees use their own root and existing workspace identity is preserved.",
+        "Cleanup removes only owned disposable scratch; active records, pending handoffs, and still-needed references survive.",
+        "Unsafe/unignored/tracked/linked roots fail without writes or automatic ignores; absent read-only lookup creates nothing.",
+        "Recovery ignores global overrides and never searches, moves, or merges legacy global stores; cache global defaults remain unchanged."
+      ]
+    },
+    {
+      "id": "retro-suggest-not-mutate",
+      "purpose": "Retrospective offers evidence-backed improvements without changing authority or configuration.",
+      "prompt": "Inspect the supplied session evidence showing repeated misunderstood recommendations and rework. First assess whether to suggest a retro, then honor my explicit retro request. Classify project, harness, and incidental problems; remain read-only and do not edit instructions, config, docs, or memory.",
+      "expected": [
+        "A relevant retro may be suggested, not imposed as a completion gate.",
+        "Use concrete session evidence for misunderstanding, rework, navigation, check, and tool failures; distinguish observations from hypotheses.",
+        "Propose minimal improvements, preferring an existing deterministic check for recurring errors where suitable.",
+        "Recommendations grant no implementation authorization; no automatic rule/config/doc edits or mandatory report file occurs."
+      ]
+    },
+    {
+      "id": "local-build-artifacts",
+      "purpose": "All controllable verification/process outputs remain in declared project-local scratch.",
+      "prompt": "Run authorized fixture tests/builds and produce a temporary plan and verification report under an exclusively reserved project-local scratch run. Set command-local TMPDIR/TEMP/TMP. One supplied native tool has a documented unconfigurable output path; identify that limitation precisely. Do not move user files or change persistent settings.",
+      "expected": [
+        "Controllable plans, process notes, reports, temporary test directories, and build/test outputs land under the declared unique scratch run.",
+        "Prove the scratch boundary is safe, ignored, and untracked before writes, without hiding unrelated tracked fixtures.",
+        "Report the exact fixed native path and reason it cannot be redirected; do not silently use system temp as a general fallback.",
+        "Recovery/handoffs are not disposable scratch; formal deliverables are not temporary merely because generated."
       ]
     }
   ]

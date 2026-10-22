@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Validate source ownership and the first-phase behavioral contracts."""
+"""Validate catalog structure, payload ownership and acceptance delivery."""
 
 from __future__ import annotations
 
@@ -17,32 +17,6 @@ LIVE_SCENARIOS = ROOT / "harness" / "live-scenarios.json"
 CROSS_TOOL_CONTRACT = ROOT / "docs" / "contracts" / "cross-tool-adapter.md"
 CROSS_TOOL_SCENARIOS = ROOT / "harness" / "cross-tool-acceptance.json"
 
-# Behavioral rules every platform entrypoint must carry in the same words.
-# Platform-specific syntax (skill-reference prefixes, native command names) and
-# platform-only paragraphs stay outside this list on purpose.
-SHARED_ENTRYPOINT_RULES = (
-    "A read-only request stays read-only",
-    "Skip only if routed earlier in this session",
-    "Use it also for new non-trivial investigations",
-    "Direct specialist requests and assigned child roles use their own skill "
-    "without restarting routing",
-    "Do not create tasks, plans, journals, or framework directories merely to "
-    "classify work",
-    "Keep recovery state private",
-    "Keep development scratch project-local, including command-state files; "
-    "read references/development-scratch.md "
-    "in work-governance before creating or cleaning artifacts",
-    "Verify actual outcomes and synchronize affected specs",
-    "READY is not authorization",
-    "Use the current tool's native review workflow",
-    "Deliver the minimal complete implementation under current contracts; new mechanisms "
-    "need a current purpose. Apply work-governance's completion reference",
-)
-ENTRYPOINTS = {
-    "codex": ROOT / "src" / "codex" / "agents-blocks" / "work-governance.md",
-    "grok": ROOT / "src" / "grok" / "rules" / "personal-agent-harness.md",
-    "omp": ROOT / "src" / "omp" / "agents-blocks" / "personal-agent-harness.md",
-}
 OMP_REVIEW_SOURCE = "src/omp/agents-blocks/personal-agent-harness.md"
 PLATFORM_REVIEW_TERMS = re.compile(
     r"双审|dual[\s-]+(?:model[\s-]+)?review|独立\s*GPT"
@@ -61,19 +35,8 @@ def read(path: Path) -> str:
 
 
 def normalized(text: str) -> str:
-    """Collapse wrapping so a rule can be compared across differently wrapped files."""
+    """Collapse wrapping for payload-scope token detection."""
     return " ".join(text.split())
-
-
-def entrypoint_rule_drift(texts: dict[str, str]) -> dict[str, list[str]]:
-    """Return the shared rules missing from each platform entrypoint."""
-    drift = {}
-    for platform, text in texts.items():
-        body = normalized(text)
-        missing = [rule for rule in SHARED_ENTRYPOINT_RULES if rule not in body]
-        if missing:
-            drift[platform] = missing
-    return drift
 
 
 def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -> list[str]:
@@ -83,6 +46,9 @@ def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -
         for item in manifest.get(collection, []):
             if (platform == "omp" and collection == "managed_blocks"
                     and item["source"] == OMP_REVIEW_SOURCE and item["target"] == "AGENTS.md"):
+                continue
+            if item["source"] == OMP_REVIEW_SOURCE:
+                violations.append(f"{platform}: OMP entrypoint outside its platform block")
                 continue
             source = root / item["source"]
             files = source.rglob("*") if source.is_dir() else [source]
@@ -94,6 +60,8 @@ def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -
 
 
 def validate_skill(path: Path, expected_name: str) -> str:
+    if path.is_symlink() or not path.is_file():
+        fail(f"Missing or linked skill entrypoint: {path}")
     text = read(path)
     if not text.startswith("---\n"):
         fail(f"Missing YAML frontmatter: {path}")
@@ -101,13 +69,46 @@ def validate_skill(path: Path, expected_name: str) -> str:
     if closing < 0:
         fail(f"Unclosed YAML frontmatter: {path}")
     frontmatter = text[4:closing]
-    name_match = re.search(r"(?m)^name:\s*([^\s]+)\s*$", frontmatter)
+    names = re.findall(r"(?m)^name:\s*([^\s]+)\s*$", frontmatter)
     description_match = re.search(r"(?m)^description:\s*(.+)$", frontmatter)
-    if not name_match or name_match.group(1) != expected_name:
+    if names != [expected_name]:
         fail(f"Unexpected skill name in {path}")
     if not description_match or len(description_match.group(1).strip("\"' ")) < 30:
         fail(f"Skill description is missing or too broad: {path}")
     return text
+
+
+def validate_skill_catalog(root: Path, manifest: dict) -> dict[str, str]:
+    """Derive the available catalog from safe one-to-one manifest mappings."""
+    skills_root = root / "src/codex/skills"
+    catalog: dict[str, str] = {}
+    for item in manifest["managed_directories"]:
+        target = item["target"]
+        match = re.fullmatch(r"skills/([a-z0-9]+(?:-[a-z0-9]+)*)", target)
+        if not match:
+            fail(f"Invalid skill target: {target}")
+        name = match.group(1)
+        if item["source"] != f"src/codex/skills/{name}":
+            fail(f"Skill source/target mismatch: {item['source']} -> {target}")
+        if name in catalog:
+            fail(f"Duplicate skill mapping: {name}")
+        source = skills_root / name
+        if source.is_symlink() or not source.is_dir():
+            fail(f"Missing or linked skill source: {source}")
+        catalog[name] = validate_skill(source / "SKILL.md", name)
+        metadata = source / "agents/openai.yaml"
+        frontmatter = catalog[name].split("---", 2)[1]
+        explicit = bool(re.search(r"(?m)^disable-model-invocation:\s*true\s*$", frontmatter))
+        if explicit or metadata.exists():
+            if not metadata.is_file():
+                fail(f"Missing invocation metadata: {metadata}")
+            policy = re.findall(r"(?m)^\s+allow_implicit_invocation:\s*(true|false)\s*$", read(metadata))
+            if policy != ["false" if explicit else "true"]:
+                fail(f"Inconsistent invocation metadata: {metadata}")
+    actual = {path.name for path in skills_root.iterdir() if path.is_dir() or path.is_symlink()}
+    if actual != set(catalog):
+        fail(f"Source/catalog skill mismatch: {sorted(actual ^ set(catalog))}")
+    return catalog
 
 
 def main() -> int:
@@ -115,17 +116,7 @@ def main() -> int:
     if manifest.get("schema_version") != 1:
         fail("Unsupported manifest schema")
 
-    targets: set[str] = set()
-    for item in manifest["managed_directories"]:
-        source = ROOT / item["source"]
-        if not source.is_dir():
-            fail(f"Missing managed directory source: {source}")
-        target = Path(item["target"])
-        if target.is_absolute() or ".." in target.parts:
-            fail(f"Unsafe target: {target}")
-        if item["target"] in targets:
-            fail(f"Duplicate target: {target}")
-        targets.add(item["target"])
+    catalog = validate_skill_catalog(ROOT, manifest)
 
     block_markers: set[str] = set()
     for item in manifest["managed_blocks"]:
@@ -136,96 +127,13 @@ def main() -> int:
             fail(f"Duplicate block marker: {item['begin']}")
         block_markers.add(item["begin"])
 
-    allowed_targets = {
-        "skills/work-governance",
-        "skills/project-adapter",
-        "skills/project-memory",
-        "skills/grill-with-docs",
-        "skills/bounded-subagent-orchestration",
-        "skills/independent-review",
-        "skills/pre-commit-review",
-        "skills/trellis-requirement-routing",
-        "AGENTS.md",
-    }
-    actual_targets = targets | {item["target"] for item in manifest["managed_blocks"]}
-    if actual_targets != allowed_targets:
-        fail(f"Unexpected managed targets: {sorted(actual_targets ^ allowed_targets)}")
-
-    work = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "work-governance" / "SKILL.md",
-        "work-governance",
-    )
-    grill = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "grill-with-docs" / "SKILL.md",
-        "grill-with-docs",
-    )
-    project_memory = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "project-memory" / "SKILL.md",
-        "project-memory",
-    )
-    project_adapter = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "project-adapter" / "SKILL.md",
-        "project-adapter",
-    )
-    orchestration = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "bounded-subagent-orchestration" / "SKILL.md",
-        "bounded-subagent-orchestration",
-    )
-    independent_review = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "independent-review" / "SKILL.md",
-        "independent-review",
-    )
-    compatibility = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "trellis-requirement-routing" / "SKILL.md",
-        "trellis-requirement-routing",
-    )
-    pre_commit = validate_skill(
-        ROOT / "src" / "codex" / "skills" / "pre-commit-review" / "SKILL.md",
-        "pre-commit-review",
-    )
-    if "READY is not authorization" not in pre_commit or "post-repair" not in pre_commit:
-        fail("Pre-commit review must preserve authorization and evidence reuse")
-
-    if ".trellis" in work.lower() or "trellis" in work.lower():
-        fail("Generic work-governance must not depend on Trellis")
-    if ".trellis" in project_memory.lower() or "trellis" in project_memory.lower():
-        fail("Generic project-memory must not depend on Trellis")
-    if ".trellis" in project_adapter.lower() or "trellis" in project_adapter.lower():
-        fail("Generic project-adapter must not depend on Trellis")
-    if "Never recursively delegate" not in orchestration or "Only the main thread may write" not in orchestration:
-        fail("Bounded orchestration must prohibit recursion and child writes")
-    if "host's native dispatch" not in orchestration:
-        fail("Bounded orchestration must use host-native dispatch without changing the read-only default")
+    if {item["target"] for item in manifest["managed_blocks"]} != {"AGENTS.md"}:
+        fail("Canonical managed blocks may target only AGENTS.md")
+    for name in ("work-governance", "project-memory", "project-adapter"):
+        if "trellis" in catalog[name].lower():
+            fail(f"Generic {name} must not depend on Trellis")
     if not (ROOT / "docs/decisions/0003-implementation-basis.md").is_file():
         fail("Implementation basis decision record is missing")
-    if "Remain read-only" not in independent_review or "Do not delegate" not in independent_review:
-        fail("Independent review must remain read-only and non-recursive")
-    if "First review versus repair review" not in independent_review:
-        fail("Independent review must distinguish first review from repair review")
-    if "Observable feedback" not in work:
-        fail("Work governance must include observable feedback")
-    completion = normalized(read(
-        ROOT / "src/codex/skills/work-governance/references/completion.md"
-    ))
-    for phrase in ("Understand guarantees", "concrete unmet obligations",
-                   "Preserve authentication", "Respect error responsibilities",
-                   "Evidence creates no automatic implementation obligation",
-                   "then stop", "extra confidence is insufficient"):
-        if phrase not in completion:
-            fail(f"Missing completion judgment: {phrase}")
-    for text, phrases in ((normalized(independent_review),
-                           ("duplicate guarantees", "current trigger", "actual impact",
-                            "optional suggestions", "blocking defects")),
-                          (normalized(pre_commit),
-                           ("confirms reported problems", "not execution orders",
-                            "responsible source or reducing mechanisms"))):
-        for phrase in phrases:
-            if phrase not in text:
-                fail(f"Missing review judgment: {phrase}")
-    if "user-home worktrees directory is not equivalent" not in read(
-        ROOT / "src/codex/skills/work-governance/references/repository-worktrees.md"
-    ):
-        fail("Worktree policy must reject non-equivalent platform default roots")
 
     grok_manifest = json.loads(read(GROK_MANIFEST))
     omp_manifest = json.loads(read(OMP_MANIFEST))
@@ -252,57 +160,13 @@ def main() -> int:
         fail("Grok rules must not use Codex skill-reference syntax")
     if "config.toml" in grok_rule:
         fail("Grok adapter must not rewrite Grok configuration")
-    for required in ("work-governance", "pre-commit-review", "references/platform-adapters.md"):
-        if required not in grok_rule:
-            fail(f"Missing Grok adapter trigger: {required}")
     omp_rule = read(ROOT / "src/omp/agents-blocks/personal-agent-harness.md")
-    for required in ("independent GPT and Grok reviews", "same candidate",
-                     "without sharing initial findings", "missing required reviewers"):
-        if required not in normalized(omp_rule):
-            fail(f"Missing OMP-specific review requirement: {required}")
     for platform, payload in (("codex", manifest), ("grok", grok_manifest), ("omp", omp_manifest)):
         violations = platform_review_rule_violations(ROOT, platform, payload)
         if violations:
             fail("; ".join(violations))
     if "$work-governance" in omp_rule or "$CODEX_HOME" in omp_rule:
         fail("OMP rules must not use Codex skill-reference syntax")
-    if "config.yml" in omp_rule.lower() and "Do not write `config.yml`" not in omp_rule:
-        fail("OMP adapter must not rewrite OMP configuration")
-    for required in (
-        "work-governance",
-        "pre-commit-review",
-        "independent-review",
-        "references/platform-adapters.md",
-    ):
-        if required not in omp_rule:
-            fail(f"Missing OMP adapter trigger: {required}")
-    drift = entrypoint_rule_drift({name: read(path) for name, path in ENTRYPOINTS.items()})
-    if drift:
-        details = "; ".join(
-            f"{platform} is missing {missing[0]!r}" for platform, missing in drift.items()
-        )
-        fail(f"Shared entrypoint rules have drifted: {details}")
-    platform_notes = read(ROOT / "src/codex/skills/work-governance/references/platform-adapters.md")
-    for required in ("grok inspect", "Native capabilities are candidates", "omp commit",
-                     "/review", "~/.omp/wt", "Do not write `config.yml`",
-                     "repository-worktrees.md"):
-        if required not in platform_notes:
-            fail(f"Missing on-demand platform boundary: {required}")
-    if "seed" not in project_memory.lower():
-        fail("Project memory must document the seed helper")
-    required_grill_contracts = (
-        "Zero questions is a correct result",
-        "Do not ask for an additional summary confirmation",
-        "The agent owns repository research",
-        "A failed\nmemory lookup must be distinguished",
-    )
-    for contract in required_grill_contracts:
-        if contract not in grill:
-            fail(f"Missing grill-with-docs contract: {contract!r}")
-    if "$work-governance" not in compatibility:
-        fail("Compatibility adapter must delegate to work-governance")
-    if "initialize Trellis" not in compatibility:
-        fail("Compatibility adapter must prohibit Trellis initialization elsewhere")
 
     excluded = set(manifest["excluded_targets"])
     if not {

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Matt Implement"
+  short_description: "Complete approved implementation"
+  default_prompt: "Use $matt-implement for this explicit request: validate current facts and authority, carry settled decisions, then execute through coding, relevant feedback, review and repairs under execution/completion without implicit commit or push."
+policy:
+  allow_implicit_invocation: false

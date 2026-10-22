@@ -2,8 +2,16 @@
 
 The adapter store defaults to
 `~/.local/state/personal-agent-harness/project-adapters/`, or the matching
-`$XDG_STATE_HOME` location. It must remain outside every project and Git
-repository.
+`$XDG_STATE_HOME` location. It remains outside the protected target checkout
+(or supplied non-Git project directory), including when invoked from a module.
+The root cannot contain the target project either. An explicitly selected cache
+may live in another checkout's proven ignored/untracked subtree, such as
+source-local verification scratch. The containing worktree's own ignore rules
+and index must pass; an outer repository's exclusion is not sufficient.
+Links, reparse paths, malformed metadata and Git command failures are errors.
+This evidence-based exception does not change global default construction and
+applies equally to CLI- and environment-selected paths. Missing-cache reads
+create nothing. Profiles remain disposable pointer-only caches, never authority.
 
 Each profile contains only:
 

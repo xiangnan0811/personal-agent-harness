@@ -2,9 +2,9 @@
 """Report modeled source loading, not measured native-session tokens.
 
 Counts use UTF-8 bytes and str.split() words, including frontmatter. Route files
-are counted once. The always-on skill catalog (each skill's name and description
-together) is reported separately: platform catalog serialization, project files,
-user rules, tool outputs and repeated reads vary.
+are counted once. The full source skill catalog (names and descriptions) is a
+conservative total; explicit-only metadata may be hidden by a host. Platform
+serialization, project files, tool outputs and repeated reads vary.
 """
 from __future__ import annotations
 
@@ -36,6 +36,46 @@ ROUTES = {
                     "work-governance/references/completion.md"],
     "unfamiliar_implementation": ["work-governance/SKILL.md", "project-adapter/SKILL.md",
                                   "work-governance/references/completion.md"],
+    "explicit_grill": ["grill-with-docs/SKILL.md",
+                       "grill-with-docs/references/decision-interview.md"],
+    "specification": ["to-spec/SKILL.md", "work-governance/references/specification.md",
+                      "work-governance/references/execution.md",
+                      "work-governance/references/completion.md"],
+    "ticketing": ["to-tickets/SKILL.md", "work-governance/references/ticket-slicing.md",
+                 "work-governance/references/execution.md",
+                 "work-governance/references/completion.md",
+                 "work-governance/references/development-scratch.md"],
+    "implementation_from_spec": ["matt-implement/SKILL.md",
+                                 "work-governance/references/execution.md",
+                                 "work-governance/references/completion.md",
+                                 "work-governance/references/testing.md"],
+    "implementation_graph": ["implement-spec/SKILL.md",
+                             "work-governance/references/ticket-slicing.md",
+                             "work-governance/references/execution.md",
+                             "work-governance/references/completion.md"],
+    "handoff": ["matt-handoff/SKILL.md", "work-governance/references/handoff.md",
+                "work-governance/references/execution.md",
+                "work-governance/references/private-state.md",
+                "work-governance/references/completion.md"],
+    "retro": ["retro/SKILL.md", "work-governance/references/retrospective.md"],
+    "setup_project": ["setup-project/SKILL.md", "project-adapter/SKILL.md",
+                      "project-adapter/references/setup.md",
+                      "project-adapter/references/tool-coverage.md",
+                      "work-governance/references/development-scratch.md",
+                      "work-governance/references/private-state.md",
+                      "work-governance/references/completion.md"],
+    "diagnosis": ["diagnosing-bugs/SKILL.md", "work-governance/references/diagnosing-bugs.md",
+                  "work-governance/references/testing.md",
+                  "work-governance/references/development-scratch.md",
+                  "work-governance/references/completion.md"],
+    "test_first": ["tdd/SKILL.md", "work-governance/references/testing.md",
+                   "work-governance/references/development-scratch.md",
+                   "work-governance/references/completion.md"],
+    "architecture": ["improve-codebase-architecture/SKILL.md",
+                     "work-governance/references/codebase-design.md",
+                     "work-governance/references/completion.md"],
+    "prototype": ["prototype/SKILL.md", "work-governance/references/prototype.md",
+                  "work-governance/references/development-scratch.md"],
 }
 ASSUMPTIONS = {
     "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, independent-review trigger or scratch artifact operation.",
@@ -46,6 +86,18 @@ ASSUMPTIONS = {
     "commit_reuse": "Direct commit request; completion rules plus candidate-bound review and post-repair evidence already available.",
     "commit_cold": "Direct commit request; completion rules absent; additional checks are determined from candidate evidence.",
     "unfamiliar_implementation": "Discover authority first; after discovery no prior-decision search or other specialist is needed. Discovery output is excluded.",
+    "explicit_grill": "Explicit read-only batch interview; documentation writing is not requested, so documentation routing is not loaded.",
+    "specification": "Explicit synthesis of agreed durable behavior; execution and completion loaded, no draft/scratch output or new interview.",
+    "ticketing": "Explicit ticket generation from an available approved spec; local scratch output, graph validation and execution constraints.",
+    "implementation_from_spec": "Explicit authorized implementation from supplied authority; testing method selected, no new interview, discovery or scratch operation.",
+    "implementation_graph": "Explicit whole-graph implementation with authority and tickets available; sequential execution is valid, no dispatch/worktree method assumed.",
+    "handoff": "Explicit local handoff export; recovery safety and execution contract loaded, no JSON record created merely to export.",
+    "retro": "Explicit read-only retrospective of supplied evidence; no report materialization, scratch operation or automatic edit.",
+    "setup_project": "Explicit setup with tool coverage, scratch/recovery safety and completion; no framework retirement/adoption or cache-storage change.",
+    "diagnosis": "Failure investigation selects regression feedback and local probe artifacts; completion loaded, no unrelated authority discovery.",
+    "test_first": "Requested public-behavior red/green work with local fixtures; testing and completion loaded.",
+    "architecture": "Explicit read-only architecture survey using the design method; no refactor/testing or report materialization.",
+    "prototype": "Explicit disposable local experiment only; no production cutover, so production completion is not loaded.",
 }
 
 
@@ -70,20 +122,22 @@ def build_report(root: Path = ROOT) -> dict:
                           selected_plus_available_words=measure(root, result["files"] + available)["words"])
             routes[name] = result
         platforms[platform] = {"entrypoints": measure(root, entrypoints), "routes": routes}
-    # A skill's name and description both load before any routing decision, so
-    # the catalog budget counts both. See "Bounded instruction loading" in the
-    # adapter contract.
-    catalog: list[str] = []
+    # Source metadata classifies catalog exposure, not observed native loading.
+    catalog_words = {"implicit": 0, "explicit": 0}
     for path in sorted((root / SKILLS).glob("*/SKILL.md")):
         text = path.read_text(encoding="utf-8")
+        frontmatter = text.split("---", 2)[1]
         fields: list[str] = []
         for field in ("name", "description"):
-            match = re.search(rf"(?m)^{field}:\s*(.+)$", text)
+            match = re.search(rf"(?m)^{field}:\s*(.+)$", frontmatter)
             if match:
                 fields.append(match.group(1).strip("\"'"))
-        catalog.append(" ".join(fields))
+        explicit = bool(re.search(r"(?m)^disable-model-invocation:\s*true\s*$", frontmatter))
+        catalog_words["explicit" if explicit else "implicit"] += len(" ".join(fields).split())
     return {"measurement": "modeled selected source files; not whole-session context or native tokens",
-            "catalog_words": sum(len(value.split()) for value in catalog),
+            "catalog_words": sum(catalog_words.values()),
+            "implicit_catalog_words": catalog_words["implicit"],
+            "explicit_catalog_words": catalog_words["explicit"],
             "platforms": platforms}
 
 

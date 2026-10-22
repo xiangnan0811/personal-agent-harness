@@ -7,16 +7,17 @@ work and must never be created merely to classify a request.
 The standard-library helper is `scripts/private_work_state.py` in this skill
 directory. Resolve it from the loaded skill root, never from the project cwd.
 
-It stores records under
-`~/.local/state/personal-agent-harness/private-work-state/` by default, or under
-`$XDG_STATE_HOME/personal-agent-harness/` when configured. This stable path
-avoids Windows Store application virtualization and remains outside project Git
-and the versioned harness source. Records identify a repository with a one-way
-repo key and a workspace key; they never store absolute paths. A task identity
-is independent of the chat session: the same record can be resumed from another
-session or tool. Records contain a short goal, scope, status, revision, durable
-decision references, next action, compact evidence (including optional
-`baseline:head=` / `baseline:branch=` items), blockers, and lifecycle metadata.
+The dedicated default is `<current-checkout-root>/.agent-state/`. Module
+invocations share their checkout's store; each worktree has its own store.
+Non-Git projects use the explicit project directory. Private means untracked
+and nonpublic, not global. Recovery ignores XDG and harness-home overrides;
+project-memory/profile caches retain their global defaults.
+Records identify a repository and workspace through one-way keys, never
+absolute paths. Existing workspace-relative identity is preserved, not rekeyed.
+A task identity is independent of the chat session and can be resumed from
+another session or tool. Records contain a short goal, scope, status, revision,
+durable decision references, next action, compact evidence (including optional
+`baseline:head=` / `baseline:branch=`), blockers and lifecycle metadata.
 Field and list limits reject uncontrolled growth. Each record's core and extension
 together are at most 32 KiB, checked before staging or extension-only replacement;
 the complete store is at most 2 MiB, and the store accepts at most 200 records.
@@ -94,11 +95,59 @@ metadata. The installer does not migrate this private store.
    recorded next action.
 7. `list` returns compact summaries; `show <id>` returns one complete record.
 
-Every command accepts `--state-root` for isolated verification. A state root
-inside a Git repository is rejected.
+Every command accepts `--project` and `--state-root`. `create` and `current`
+require `--project`. Other commands require either an explicit project or an
+explicit state root; there is no implicit cwd selection. Omitting both returns
+exit 2, `Default recovery storage requires --project`. When both are supplied,
+both are validated. Use project-aware normal commands:
+
+```text
+private_work_state.py current --project <project>
+private_work_state.py show <id> --project <project>
+private_work_state.py update <id> --project <project> --expected-revision <n> --next-action <action>
+```
+
+Dedicated project-local roots must have a positively verified ignored directory
+boundary and no tracked entries, including deleted-but-indexed files. Linked,
+reparse, malformed Git metadata, checkout-root, `.git` descendant and project
+ancestor roots are rejected. Git failures are errors, never permission to write.
+Configure precise exclusions through authorized setup; the helper never adds
+ignore rules, force-writes or chooses a fallback. Existing local stores pass
+safety checks before reads; absent reads create no directory, lock or ignore entry.
+These checks are ordinary filesystem safety, not a race-proof security boundary
+or protection against an owner later force-adding private files.
+
+Explicit `--state-root` can inspect a diagnostic/test/legacy store. It does not
+import or migrate it. Never automatically search, copy, move or merge old global
+stores, including remote-matching clones. Source installation performs no recovery
+migration; report that fact when an old store is needed.
 
 For a moved project, `scripts/link_identity.py --kind work-state` can explicitly
 associate the new path key with existing records. Preview first and apply only
 with the expected key. Records are not rewritten, copied, or automatically
 merged. The optional identity-link file is separately bounded to 200 links and
 32 KiB; ordinary recovery resolves it without writing.
+
+If a checkout moves with its `.agent-state`, explicitly associate its identity
+using this same-store mechanism. Preview and rejected apply create nothing and
+preserve all record/extension bytes; authorized association remains locked.
+
+## Explicit handoff storage
+
+Only on an explicit handoff request, exclusively create
+`<recovery-root>/handoffs/<unique-work-id>.md`, at most 32 KiB. Reuse an existing
+record ID when available; otherwise use a collision-resistant safe ID. Never
+overwrite an existing handoff or create a JSON task record merely to export one.
+Apply the same root safety preflight before creation.
+
+Carry the execution contract, exact current candidate/workspace evidence,
+pending action and authoritative source pointers, not transcripts or secrets.
+Process reports/tickets stay in scratch and are referenced rather than copied.
+Return the exact handoff path and a concise resume instruction; do not clear,
+compact or launch a session automatically.
+
+On pickup, validate current facts without reopening settled choices. Missing
+references are evidence gaps: rediscover facts or restore the needed artifact,
+never invent agreement. Pending handoffs survive scratch cleanup; record pruning
+does not sweep arbitrary handoff files. After successful pickup and no further
+need, authorized cleanup deletes only that explicitly owned handoff.

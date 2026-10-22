@@ -1,0 +1,6 @@
+interface:
+  display_name: "Retro"
+  short_description: "Explain friction and propose fixes"
+  default_prompt: "Use $retro for this explicit request: inspect current or supplied session evidence, classify project/harness/incidental friction and propose minimum improvements without editing rules, configuration or documentation."
+policy:
+  allow_implicit_invocation: false

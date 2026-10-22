@@ -91,10 +91,25 @@ def _load_state(home: Path) -> dict[str, Any] | None:
     if not path.exists():
         return None
     value = ic._read_json(path)
-    if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
+    return _validate_state(value, path)
+
+
+def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise InstallError(f"Invalid Grok installation state: {path}")
+    version = value.get("schema_version")
+    if type(version) is not int or version not in {1, 2}:
         raise InstallError(f"Unsupported Grok installation state: {path}")
-    value.setdefault("directories", {})
-    value.setdefault("files", {})
+    fields = {"schema_version", "harness_version", "installed_at", "source_repo",
+              "directories", "files", "last_backup"}
+    if version == 2:
+        fields.add("skipped_skills")
+        ic.validate_skipped_skills(value.get("skipped_skills"))
+    if set(value) != fields:
+        raise InstallError(f"Invalid Grok installation state fields: {path}")
+    ic._parse_semver(value["harness_version"], "installation state harness_version")
+    ic._validate_hash_map(value["directories"], "directories", relative_keys=True)
+    ic._validate_hash_map(value["files"], "files", relative_keys=True)
     return value
 
 
@@ -189,14 +204,16 @@ def _action_digest(home: Path, action: dict[str, Any], ignored_names: set[str] |
     return _file_hash(target)
 
 
-def _assert_recoverable(home: Path, actions: list[dict[str, Any]]) -> list[Path]:
+def _assert_recoverable(
+    home: Path, actions: list[dict[str, Any]], manifest: dict[str, Any] | None = None,
+) -> list[Path]:
     parked_paths: list[Path] = []
     record_path = _transaction_path(home)
     record = ic._read_json(record_path) if record_path.exists() else {}
     backup = Path(record["backup"]) if record.get("backup") else None
     stashes = record.get("unmanaged_stashes") or {}
     for action in actions:
-        ignored = _source_ignores()
+        ignored = _source_ignores(manifest)
         current = _action_digest(home, action, ignored)
         allowed = {action.get("current"), action.get("desired")}
         parked = _parked_dir(home, action)
@@ -251,12 +268,17 @@ def _file_hash(path: Path) -> str | None:
     return ic._sha256(path.read_bytes())
 
 
-def build_plan(home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool = False) -> dict[str, Any]:
+def build_plan(
+    home: Path, repo_root: Path = REPO_ROOT, *,
+    _in_transaction: bool = False, skipped_skills: list[str] | None = None,
+) -> dict[str, Any]:
     home = _validate_home(home)
     if not _in_transaction:
         _ensure_idle(home)
     manifest = _manifest()
     state = _load_state(home)
+    skipped_skills = ic.resolve_skipped_skills(manifest, state, skipped_skills, platform="grok")
+    manifest = ic.select_skill_manifest(manifest, skipped_skills)
     if state is not None and ic._compare_semver(state["harness_version"], manifest["harness_version"]) > 0:
         raise InstallError(
             f"Installed harness {state['harness_version']} is newer than candidate "
@@ -308,6 +330,7 @@ def build_plan(home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool
     payload = json.dumps(
         {
             "harness_version": manifest["harness_version"],
+            "skipped_skills": skipped_skills,
             "home": str(home.resolve()),
             "actions": actions,
             "manifest_digest": ic._sha256(MANIFEST_PATH.read_bytes()),
@@ -321,6 +344,7 @@ def build_plan(home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool
     return {
         "plan_id": hashlib.sha256(payload).hexdigest()[:16],
         "harness_version": manifest["harness_version"],
+        "skipped_skills": skipped_skills,
         "grok_home": str(home),
         "actions": actions,
     }
@@ -378,10 +402,16 @@ def apply_plan(
     repo_root: Path = REPO_ROOT,
     *,
     allow_removals: bool = False,
+    skipped_skills: list[str] | None = None,
 ) -> dict[str, Any]:
+    # Reject stale plans and selection changes before even creating the lock file.
+    plan = build_plan(home, repo_root, skipped_skills=skipped_skills)
+    if plan["plan_id"] != expected_plan:
+        raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
     with ic.installation_lock(home):
         home = _validate_home(home)
-        plan = build_plan(home, repo_root)
+        # Revalidate under the lock using the same resolved selection.
+        plan = build_plan(home, repo_root, skipped_skills=plan["skipped_skills"])
         if plan["plan_id"] != expected_plan:
             raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
         conflicts = [action for action in plan["actions"] if action["status"] == "conflict"]
@@ -394,11 +424,14 @@ def apply_plan(
             raise InstallError(f"Existing unmanaged content requires --adopt-existing: {targets}")
         if any(action["status"] == "remove" for action in plan["actions"]) and not allow_removals:
             raise InstallError("Retired components require explicit --allow-removals")
-        manifest = _manifest()
+        skipped_skills = plan["skipped_skills"]
+        manifest = ic.select_skill_manifest(_manifest(), skipped_skills)
         previous_state = _load_state(home)
         if (
             previous_state is not None
             and previous_state["harness_version"] == plan["harness_version"]
+            and previous_state["schema_version"] == 2
+            and previous_state["skipped_skills"] == skipped_skills
             and all(action["status"] == "unchanged" for action in plan["actions"])
         ):
             return {
@@ -457,7 +490,8 @@ def apply_plan(
                     target.parent.mkdir(parents=True, exist_ok=True)
                     ic._atomic_write(target, source.read_bytes())
             new_state = {
-                "schema_version": 1,
+                "schema_version": 2,
+                "skipped_skills": skipped_skills,
                 "harness_version": manifest["harness_version"],
                 "installed_at": datetime.now(UTC).isoformat(),
                 "source_repo": str(repo_root.resolve()),
@@ -474,6 +508,11 @@ def apply_plan(
                 "last_backup": str(backup),
             }
             ic._atomic_write(_state_path(home), json.dumps(new_state, ensure_ascii=False, indent=2).encode() + b"\n")
+            verified = build_plan(
+                home, repo_root, _in_transaction=True, skipped_skills=skipped_skills,
+            )
+            if any(action["status"] != "unchanged" for action in verified["actions"]):
+                raise InstallError("Post-apply verification failed")
             _write_transaction(home, backup, plan["actions"], committed=True)
             _finish_transaction(home)
         except BaseException as exc:
@@ -494,6 +533,8 @@ def apply_plan(
 
 def _verify_snapshot(backup: Path, metadata: dict[str, Any]) -> None:
     ic._verify_backup_integrity(backup, metadata)
+    if metadata.get("previous_state") is not None:
+        _validate_state(metadata["previous_state"], backup / "metadata.json")
     snapshot = metadata.get("snapshot", {})
     for relative, digest in snapshot.get("directories", {}).items():
         stored = backup / "directories" / relative
@@ -505,8 +546,10 @@ def _verify_snapshot(backup: Path, metadata: dict[str, Any]) -> None:
             raise InstallError(f"Backup file is corrupt; current install was not modified: {relative}")
 
 
-def _installed_matches_state(home: Path, state: dict[str, Any]) -> None:
-    ignores = _source_ignores()
+def _installed_matches_state(
+    home: Path, state: dict[str, Any], manifest: dict[str, Any] | None = None,
+) -> None:
+    ignores = _source_ignores(manifest)
     for relative, digest in state.get("directories", {}).items():
         target = ic._safe_target(home, relative)
         current = ic._tree_hash(target, ignored_names=ignores) if target.exists() else None
@@ -573,6 +616,31 @@ def _restore_backup(home: Path, backup: Path) -> None:
             raise InstallError(f"Restored file verification failed: {relative}")
 
 
+def _rollback_actions(state: dict[str, Any], metadata: dict[str, Any]) -> list[dict[str, Any]]:
+    snapshot = metadata.get("snapshot") or {}
+    manifest = metadata.get("manifest") or {}
+    directories = snapshot.get("directories") or {}
+    files = snapshot.get("files") or {}
+    directory_targets = set(state.get("directories", {})) | set(directories)
+    file_targets = set(state.get("files", {})) | set(files)
+    declared_directories = {item["target"] for item in manifest.get("managed_directories", [])}
+    for relative in snapshot.get("created", []):
+        (directory_targets if relative in declared_directories else file_targets).add(relative)
+    return [
+        {
+            "kind": kind,
+            "target": relative,
+            "current": state.get(field, {}).get(relative),
+            "desired": previous.get(relative),
+        }
+        for kind, field, targets, previous in (
+            ("directory", "directories", directory_targets, directories),
+            ("file", "files", file_targets, files),
+        )
+        for relative in sorted(targets)
+    ]
+
+
 def rollback(home: Path) -> dict[str, Any]:
     with ic.installation_lock(home):
         home = _validate_home(home)
@@ -580,21 +648,22 @@ def rollback(home: Path) -> dict[str, Any]:
         state = _load_state(home)
         if state is None or not state.get("last_backup"):
             raise InstallError("No Grok harness backup is available")
-        _installed_matches_state(home, state)
         backup = Path(state["last_backup"])
         metadata = ic._read_json(backup / "metadata.json")
         _verify_snapshot(backup, metadata)
+        _installed_matches_state(home, state, metadata.get("manifest") or {})
         previous = metadata.get("previous_state")
-        actions = [
-            {
-                "kind": "directory" if relative in state.get("directories", {}) else "file",
-                "target": relative,
-                "current": digest,
-                "desired": (metadata.get("snapshot", {}).get("directories") or {}).get(relative)
-                or (metadata.get("snapshot", {}).get("files") or {}).get(relative),
-            }
-            for relative, digest in {**state.get("directories", {}), **state.get("files", {})}.items()
-        ]
+        actions = _rollback_actions(state, metadata)
+        manifest = metadata.get("manifest") or {}
+        for action in actions:
+            if action["kind"] == "directory" and action["desired"] is not None:
+                action["desired"] = ic._tree_hash(
+                    backup / "directories" / action["target"], ignored_names=_source_ignores(manifest),
+                )
+            if _action_digest(home, action, _source_ignores(manifest)) != action["current"]:
+                raise InstallError(
+                    f"Locally modified managed content will not be overwritten: {action['target']}"
+                )
         _write_transaction(home, backup, actions, restoring=True)
         try:
             _restore_backup(home, backup)
@@ -628,7 +697,7 @@ def recover(home: Path) -> dict[str, Any]:
         actions = record["actions"]
         if not isinstance(actions, list):
             raise InstallError("Invalid transaction actions")
-        parked = _assert_recoverable(home, actions)
+        parked = _assert_recoverable(home, actions, metadata.get("manifest") or {})
         _relocate_parked(backup, parked)
         _restore_backup(home, backup)
         _apply_previous_state(home, metadata.get("previous_state"))
@@ -643,6 +712,7 @@ def _print_plan(plan: dict[str, Any]) -> None:
     print(f"Plan ID: {plan['plan_id']}")
     print(f"Harness version: {plan['harness_version']}")
     print(f"Grok home: {plan['grok_home']}")
+    print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
     for action in plan["actions"]:
         print(f"- {action['status']:9} {action['kind']:9} {action['target']}")
 
@@ -654,10 +724,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expected-plan")
     parser.add_argument("--adopt-existing", action="store_true")
     parser.add_argument("--allow-removals", action="store_true")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--skip-skill", action="append", dest="skipped_skills", metavar="NAME")
+    selection.add_argument("--all-skills", action="store_true")
     args = parser.parse_args(argv)
+    if args.command not in {"plan", "apply"} and (args.skipped_skills is not None or args.all_skills):
+        parser.error("skill selection is only supported for plan/apply")
+    skipped_skills = [] if args.all_skills else args.skipped_skills
     try:
         if args.command == "plan":
-            plan = build_plan(args.grok_home)
+            plan = build_plan(args.grok_home, skipped_skills=skipped_skills)
             _print_plan(plan)
         elif args.command == "apply":
             if not args.expected_plan:
@@ -667,6 +743,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.expected_plan,
                 args.adopt_existing,
                 allow_removals=args.allow_removals,
+                skipped_skills=skipped_skills,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:

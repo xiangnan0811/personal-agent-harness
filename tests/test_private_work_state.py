@@ -8,7 +8,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
-from contextlib import redirect_stderr, redirect_stdout
+from contextlib import chdir, redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
@@ -28,10 +28,20 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.temporary = tempfile.TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.base = Path(self.temporary.name)
-        self.root = self.base / "codex-private-state"
         self.project = self.base / "project"
         self.project.mkdir()
+        self.git(self.project, "init", "--quiet")
+        (self.project / ".gitignore").write_text("/.agent-state/\n", encoding="utf-8")
+        self.root = self.project / ".agent-state"
         self.now = datetime(2026, 9, 3, 12, 0, tzinfo=UTC)
+
+    @staticmethod
+    def git(project: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["git", "-C", str(project), *arguments],
+            capture_output=True, text=True, check=True,
+            env=private_work_state._repo_identity()._isolated_git_env(),
+        )
 
     def create(self, **overrides: object) -> dict[str, object]:
         values: dict[str, object] = {
@@ -70,6 +80,101 @@ class PrivateWorkStateTests(unittest.TestCase):
             self.addCleanup(link.rmdir)
         else:
             self.addCleanup(link.unlink, missing_ok=True)
+
+    def test_direct_mutations_use_the_validated_expandable_root(self) -> None:
+        home = self.project / "api-home"
+        home.mkdir()
+        (self.project / ".gitignore").write_text(
+            "/.agent-state/\n/api-home/recovery/\n", encoding="utf-8"
+        )
+        supplied_root = Path("~/recovery")
+        actual_root = home / "recovery"
+        unchecked_root = self.project / "~"
+        terminal_ids = []
+
+        # Both home spellings keep expanduser portable; the fixture is a real
+        # nested checkout even when TMPDIR lives in source-local Git scratch.
+        with (
+            mock.patch.dict(os.environ, {"HOME": str(home), "USERPROFILE": str(home)}),
+            chdir(self.project),
+        ):
+            self.assertEqual(actual_root, supplied_root.expanduser())
+            self.assertFalse(actual_root.exists())
+            for status in ("completed", "cancelled"):
+                with self.subTest(status=status):
+                    record = private_work_state.create_record(
+                        supplied_root,
+                        project=self.project,
+                        goal=f"Exercise {status} through the direct API",
+                        scope="Expandable recovery root",
+                        next_action="Publish a direct update",
+                        now=self.now,
+                    )
+                    record_id = record["id"]
+                    core = private_work_state._record_path(actual_root, record_id)
+                    extension = private_work_state._extension_path(actual_root, record_id)
+                    self.assertTrue(core.is_file())
+                    self.assertTrue(extension.is_file())
+                    self.assertFalse(unchecked_root.exists())
+
+                    published = {
+                        **record,
+                        "next_action": "Update through the public API",
+                        "revision": record["revision"] + 1,
+                    }
+                    private_work_state._write_full_record(supplied_root, published)
+                    loaded = private_work_state.load_record(actual_root, record_id)
+                    self.assertEqual(published["next_action"], loaded["next_action"])
+                    self.assertEqual(published["revision"], loaded["revision"])
+
+                    with private_work_state.state_lock(supplied_root):
+                        self.assertTrue((actual_root / ".store.lock").is_file())
+                        self.assertFalse(unchecked_root.exists())
+                        updated = private_work_state.update_record(
+                            supplied_root,
+                            record_id,
+                            next_action="Finish the lifecycle",
+                            expected_revision=published["revision"],
+                            now=self.now + timedelta(minutes=1),
+                        )
+                        loaded = private_work_state.load_record(actual_root, record_id)
+                        self.assertEqual(updated["next_action"], loaded["next_action"])
+                        self.assertEqual(updated["revision"], loaded["revision"])
+                        if status == "completed":
+                            terminal = private_work_state.complete_record(
+                                supplied_root,
+                                record_id,
+                                evidence=["Direct API lifecycle observed"],
+                                expected_revision=updated["revision"],
+                                now=self.now + timedelta(minutes=2),
+                            )
+                        else:
+                            terminal = private_work_state.cancel_record(
+                                supplied_root,
+                                record_id,
+                                expected_revision=updated["revision"],
+                                now=self.now + timedelta(minutes=2),
+                            )
+                        self.assertEqual(status, terminal["status"])
+                        self.assertEqual(
+                            updated["revision"] + 1, terminal["revision"]
+                        )
+                        loaded = private_work_state.load_record(actual_root, record_id)
+                        self.assertEqual(status, loaded["status"])
+                        self.assertEqual(terminal["revision"], loaded["revision"])
+                    terminal_ids.append(record_id)
+                    self.assertFalse(unchecked_root.exists())
+
+            with private_work_state.state_lock(supplied_root):
+                removed = private_work_state.prune_completed(
+                    supplied_root, now=self.now + timedelta(days=8)
+                )
+            self.assertCountEqual(terminal_ids, removed)
+            for record_id in terminal_ids:
+                self.assertFalse(private_work_state._record_path(actual_root, record_id).exists())
+                self.assertFalse(private_work_state._extension_path(actual_root, record_id).exists())
+            self.assertEqual([], private_work_state.list_records(actual_root))
+            self.assertFalse(unchecked_root.exists())
 
     def test_process_lock_rejects_a_second_writer_but_not_a_reader(self) -> None:
         self.create()
@@ -456,7 +561,7 @@ class PrivateWorkStateTests(unittest.TestCase):
             self.create(
                 goal="large bounded record",
                 scope="large record capacity test",
-                evidence=[f"{index:02d}" + "x" * 998 for index in range(20)],
+                evidence=[f"{index:02d}" + "x" * 998 for index in range(19)],
                 decision_refs=[f"{index:02d}" + "y" * 498 for index in range(20)],
                 blockers=[f"{index:02d}" + "z" * 998 for index in range(10)],
             )
@@ -567,6 +672,7 @@ class PrivateWorkStateTests(unittest.TestCase):
     def test_named_record_from_another_project_is_not_current(self) -> None:
         other = self.base / "other-project"
         other.mkdir()
+        self.git(other, "init", "--quiet")
         record = self.create()
 
         resolved = private_work_state.resolve_current(self.root, other, record_id=record["id"])
@@ -616,14 +722,20 @@ class PrivateWorkStateTests(unittest.TestCase):
                 self.root, record["id"], status="blocked", expected_revision=record["revision"]
             )
 
-    def test_state_root_inside_project_or_git_repository_is_rejected(self) -> None:
-        (self.project / ".git").mkdir()
-        nested = self.project / ".private-state"
-
-        with self.assertRaisesRegex(private_work_state.StateError, "outside the project"):
-            private_work_state.validate_state_root(nested, self.project)
-        with self.assertRaisesRegex(private_work_state.StateError, "Git repository"):
-            private_work_state.validate_state_root(nested)
+    def test_local_root_shape_allows_dedicated_storage_not_checkout_or_metadata(self) -> None:
+        module = self.project / "services" / "api"
+        module.mkdir(parents=True)
+        self.assertEqual(
+            self.root, private_work_state.validate_state_root(self.root, module)
+        )
+        for root in (self.project, self.project / ".git", self.project / ".git" / "state"):
+            with self.subTest(root=root):
+                with self.assertRaises(private_work_state.StateError):
+                    private_work_state.validate_state_root(root, module)
+                with self.assertRaises(private_work_state.StateError):
+                    private_work_state.validate_state_root(root)
+        with self.assertRaisesRegex(private_work_state.StateError, "ancestor"):
+            private_work_state.validate_state_root(self.base, module)
 
     def test_state_root_reparse_point_or_reparse_ancestor_is_rejected(self) -> None:
         target = self.base / "redirected"
@@ -709,31 +821,268 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.assertEqual("active", json.loads(output.getvalue())["result"]["status"])
         self.assertEqual("active", private_work_state.load_record(self.root, record["id"])["status"])
 
-    def test_default_root_uses_harness_home_override(self) -> None:
-        previous = os.environ.get("PERSONAL_AGENT_HARNESS_HOME")
-        os.environ["PERSONAL_AGENT_HARNESS_HOME"] = str(self.base / "home")
-        self.addCleanup(self._restore_env, "PERSONAL_AGENT_HARNESS_HOME", previous)
+    def test_default_root_uses_checkout_and_ignores_global_overrides(self) -> None:
+        module = self.project / "services" / "api"
+        module.mkdir(parents=True)
+        with mock.patch.dict(os.environ, {
+            "PERSONAL_AGENT_HARNESS_HOME": str(self.base / "harness-home"),
+            "XDG_STATE_HOME": str(self.base / "xdg"),
+        }):
+            self.assertEqual(self.root, private_work_state.default_state_root(self.project))
+            self.assertEqual(self.root, private_work_state.default_state_root(module))
+        self.assertFalse(self.root.exists())
 
-        self.assertEqual(self.base / "home" / "private-work-state", private_work_state.default_state_root())
+    def test_default_root_non_git_unit_branch_uses_explicit_project(self) -> None:
+        # A real directory under source-local scratch inherits the source Git repo.
+        identity = private_work_state._repo_identity()
+        with mock.patch.object(identity, "git_toplevel", return_value=None), mock.patch.object(
+            identity, "git_text", return_value=None
+        ):
+            self.assertEqual(self.root, private_work_state.default_state_root(self.project))
 
-    def test_default_root_avoids_runtime_specific_windows_localappdata(self) -> None:
-        harness_home = os.environ.pop("PERSONAL_AGENT_HARNESS_HOME", None)
-        xdg_home = os.environ.pop("XDG_STATE_HOME", None)
-        self.addCleanup(self._restore_env, "PERSONAL_AGENT_HARNESS_HOME", harness_home)
-        self.addCleanup(self._restore_env, "XDG_STATE_HOME", xdg_home)
+    def test_linked_worktree_has_its_own_default_root(self) -> None:
+        self.git(self.project, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "commit", "--quiet", "--allow-empty", "-m", "fixture")
+        checkout = self.base / "worktree"
+        self.git(self.project, "worktree", "add", "--quiet", "-b", "fixture-worktree", str(checkout))
+        self.assertEqual(checkout / ".agent-state", private_work_state.default_state_root(checkout))
+        self.assertNotEqual(self.root, private_work_state.default_state_root(checkout))
 
-        with mock.patch.object(private_work_state.Path, "home", return_value=self.base / "profile"):
-            self.assertEqual(
-                self.base / "profile" / ".local" / "state" / "personal-agent-harness" / "private-work-state",
-                private_work_state.default_state_root(),
+    def test_default_cli_reads_are_absent_without_creating_any_store(self) -> None:
+        before = sorted(path.relative_to(self.project) for path in self.project.rglob("*"))
+        for command in (["current"], ["list"]):
+            output = io.StringIO()
+            with redirect_stdout(output):
+                self.assertEqual(0, private_work_state.main(
+                    [*command, "--project", str(self.project)]
+                ))
+            result = json.loads(output.getvalue())["result"]
+            self.assertEqual("none" if command == ["current"] else [],
+                             result["outcome"] if command == ["current"] else result)
+        self.assertEqual(before, sorted(path.relative_to(self.project) for path in self.project.rglob("*")))
+
+    def test_cli_default_lifecycle_and_module_store_share_records(self) -> None:
+        def run(*arguments: str) -> object:
+            result = subprocess.run(
+                [sys.executable, "-B", str(HELPER), *arguments],
+                capture_output=True, text=True, check=False,
             )
+            self.assertEqual(0, result.returncode, result.stderr)
+            return json.loads(result.stdout)["result"]
 
-    @staticmethod
-    def _restore_env(name: str, value: str | None) -> None:
-        if value is None:
-            os.environ.pop(name, None)
-        else:
-            os.environ[name] = value
+        record = run("create", "--project", str(self.project), "--goal", "CLI default",
+                     "--scope", "local", "--next-action", "Continue")
+        self.assertTrue((self.root / "records" / f"{record['id']}.json").is_file())
+        module = self.project / "module"
+        module.mkdir()
+        listing = run("list", "--project", str(module))
+        self.assertEqual([record["id"]], [item["id"] for item in listing])
+        shown = run("show", record["id"], "--project", str(module))
+        self.assertEqual(record["id"], shown["id"])
+        updated = run("update", record["id"], "--project", str(self.project),
+                      "--expected-revision", "1", "--next-action", "Updated")
+        self.assertEqual(2, updated["revision"])
+        run("cancel", record["id"], "--project", str(self.project), "--expected-revision", "2")
+        run("prune", "--project", str(self.project))
+
+    def test_cli_never_infers_project_from_cwd(self) -> None:
+        record_id = "20260903T120000Z-12345678"
+        commands = (
+            ["show", record_id], ["list"], ["prune"],
+            ["update", record_id, "--expected-revision", "1", "--next-action", "x"],
+            ["complete", record_id, "--expected-revision", "1"],
+            ["cancel", record_id, "--expected-revision", "1"],
+        )
+        for command in commands:
+            with self.subTest(command=command):
+                error = io.StringIO()
+                with redirect_stderr(error), self.assertRaises(SystemExit) as raised:
+                    private_work_state.main(command)
+                self.assertEqual(2, raised.exception.code)
+                self.assertIn("Default recovery storage requires --project", error.getvalue())
+        self.assertFalse(self.root.exists())
+
+    def test_create_and_current_require_project_even_with_explicit_root(self) -> None:
+        for command in (
+            ["current"],
+            ["create", "--goal", "x", "--scope", "x", "--next-action", "x"],
+        ):
+            with redirect_stderr(io.StringIO()), self.assertRaises(SystemExit) as raised:
+                private_work_state.main([*command, "--state-root", str(self.root)])
+            self.assertEqual(2, raised.exception.code)
+        self.assertFalse(self.root.exists())
+
+    def test_explicit_root_does_not_bypass_project_validation(self) -> None:
+        error = io.StringIO()
+        with redirect_stderr(error):
+            self.assertEqual(2, private_work_state.main([
+                "list", "--state-root", str(self.root),
+                "--project", str(self.base / "missing"),
+            ]))
+        self.assertIn("Project path is not a directory", error.getvalue())
+        self.assertFalse(self.root.exists())
+
+    def test_unignored_mutations_and_existing_reads_fail_without_changes(self) -> None:
+        (self.project / ".gitignore").write_text("", encoding="utf-8")
+        with self.assertRaisesRegex(private_work_state.StateError, "ignored"):
+            self.create()
+        with self.assertRaisesRegex(private_work_state.StateError, "ignored"):
+            with private_work_state.state_lock(self.root):
+                self.fail("Unsafe store lock acquired")
+        self.assertFalse(self.root.exists())
+        self.root.mkdir()
+        before = list(self.root.iterdir())
+        with self.assertRaisesRegex(private_work_state.StateError, "ignored"):
+            private_work_state.list_records(self.root, persist=False)
+        self.assertEqual(before, list(self.root.iterdir()))
+
+    def test_direct_create_rejects_unsafe_project_containment_before_writing(self) -> None:
+        self.root = self.project
+        before = sorted(self.project.iterdir())
+        with self.assertRaises(private_work_state.StateError):
+            self.create()
+        self.assertEqual(before, sorted(self.project.iterdir()))
+
+    def test_existing_mutators_recheck_root_before_any_persistence(self) -> None:
+        record = self.create()
+        before = {p.relative_to(self.root): p.read_bytes()
+                  for p in self.root.rglob("*") if p.is_file()}
+        (self.project / ".gitignore").write_text("", encoding="utf-8")
+        operations = (
+            lambda: private_work_state.update_record(
+                self.root, record["id"], expected_revision=1, next_action="changed"),
+            lambda: private_work_state.complete_record(self.root, record["id"], expected_revision=1),
+            lambda: private_work_state.cancel_record(self.root, record["id"], expected_revision=1),
+            lambda: private_work_state.prune_completed(self.root),
+        )
+        for operation in operations:
+            with self.assertRaisesRegex(private_work_state.StateError, "ignored"):
+                operation()
+        self.assertEqual(before, {p.relative_to(self.root): p.read_bytes()
+                                 for p in self.root.rglob("*") if p.is_file()})
+
+    def test_indexed_deleted_descendants_are_rejected(self) -> None:
+        self.root.mkdir()
+        tracked = self.root / "secret.json"
+        tracked.write_text("private", encoding="utf-8")
+        self.git(self.project, "add", "--force", "--", ".agent-state/secret.json")
+        tracked.unlink()
+        with self.assertRaisesRegex(private_work_state.StateError, "tracked"):
+            private_work_state.assert_writable_state_root(self.root)
+        self.assertEqual([], list(self.root.iterdir()))
+
+    def test_indexed_root_file_is_rejected_even_when_deleted(self) -> None:
+        self.root.write_text("indexed root", encoding="utf-8")
+        self.git(self.project, "add", "--force", "--", ".agent-state")
+        self.root.unlink()
+        with self.assertRaisesRegex(private_work_state.StateError, "tracked"):
+            private_work_state.assert_writable_state_root(self.root)
+        self.assertFalse(self.root.exists())
+
+    def test_literal_root_pathspec_does_not_match_neighbor(self) -> None:
+        special = self.project / "state[1]"
+        neighbor = self.project / "state1"
+        neighbor.mkdir()
+        (neighbor / "tracked").write_text("public", encoding="utf-8")
+        self.git(self.project, "add", "--", "state1/tracked")
+        (self.project / ".gitignore").write_text("/state[[]1]/\n", encoding="utf-8")
+        private_work_state.assert_writable_state_root(special, self.project)
+        self.assertFalse(special.exists())
+
+    def test_file_only_ignore_is_not_a_directory_boundary(self) -> None:
+        (self.project / ".gitignore").write_text("/.agent-state/*.json\n", encoding="utf-8")
+        with self.assertRaisesRegex(private_work_state.StateError, "ignored"):
+            private_work_state.assert_writable_state_root(self.root)
+        self.assertFalse(self.root.exists())
+
+    def test_outer_ignore_does_not_replace_nested_worktree_rules(self) -> None:
+        nested = self.root / "nested"
+        nested.mkdir(parents=True)
+        self.git(nested, "init", "--quiet")
+        destination = nested / ".agent-state"
+        with self.assertRaisesRegex(private_work_state.StateError, "ignored"):
+            private_work_state.assert_writable_state_root(destination, nested)
+        self.assertFalse(destination.exists())
+        (nested / ".gitignore").write_text("/.agent-state/\n", encoding="utf-8")
+        private_work_state.assert_writable_state_root(destination, nested)
+        self.assertFalse(destination.exists())
+
+    def test_malformed_nested_git_metadata_never_falls_back_to_outer_ignore(self) -> None:
+        nested = self.root / "nested"
+        nested.mkdir(parents=True)
+        (nested / ".git").write_text("not Git metadata", encoding="utf-8")
+        destination = nested / "recovery"
+        with self.assertRaises(private_work_state.StateError):
+            private_work_state.assert_writable_state_root(destination)
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(2, private_work_state.main(["list", "--state-root", str(destination)]))
+        self.assertFalse(destination.exists())
+
+    def test_dangling_and_linked_git_markers_are_rejected_lexically(self) -> None:
+        for name, dangling in (("dangling", True), ("linked", False)):
+            with self.subTest(name=name):
+                nested = self.root / name
+                nested.mkdir(parents=True)
+                marker = nested / ".git"
+                target = self.base / f"{name}-target"
+                if dangling:
+                    try:
+                        marker.symlink_to(target, target_is_directory=True)
+                    except OSError as exc:
+                        self.skipTest(f"Cannot create symlink: {exc}")
+                    self.addCleanup(marker.unlink, missing_ok=True)
+                else:
+                    target.mkdir()
+                    self.make_directory_link(marker, target)
+                with self.assertRaisesRegex(private_work_state.StateError, "reparse-point"):
+                    private_work_state.default_state_root(nested)
+                with self.assertRaisesRegex(private_work_state.StateError, "reparse-point"):
+                    private_work_state.assert_writable_state_root(nested / "recovery")
+
+    def test_git_command_failures_cannot_be_confused_with_empty_success(self) -> None:
+        identity = private_work_state._repo_identity()
+        real_run = identity.subprocess.run
+        for command in ("rev-parse", "check-ignore", "ls-files"):
+            for failure in (subprocess.CompletedProcess([], 128, "", "failed"),
+                            FileNotFoundError("git unavailable"),
+                            subprocess.TimeoutExpired("git", 5)):
+                with self.subTest(command=command, failure=type(failure).__name__):
+                    def fail_selected(arguments, **kwargs):
+                        if command in arguments:
+                            if isinstance(failure, Exception):
+                                raise failure
+                            return failure
+                        return real_run(arguments, **kwargs)
+                    with mock.patch.object(identity.subprocess, "run", side_effect=fail_selected):
+                        with self.assertRaises(identity.IdentityError):
+                            identity.assert_ignored_untracked(self.root)
+                    self.assertFalse(self.root.exists())
+
+    def test_shared_safety_isolates_git_environment_and_uses_literal_arguments(self) -> None:
+        identity = private_work_state._repo_identity()
+        real_run = identity.subprocess.run
+        with mock.patch.dict(os.environ, {
+            "GIT_DIR": str(self.base / "bogus"), "GIT_WORK_TREE": str(self.base),
+            "GIT_INDEX_FILE": str(self.base / "bogus-index"),
+        }), mock.patch.object(identity.subprocess, "run", wraps=real_run) as run:
+            identity.assert_ignored_untracked(self.root)
+        for call in run.call_args_list:
+            self.assertNotIn("GIT_DIR", call.kwargs["env"])
+            self.assertNotIn("GIT_WORK_TREE", call.kwargs["env"])
+            self.assertNotIn("GIT_INDEX_FILE", call.kwargs["env"])
+        arguments = [call.args[0] for call in run.call_args_list]
+        self.assertTrue(any(args[-2:] == ["--", ".agent-state/"] for args in arguments))
+        self.assertTrue(any(args[-2:] == ["--", ":(literal).agent-state"] for args in arguments))
+        self.assertFalse(self.root.exists())
+
+    def test_non_git_safety_unit_branch_never_requires_git_binary(self) -> None:
+        identity = private_work_state._repo_identity()
+        # Explicitly unit-test discovery's non-Git result; source-local temp is Git-contained.
+        with mock.patch.object(identity, "git_toplevel", return_value=None), mock.patch.object(
+            identity.subprocess, "run", side_effect=FileNotFoundError("git")
+        ) as run:
+            identity.assert_ignored_untracked(self.base / "missing")
+        run.assert_not_called()
 
 
 if __name__ == "__main__":

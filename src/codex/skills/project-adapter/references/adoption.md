@@ -13,11 +13,13 @@ adopt it and when; each target operation needs explicit authorization.
 2. Prepare the authority-placement, required/optional-platform, compatibility,
    deletion and durable-information choices. Include effective sources that
    contradict declared inheritance and compatibility entrypoints still discovered.
-3. Resolve material choices with the user before edits. Use an available
-   decision-interview skill or ordinary interaction; neither grants authorization.
-4. Keep inventories, decision packets and adoption recovery outside the project;
-   discard or complete them before ordinary development. Do not impose this
-   intake on routine feature work or platform upgrades.
+3. Resolve only material user-owned choices before dependent edits through ordinary
+   interaction; use a deep interview only when explicitly requested. Neither
+   interaction grants additional authorization.
+4. Keep read-only inventories and decision packets in conversation. Authorized
+   temporary reports use project-local development scratch; explicit continuation
+   uses separate project-local recovery. Do not impose this intake on routine
+   feature work, setup or platform upgrades.
 
 Inspect the existing documentation and specification system before recommending
 destinations: actual directories (such as `docs/`, `documents/`, or custom paths),

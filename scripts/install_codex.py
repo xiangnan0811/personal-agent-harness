@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import copy
 import difflib
 import hashlib
 import json
@@ -36,6 +37,12 @@ STATE_FIELDS = {
     "blocks",
     "last_backup",
 }
+STATE_FIELDS_V2 = {*STATE_FIELDS, "skipped_skills"}
+REQUIRED_SKILLS = frozenset({
+    "work-governance", "project-adapter", "project-memory",
+    "independent-review", "pre-commit-review",
+})
+SKILL_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 BACKUP_FIELDS_V1 = {"schema_version", "previous_state", "directories", "blocks"}
 BACKUP_FIELDS_V2 = {*BACKUP_FIELDS_V1, "manifest"}
 HASH_PATTERN = re.compile(r"[0-9a-f]{64}")
@@ -185,11 +192,76 @@ def _validate_hash_map(value: Any, label: str, *, relative_keys: bool) -> dict[s
     return validated
 
 
+def validate_skipped_skills(value: Any) -> list[str]:
+    """Validate saved selection syntax independently of the current catalog."""
+    if not isinstance(value, list):
+        raise InstallError("Invalid skipped_skills: expected a list")
+    seen: set[str] = set()
+    for name in value:
+        if not isinstance(name, str) or SKILL_NAME_PATTERN.fullmatch(name) is None:
+            raise InstallError(f"Invalid skipped skill name: {name!r}")
+        _validate_relative_path(name, "skipped skill name")
+        if name in seen:
+            raise InstallError(f"Duplicate skipped skill name: {name}")
+        seen.add(name)
+    return list(value)
+
+
+def _skill_names(manifest: dict[str, Any]) -> set[str]:
+    return {
+        item["target"].split("/")[1]
+        for item in manifest["managed_directories"]
+        if item["target"].startswith("skills/") and len(item["target"].split("/")) == 2
+    }
+
+
+def resolve_skipped_skills(
+    manifest: dict[str, Any], state: dict[str, Any] | None,
+    requested: list[str] | None, *, platform: str,
+) -> list[str]:
+    """Resolve explicit replacement, saved selection, or the full catalog."""
+    available = _skill_names(manifest)
+    if requested is not None:
+        # Validate before deduplication so malformed/non-string inputs fail closed.
+        if not isinstance(requested, list):
+            raise InstallError("Invalid skipped_skills: expected a list")
+        for name in requested:
+            validate_skipped_skills([name])
+        selected = set(requested)
+        unknown = selected - available
+        if unknown:
+            raise InstallError(f"Unknown skipped skill: {', '.join(sorted(unknown))}")
+    elif state is not None and state["schema_version"] == 2:
+        selected = set(validate_skipped_skills(state["skipped_skills"])) & available
+    else:
+        selected = set()
+    required = selected & REQUIRED_SKILLS
+    if required:
+        raise InstallError(f"Required skills cannot be skipped: {', '.join(sorted(required))}")
+    return sorted(selected)
+
+
+def select_skill_manifest(
+    manifest: dict[str, Any], skipped_skills: list[str],
+) -> dict[str, Any]:
+    """Copy the available catalog without acquiring ownership of skipped skills."""
+    skipped = resolve_skipped_skills(manifest, None, skipped_skills, platform="codex")
+    result = copy.deepcopy(manifest)
+    targets = {f"skills/{name}" for name in skipped}
+    result["managed_directories"] = [
+        item for item in result["managed_directories"] if item["target"] not in targets
+    ]
+    return result
+
+
 def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
-    if set(value) != STATE_FIELDS:
+    schema = value.get("schema_version")
+    if set(value) != (STATE_FIELDS_V2 if schema == 2 else STATE_FIELDS):
         raise InstallError(f"Invalid installation state fields: {path}")
-    if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
+    if type(schema) is not int or schema not in {1, 2}:
         raise InstallError(f"Unsupported installation state schema: {path}")
+    if schema == 2:
+        validate_skipped_skills(value["skipped_skills"])
     for field in ("installed_at", "source_repo", "last_backup"):
         if not isinstance(value.get(field), str) or not value[field]:
             raise InstallError(f"Invalid installation state {field}: {path}")
@@ -198,8 +270,8 @@ def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
         datetime.fromisoformat(value["installed_at"])
     except ValueError as exc:
         raise InstallError(f"Invalid installation state installed_at: {path}") from exc
-    value["directories"] = _validate_hash_map(value["directories"], "directories", relative_keys=True)
-    value["blocks"] = _validate_hash_map(value["blocks"], "blocks", relative_keys=False)
+    _validate_hash_map(value["directories"], "directories", relative_keys=True)
+    _validate_hash_map(value["blocks"], "blocks", relative_keys=False)
     return value
 
 
@@ -532,12 +604,17 @@ def _ensure_idle(codex_home: Path) -> None:
         raise InstallError("Unfinished installation transaction; run recover --codex-home with this home first")
 
 
-def build_plan(codex_home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool = False) -> dict[str, Any]:
+def build_plan(
+    codex_home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool = False,
+    skipped_skills: list[str] | None = None,
+) -> dict[str, Any]:
     codex_home = _validated_codex_home(codex_home)
     if not _in_transaction:
         _ensure_idle(codex_home)
     manifest = _load_manifest(repo_root)
     state = _load_state(codex_home)
+    skipped_skills = resolve_skipped_skills(manifest, state, skipped_skills, platform="codex")
+    manifest = select_skill_manifest(manifest, skipped_skills)
     if state is not None and _compare_semver(state["harness_version"], manifest["harness_version"]) > 0:
         raise InstallError(
             f"Installed harness {state['harness_version']} is newer than candidate "
@@ -616,6 +693,7 @@ def build_plan(codex_home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction
         "harness_version": manifest["harness_version"],
         "codex_home": str(codex_home),
         "actions": actions,
+        "skipped_skills": skipped_skills,
         "manifest_digest": _sha256(_json_bytes(effective)),
         "state_digest": _sha256(_json_bytes(state)),
     }
@@ -1219,10 +1297,19 @@ def recover(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
 def apply_plan(
     codex_home: Path, expected_plan: str, adopt_existing: bool = False,
     repo_root: Path = REPO_ROOT, *, allow_removals: bool = False,
+    skipped_skills: list[str] | None = None,
 ) -> dict[str, Any]:
+    # Reject stale plans and selection changes before even creating the lock file.
+    # _apply_plan rebuilds the plan under the lock to catch intervening changes.
+    plan = build_plan(codex_home, repo_root, skipped_skills=skipped_skills)
+    if plan["plan_id"] != expected_plan:
+        raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
     with installation_lock(codex_home):
         try:
-            return _apply_plan(codex_home, expected_plan, adopt_existing, repo_root, allow_removals=allow_removals)
+            return _apply_plan(
+                codex_home, expected_plan, adopt_existing, repo_root,
+                allow_removals=allow_removals, skipped_skills=plan["skipped_skills"],
+            )
         except OSError as exc:
             raise InstallError(f"Installation preparation failed; check transaction status: {exc}") from exc
 
@@ -1232,10 +1319,10 @@ def _apply_plan(
     expected_plan: str,
     adopt_existing: bool = False,
     repo_root: Path = REPO_ROOT,
-    *, allow_removals: bool = False,
+    *, allow_removals: bool = False, skipped_skills: list[str] | None = None,
 ) -> dict[str, Any]:
     codex_home = _validated_codex_home(codex_home)
-    plan = build_plan(codex_home, repo_root)
+    plan = build_plan(codex_home, repo_root, skipped_skills=skipped_skills)
     if plan["plan_id"] != expected_plan:
         raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
     conflicts = [action for action in plan["actions"] if action["status"] == "conflict"]
@@ -1249,9 +1336,12 @@ def _apply_plan(
     if any(a["status"] == "remove" for a in plan["actions"]) and not allow_removals:
         raise InstallError("Retired components require explicit --allow-removals")
 
-    manifest = _load_manifest(repo_root)
+    skipped_skills = plan["skipped_skills"]
+    manifest = select_skill_manifest(_load_manifest(repo_root), skipped_skills)
     previous_state = _load_state(codex_home)
     if (previous_state is not None and previous_state["harness_version"] == plan["harness_version"]
+            and previous_state["schema_version"] == 2
+            and previous_state["skipped_skills"] == skipped_skills
             and all(a["status"] == "unchanged" for a in plan["actions"])):
         return {"plan_id": plan["plan_id"], "backup": previous_state["last_backup"],
                 "harness_version": plan["harness_version"], "unchanged": True}
@@ -1314,7 +1404,8 @@ def _apply_plan(
                 raise InstallError(f"Post-install action verification failed: {action['target']}")
 
         new_state = {
-            "schema_version": 1,
+            "schema_version": 2,
+            "skipped_skills": skipped_skills,
             "harness_version": manifest["harness_version"],
             "installed_at": datetime.now(UTC).isoformat(),
             "source_repo": str(repo_root.resolve()),
@@ -1329,7 +1420,9 @@ def _apply_plan(
             "last_backup": str(backup),
         }
         _atomic_write(_state_path(codex_home), json.dumps(new_state, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
-        verified = build_plan(codex_home, repo_root, _in_transaction=True)
+        verified = build_plan(
+            codex_home, repo_root, _in_transaction=True, skipped_skills=skipped_skills,
+        )
         not_clean = [action for action in verified["actions"] if action["status"] != "unchanged"]
         intended = {(a["kind"], a["target"], a.get("begin")): a["desired"] for a in plan["actions"]}
         not_clean.extend(a for a in verified["actions"]
@@ -1455,6 +1548,7 @@ def _print_plan(plan: dict[str, Any]) -> None:
     print(f"Plan ID: {plan['plan_id']}")
     print(f"Harness version: {plan['harness_version']}")
     print(f"Codex home: {plan['codex_home']}")
+    print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
     for action in plan["actions"]:
         suffix = f" [{action['begin']}]" if action["kind"] == "block" else ""
         print(f"- {action['status']:9} {action['kind']:9} {action['target']}{suffix}")
@@ -1468,11 +1562,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--adopt-existing", action="store_true")
     parser.add_argument("--show-diff", action="store_true")
     parser.add_argument("--allow-removals", action="store_true")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--skip-skill", action="append", dest="skipped_skills", metavar="NAME")
+    selection.add_argument("--all-skills", action="store_const", const=[], dest="skipped_skills")
     args = parser.parse_args(argv)
+    if args.command not in {"plan", "apply"} and args.skipped_skills is not None:
+        parser.error("--skip-skill and --all-skills are only valid for plan/apply")
 
     try:
         if args.command == "plan":
-            plan = build_plan(args.codex_home)
+            plan = build_plan(args.codex_home, skipped_skills=args.skipped_skills)
             _print_plan(plan)
             if args.show_diff:
                 rendered = render_diff(args.codex_home, plan)
@@ -1480,7 +1579,10 @@ def main(argv: list[str] | None = None) -> int:
         elif args.command == "apply":
             if not args.expected_plan:
                 parser.error("apply requires --expected-plan")
-            result = apply_plan(args.codex_home, args.expected_plan, args.adopt_existing, allow_removals=args.allow_removals)
+            result = apply_plan(
+                args.codex_home, args.expected_plan, args.adopt_existing,
+                allow_removals=args.allow_removals, skipped_skills=args.skipped_skills,
+            )
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
             result = recover(args.codex_home) if args.command == "recover" else rollback(args.codex_home)

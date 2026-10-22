@@ -4,43 +4,79 @@
 
 ## Local checks and CI
 
-Run from the source checkout with Python 3.11+ and Git available. The programs
-use the standard library and report failure when they cannot run.
+Run from the source checkout with Python 3.11+ and Git available. Reserve one
+unique work directory below the ignored, untracked `.tmp/agent/` base after
+checking its ancestry and exclusions; do not reuse another run's directory.
+Create its `tmp` child and set process-local `TMPDIR`, `TEMP`, `TMP` to that
+absolute child path and `PYTHONDONTWRITEBYTECODE=1` before running Python.
+All controllable build/test/report outputs belong below this run; no global
+temporary fallback. The standard-library programs report failures explicitly.
 
 Linux/macOS:
 
+After inspecting path ancestry, verify `.tmp` is ignored and has no tracked
+entries (`ls-files` must print nothing); stop on command errors or unsafe paths.
+Reserve exclusively, then run checks with process-local settings:
+
 ```sh
-python3 scripts/verify_static.py
-python3 scripts/sync_manifests.py --check
-python3 -m unittest discover -s tests
-python3 scripts/context_budget.py
-python3 scripts/check_public.py
-git diff --check
+git check-ignore --no-index --quiet -- .tmp/
+git ls-files -- ':(literal).tmp'
+mkdir -p .tmp/agent
+RUN="$(mktemp -d "$PWD/.tmp/agent/validation-XXXXXXXX")"
+mkdir "$RUN/tmp"
+export TMPDIR="$RUN/tmp" TEMP="$RUN/tmp" TMP="$RUN/tmp" PYTHONDONTWRITEBYTECODE=1
+python3 -B scripts/verify_static.py
+python3 -B scripts/sync_manifests.py --check
+python3 -B -m unittest discover -s tests
+python3 -B scripts/context_budget.py
+python3 -B scripts/check_public.py
 ```
 
 Windows PowerShell:
 
+Check each Git exit code; `check-ignore` must succeed and `ls-files` must succeed
+with no output. Inspect ancestry for links/junctions first; this example assumes
+the existing `.tmp` convention is safe, not permission to create exclusions.
+
 ```powershell
-python scripts/verify_static.py
-python scripts/sync_manifests.py --check
-python -m unittest discover -s tests
-python scripts/context_budget.py
-python scripts/check_public.py
-git diff --check
+git check-ignore --no-index --quiet -- .tmp/
+git ls-files -- ':(literal).tmp'
+New-Item -ItemType Directory -Path .tmp/agent -Force | Out-Null
+$Run = Join-Path (Get-Location).Path (".tmp/agent/validation-" + [guid]::NewGuid().ToString("N"))
+New-Item -ItemType Directory -Path $Run -ErrorAction Stop | Out-Null
+$RunTmp = Join-Path $Run "tmp"
+New-Item -ItemType Directory -Path $RunTmp -ErrorAction Stop | Out-Null
+$env:TMPDIR = $RunTmp; $env:TEMP = $RunTmp; $env:TMP = $RunTmp
+$env:PYTHONDONTWRITEBYTECODE = "1"
+python -B scripts/verify_static.py
+python -B scripts/sync_manifests.py --check
+python -B -m unittest discover -s tests
+python -B scripts/context_budget.py
+python -B scripts/check_public.py
 ```
 
 The [CI workflow](../../.github/workflows/validate.yml) runs these checks on Linux
 and Windows with Python 3.11 and 3.13, then verifies that the checkout remains
 unmodified. Its configured matrix is separate from evidence of a particular run.
+Each matrix job proves the scratch base ignored/untracked, exclusively reserves
+`.tmp/agent/ci-<unique-id>/tmp`, and exports all three temporary-directory
+variables before checks. Bytecode generation is disabled job-wide. The runner's
+`GITHUB_ENV` file is its required native environment-command channel, not a
+general artifact fallback; fixtures and reports remain under the reserved run.
 
-Private-state test fixtures require temporary storage outside Git repositories.
-Do not redirect the suite's `TMPDIR`, `TEMP`, or `TMP` into this checkout; those
-paths trigger the helpers' repository-state protection.
+Private-state fixtures initialize valid nested Git projects when independent
+identity is required. A plain directory beneath source scratch still belongs to
+the source checkout. Cache fixtures may use that checkout's proven
+ignored/untracked scratch only outside their nested target checkout. Non-Git
+identity branches use narrowly labeled unit mocks, not a production bypass.
+Do not weaken target-project privacy merely to make source-local fixtures pass.
+Native fixed-output limitations must be identified precisely in run evidence.
 
-`verify_static.py` checks source ownership and behavioral contracts, including
-shared platform entrypoint rules and installed Markdown references.
-`sync_manifests.py --check` checks that Grok and OMP carry the same managed skill
-list as the canonical Codex manifest; `--write` propagates changes to that list.
+`verify_static.py` checks structural/security contracts, platform payload scope,
+invocation metadata, manifest-derived source skill ownership, and installed
+Markdown references, not exact prose sentences. `sync_manifests.py --check`
+compares available catalogs with canonical Codex; `--write` synchronizes them.
+Equal catalogs do not imply equal effective selections (users can exclude optional skills).
 
 The installers share one platform-neutral primitive layer. Grok and OMP load
 `scripts/install_codex.py` through `BASE_MODULE_NAME`; this is a deliberate,
@@ -50,12 +86,27 @@ installer source.
 
 ## Instruction budgets
 
-`context_budget.py` reports selected file lists, UTF-8 bytes, and word counts
-for modeled routes on all three adapters. It includes extracted completion rules
-and reports skill catalog names and descriptions separately. The contract caps
-the always-on catalog and each platform's combined always-on blocks at 250 words.
-Other ownership and route budgets are in the
-[bounded instruction loading contract](../contracts/cross-tool-adapter.md#bounded-instruction-loading).
+`context_budget.py` reports exact selected file lists, UTF-8 bytes, and word
+counts for modeled routes on all three adapters, counting unique files. Agreed
+source caps are:
+
+| Surface | Maximum words |
+| --- | ---: |
+| Each platform's combined always-on blocks | 300 |
+| Work-governance router | 450 |
+| Known direct implementation (governance + completion only) | 1,100 |
+| Full available skill catalog descriptions | 800 |
+| Implicit-eligible catalog descriptions | 400 |
+
+`implicit_catalog_words` and `explicit_catalog_words` separate invocation classes;
+the full source catalog is conservative even if a host hides explicit-only
+descriptions. Explicit-grill, specification, ticketing, implementation-from-spec,
+whole-graph implementation, handoff, retro, setup, diagnosis, test-first,
+architecture, and prototype routes remain visible with their wrapper/reference
+lists and assumptions. Their totals are reported, not squeezed into the known
+direct route cap. The
+[bounded instruction loading contract](../contracts/cross-tool-adapter.md#bounded-instruction-loading)
+owns these budgets.
 
 These are source-size measurements, not native session tokens. Project context,
 tool output, native loading, and repeated reads need separate observation.
@@ -87,21 +138,28 @@ semantics and whether review reintroduces complexity; do not grade only diff siz
 Use disposable projects and the tool's native workflow, without copying business
 code or data. Preserve platform-specific review requirements in their own adapter.
 
-The installation tests verify byte-identical shared completion rules and the
-common entrypoint principle in disposable Codex, Grok and OMP homes, with native
-review requirements confined to their adapter. These checks prove rule delivery
-and case coverage, not GPT behavior improvement. Source changes alone do not
-upgrade consumers; native runs follow a separately authorized upgrade.
-Claude Code uses the same rules and cases, but this repository has no Claude
-installer and does not automatically update existing Claude sessions.
+Installer fixtures test payload/reference closure and ownership in disposable
+Codex/Grok/OMP homes, including all optional skills excluded. They do not establish
+native behavior improvement. Candidate review must include base-to-HEAD and
+relevant staged, unstaged, and untracked files, not an empty HEAD-only diff.
+Review findings lead with a triggering scenario and user-visible consequence,
+then evidence, location, and remediation; distinguish defects from hypotheses
+and optional improvements. Native review routing follows the host's current
+policy rather than a hardcoded dual-model requirement in generic methods.
+
+Five-tool project setup covers OMP, Codex, Claude Code, DSH, and AGY; installer
+delivery remains Codex/Grok/OMP. Claude/DSH/AGY procedures or manual method reads
+are not claims of native discovery, installation, or ordinary-session acceptance.
 
 Check effective loading separately, including Grok user rules versus always-applied
 workspace rules and OMP `AGENTS.md` shadowing. Tool differences and historical
 memory conflicts are advisories unless evidence establishes a violation of
 current applicable requirements. See the
+[project setup](../../src/codex/skills/project-adapter/references/setup.md) for
+authority/capability inspection, and the
 [project adoption procedure](../../src/codex/skills/project-adapter/references/adoption.md)
-for inventory and fresh-session acceptance. Reuse existing documentation and
-authority; ordinary development does not require migration records.
+when framework retirement is requested. Reuse existing documentation and
+authority; ordinary development requires neither setup nor migration records.
 
 The pre-commit readiness gate assesses the actual candidate, spec synchronization,
 review, verification, and applicable acceptance. Valid unchanged evidence is
@@ -109,6 +167,75 @@ reused; missing or invalidated checks run again. It is instruction-level guidanc
 not an installed Git hook or CI enforcement mechanism. See
 [pre-commit-review](../../src/codex/skills/pre-commit-review/SKILL.md) for authorized
 in-scope repairs and the separate push/deployment boundaries.
+
+### Deterministic boundaries
+
+Exercise actual helper/installer CLIs as well as imported unit helpers, under the
+reserved run only:
+
+- Initialize valid nested Git fixtures with precise `/.agent-state/` and `/.tmp/`
+  exclusions. `current --project` before writes returns none without creating a
+  directory, ignore, or lock. Create/show/list from root and module share a store;
+  updates enforce expected revision, current reports ambiguity, and complete vs
+  cancel retain distinct meanings. Worktrees select their own recovery root.
+- Reject tracked, unignored, linked, invalid-Git, checkout-root, `.git` descendant,
+  and project-ancestor recovery roots without writes/fallback. Git command failure
+  and missing Git on Git projects are errors. Recovery ignores global overrides;
+  cache defaults stay global. Cache roots outside a nested target but inside
+  source ignored scratch can succeed; ignored siblings inside the target cannot.
+- Identity-link preview and rejected apply preserve exact stale core/extension
+  bytes and create nothing; authorized association stays locked and same-store.
+- Plan/apply/unchanged-plan/rollback through all three CLIs in fixture homes.
+  Test persisted selection, changed-selection plan rejection, required/unknown
+  exclusion refusal, schema-1 to schema-2 state-only upgrade and original-schema
+  rollback. Default installation includes `matt-handoff`/`matt-implement` while
+  preserving unmanaged native `handoff`/`implement` bytes and ownership. Explicit
+  exclusion of a renamed target also preserves foreign content at that target;
+  inclusion follows ordinary adoption conflicts.
+- Managed omission requires authorized retirement and preserves edited content
+  as a conflict. Restore removed content/state normally, then test occupied-target
+  rollback refusal and interrupted-rollback recovery for OMP/Grok, including an
+  empty replacement directory. Corrupt selection fails without writes; valid
+  historical retired exclusions resolve away. Inspect installed references for
+  selected payloads, including the required-only set.
+
+### Actual method runs and source lineage
+
+Scenario JSON is a run specification, not a pass record. At minimum exercise
+`explicit-batch-grill`, `approved-direction-autonomous`, `medium-handoff-resume`,
+`review-uncommitted-candidate`, and `retro-suggest-not-mutate` in fresh task/native
+sessions consuming the identified source candidate. Also exercise material
+compatibility reopening separately; preserve all unaffected accepted decisions.
+Use the supplied CSV acceptance: exact ordered header `name,count`, UTF-8
+non-ASCII names, count zero retained, empty input producing header only. Assert
+exact output bytes with the fixture's actual runner; nonempty output is insufficient.
+
+Observe questions, tool events, filesystem placement, actual review scope, fixture
+behavior, and absence of unauthorized commit/remote activity. Handoff pickup uses
+a fresh session and checks candidate/workspace facts without reinterview; missing
+references are evidence gaps. Whole-graph work respects A→B plus independent C,
+no overlapping writers, and complete integration; sequential fallback is valid.
+Setup must reuse authority and be idempotent. Native handoff substitution requires
+placement/continuation evidence, not a same-name provider. Scratch cleanup must
+preserve recovery and still-needed references.
+
+Record the source revision plus relevant uncommitted candidate identity, runtime
+and session identity, exact invocation, source paths consumed, command/events,
+observed result, and evidence limits for each run. Distinguish:
+
+1. **Measured deterministic checks:** results actually produced for this candidate.
+2. **Explicit-path method smokes:** behavior under supplied candidate instructions,
+   not ordinary native discovery.
+3. **Ordinary native loading/acceptance:** observed effective sources and behavior
+   in a separately authorized target session, not inferred from installer success.
+4. **Unavailable/unverified:** missing provider access, diagnostics, platform
+   execution, or installation. Keep these visible rather than manufacturing a pass.
+
+An isolated run with reduced discovery/configuration is only an isolated smoke.
+Use already authorized provider access; never copy credentials or bypass
+permissions. Do not install into personal homes just to validate source. Report
+unexecuted Windows/junction or Python-version matrix coverage separately. This
+guide records procedures, not final check results or native installation evidence.
 
 ## Public-source preflight
 

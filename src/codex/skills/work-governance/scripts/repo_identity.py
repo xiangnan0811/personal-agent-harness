@@ -79,14 +79,98 @@ def git_text(project: Path, *arguments: str) -> str | None:
     return value if result.returncode == 0 and value else None
 
 
+def _assert_directory_path(path: Path) -> Path:
+    """Reject lexical links/non-directories and return the nearest existing directory."""
+    absolute = _lexical_absolute(path)
+    existing = Path(absolute.anchor)
+    for part in absolute.parts[1:]:
+        candidate = existing / part
+        try:
+            metadata = candidate.lstat()
+        except FileNotFoundError:
+            break
+        except OSError as exc:
+            raise IdentityError(f"Cannot inspect directory path: {candidate}") from exc
+        attributes = getattr(metadata, "st_file_attributes", 0)
+        if stat.S_ISLNK(metadata.st_mode) or (
+            attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        ):
+            raise IdentityError(f"Refusing reparse-point directory path: {candidate}")
+        if not stat.S_ISDIR(metadata.st_mode):
+            raise IdentityError(f"Non-directory component in directory path: {candidate}")
+        existing = candidate
+    return existing
+
+
 def git_toplevel(path: Path) -> Path | None:
-    current = _resolved(path)
-    if not current.exists():
-        return None
+    current = _assert_directory_path(path)
     for candidate in (current, *current.parents):
-        if (candidate / ".git").exists():
-            return candidate
+        marker = candidate / ".git"
+        try:
+            metadata = marker.lstat()
+        except FileNotFoundError:
+            continue
+        except OSError as exc:
+            raise IdentityError(f"Cannot inspect Git metadata: {marker}") from exc
+        attributes = getattr(metadata, "st_file_attributes", 0)
+        if stat.S_ISLNK(metadata.st_mode) or (
+            attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        ):
+            raise IdentityError(f"Refusing reparse-point Git metadata: {marker}")
+        if not (stat.S_ISDIR(metadata.st_mode) or stat.S_ISREG(metadata.st_mode)):
+            raise IdentityError(f"Invalid Git metadata: {marker}")
+        return candidate
     return None
+
+
+def _git_result(project: Path, *arguments: str) -> subprocess.CompletedProcess[str]:
+    try:
+        return subprocess.run(
+            ["git", "-C", str(project), *arguments],
+            capture_output=True,
+            text=True,
+            encoding="utf-8",
+            errors="strict",
+            timeout=5,
+            check=False,
+            env=_isolated_git_env(),
+        )
+    except (OSError, subprocess.SubprocessError, UnicodeError) as exc:
+        raise IdentityError(f"Cannot establish Git storage safety: {project}") from exc
+
+
+def assert_ignored_untracked(root: Path) -> None:
+    """Prove an in-worktree directory boundary is ignored and has no indexed entries.
+
+    This is a nonmutating preflight, not a race-proof filesystem boundary.
+    The nearest lexical Git marker wins, including malformed nested metadata.
+    """
+    absolute = _lexical_absolute(root)
+    existing = _assert_directory_path(absolute)
+    containing = git_toplevel(existing)
+    if containing is None:
+        return
+    probe = _git_result(existing, "rev-parse", "--show-toplevel")
+    if probe.returncode != 0 or not probe.stdout.strip():
+        raise IdentityError("Git repository metadata exists but its worktree cannot be established")
+    discovered = _lexical_absolute(Path(probe.stdout.strip()))
+    if discovered != containing:
+        raise IdentityError("Git worktree does not match the nearest repository metadata")
+    if absolute == containing or ".git" in absolute.relative_to(containing).parts:
+        raise IdentityError("Private storage must not be the checkout root or Git metadata")
+    relative = absolute.relative_to(containing).as_posix()
+    ignored = _git_result(
+        containing, "check-ignore", "--no-index", "--quiet", "--", relative + "/"
+    )
+    if ignored.returncode == 1:
+        raise IdentityError(f"Private storage directory must be ignored by its Git worktree: {absolute}")
+    if ignored.returncode != 0:
+        raise IdentityError(f"Cannot check Git ignore rules for private storage: {absolute}")
+    indexed = _git_result(containing, "ls-files", "-z", "--", f":(literal){relative}")
+    if indexed.returncode != 0:
+        raise IdentityError(f"Cannot check Git index for private storage: {absolute}")
+    if indexed.stdout:
+        raise IdentityError(f"Private storage contains tracked Git entries: {absolute}")
 
 
 def _hash_key(*parts: str) -> str:
@@ -116,11 +200,19 @@ def inspect_workspace(
     explicit_id: str | None = None,
     git_text_fn: GitText | None = None,
 ) -> WorkspaceIdentity:
+    _assert_directory_path(project)
     resolved = _resolved(project)
     if not resolved.is_dir():
         raise IdentityError(f"Project path is not a directory: {resolved}")
     git_meta = git_toplevel(resolved)
     git_root = git_meta or resolved
+    if git_meta is not None:
+        discovered = _git_result(resolved, "rev-parse", "--show-toplevel")
+        if (discovered.returncode != 0 or not discovered.stdout.strip()
+                or _lexical_absolute(Path(discovered.stdout.strip())) != git_meta):
+            raise IdentityError(
+                "Git repository metadata exists but repository identity could not be established"
+            )
     try:
         relative = resolved.relative_to(git_root).as_posix()
     except ValueError:

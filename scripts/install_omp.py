@@ -279,10 +279,25 @@ def _load_state(home: Path) -> dict[str, Any] | None:
     if not path.exists():
         return None
     value = ic._read_json(path)
-    if type(value.get("schema_version")) is not int or value["schema_version"] != 1:
+    return _validate_state(value, path)
+
+
+def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
+    if not isinstance(value, dict):
+        raise InstallError(f"Invalid OMP installation state: {path}")
+    version = value.get("schema_version")
+    if type(version) is not int or version not in {1, 2}:
         raise InstallError(f"Unsupported OMP installation state: {path}")
-    value.setdefault("directories", {})
-    value.setdefault("blocks", {})
+    fields = {"schema_version", "harness_version", "installed_at", "source_repo",
+              "directories", "blocks", "last_backup"}
+    if version == 2:
+        fields.add("skipped_skills")
+        ic.validate_skipped_skills(value.get("skipped_skills"))
+    if set(value) != fields:
+        raise InstallError(f"Invalid OMP installation state fields: {path}")
+    ic._parse_semver(value["harness_version"], "installation state harness_version")
+    ic._validate_hash_map(value["directories"], "directories", relative_keys=True)
+    ic._validate_hash_map(value["blocks"], "blocks", relative_keys=False)
     return value
 
 
@@ -301,12 +316,17 @@ def _current_block_hash(home: Path, item: dict[str, Any]) -> str | None:
     return ic._sha256(located.text.replace("\r\n", "\n").encode("utf-8"))
 
 
-def build_plan(home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool = False) -> dict[str, Any]:
+def build_plan(
+    home: Path, repo_root: Path = REPO_ROOT, *,
+    _in_transaction: bool = False, skipped_skills: list[str] | None = None,
+) -> dict[str, Any]:
     home = _validate_home(home)
     if not _in_transaction:
         _ensure_idle(home)
     manifest = _manifest()
     state = _load_state(home)
+    skipped_skills = ic.resolve_skipped_skills(manifest, state, skipped_skills, platform="omp")
+    manifest = ic.select_skill_manifest(manifest, skipped_skills)
     if state is not None and ic._compare_semver(state["harness_version"], manifest["harness_version"]) > 0:
         raise InstallError(
             f"Installed harness {state['harness_version']} is newer than candidate "
@@ -364,6 +384,7 @@ def build_plan(home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool
     payload = json.dumps(
         {
             "harness_version": manifest["harness_version"],
+            "skipped_skills": skipped_skills,
             "home": str(home.resolve()),
             "actions": actions,
             "manifest_digest": ic._sha256(MANIFEST_PATH.read_bytes()),
@@ -377,6 +398,7 @@ def build_plan(home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool
     return {
         "plan_id": hashlib.sha256(payload).hexdigest()[:16],
         "harness_version": manifest["harness_version"],
+        "skipped_skills": skipped_skills,
         "omp_home": str(home),
         "actions": actions,
     }
@@ -464,10 +486,16 @@ def apply_plan(
     repo_root: Path = REPO_ROOT,
     *,
     allow_removals: bool = False,
+    skipped_skills: list[str] | None = None,
 ) -> dict[str, Any]:
+    # Reject stale plans and selection changes before even creating the lock file.
+    plan = build_plan(home, repo_root, skipped_skills=skipped_skills)
+    if plan["plan_id"] != expected_plan:
+        raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
     with ic.installation_lock(home):
         home = _validate_home(home)
-        plan = build_plan(home, repo_root)
+        # Revalidate under the lock using the same resolved selection.
+        plan = build_plan(home, repo_root, skipped_skills=plan["skipped_skills"])
         if plan["plan_id"] != expected_plan:
             raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
         conflicts = [action for action in plan["actions"] if action["status"] == "conflict"]
@@ -480,11 +508,14 @@ def apply_plan(
             raise InstallError(f"Existing unmanaged content requires --adopt-existing: {targets}")
         if any(action["status"] == "remove" for action in plan["actions"]) and not allow_removals:
             raise InstallError("Retired components require explicit --allow-removals")
-        manifest = _manifest()
+        skipped_skills = plan["skipped_skills"]
+        manifest = ic.select_skill_manifest(_manifest(), skipped_skills)
         previous_state = _load_state(home)
         if (
             previous_state is not None
             and previous_state["harness_version"] == plan["harness_version"]
+            and previous_state["schema_version"] == 2
+            and previous_state["skipped_skills"] == skipped_skills
             and all(action["status"] == "unchanged" for action in plan["actions"])
         ):
             return {
@@ -565,7 +596,8 @@ def apply_plan(
                     target.parent.mkdir(parents=True, exist_ok=True)
                     ic._atomic_write(target, text.encode("utf-8"))
             new_state = {
-                "schema_version": 1,
+                "schema_version": 2,
+                "skipped_skills": skipped_skills,
                 "harness_version": manifest["harness_version"],
                 "installed_at": datetime.now(UTC).isoformat(),
                 "source_repo": str(repo_root.resolve()),
@@ -582,6 +614,11 @@ def apply_plan(
                 "last_backup": str(backup),
             }
             ic._atomic_write(_state_path(home), json.dumps(new_state, ensure_ascii=False, indent=2).encode() + b"\n")
+            verified = build_plan(
+                home, repo_root, _in_transaction=True, skipped_skills=skipped_skills,
+            )
+            if any(action["status"] != "unchanged" for action in verified["actions"]):
+                raise InstallError("Post-apply verification failed")
             _write_transaction(home, backup, plan["actions"], committed=True)
             _finish_transaction(home)
         except BaseException as exc:
@@ -602,6 +639,8 @@ def apply_plan(
 
 def _verify_snapshot(backup: Path, metadata: dict[str, Any]) -> None:
     ic._verify_backup_integrity(backup, metadata)
+    if metadata.get("previous_state") is not None:
+        _validate_state(metadata["previous_state"], backup / "metadata.json")
     snapshot = metadata.get("snapshot", {})
     for relative, digest in snapshot.get("directories", {}).items():
         stored = backup / "directories" / relative
@@ -685,16 +724,28 @@ def _rollback_actions(state: dict[str, Any], metadata: dict[str, Any], backup: P
     directories = snapshot.get("directories") or {}
     blocks = snapshot.get("blocks") or {}
     actions: list[dict[str, Any]] = []
-    for relative, digest in state.get("directories", {}).items():
+    directory_targets = set(state.get("directories", {})) | set(directories)
+    block_files = {item["target"] for item in manifest.get("managed_blocks", [])}
+    directory_targets.update(set(snapshot.get("created", [])) - block_files)
+    for relative in sorted(directory_targets):
+        desired = (
+            ic._tree_hash(backup / "directories" / relative, ignored_names=_source_ignores(manifest))
+            if relative in directories else None
+        )
         actions.append(
             {
                 "kind": "directory",
                 "target": relative,
-                "current": digest,
-                "desired": directories.get(relative),
+                "current": state.get("directories", {}).get(relative),
+                "desired": desired,
             }
         )
-    for key, digest in state.get("blocks", {}).items():
+    block_keys = set(state.get("blocks", {})) | set(blocks)
+    for item in manifest.get("managed_blocks", []):
+        if item["target"] in snapshot.get("files", {}) or item["target"] in snapshot.get("created", []):
+            block_keys.add(_block_key(item))
+    for key in sorted(block_keys):
+        digest = state.get("blocks", {}).get(key)
         target, begin = key.split("::", 1)
         info = blocks.get(key) if isinstance(blocks.get(key), dict) else {}
         end = _block_end({"target": target, "begin": begin, "end": info.get("end")}, manifest)
@@ -794,6 +845,11 @@ def rollback(home: Path) -> dict[str, Any]:
         _verify_snapshot(backup, metadata)
         previous = metadata.get("previous_state")
         actions = _rollback_actions(state, metadata, backup)
+        for action in actions:
+            if _action_digest(home, action, manifest) != action["current"]:
+                raise InstallError(
+                    f"Locally modified managed content will not be overwritten: {action['target']}"
+                )
         _write_transaction(home, backup, actions, restoring=True)
         try:
             _restore_backup(home, backup)
@@ -842,6 +898,7 @@ def _print_plan(plan: dict[str, Any]) -> None:
     print(f"Plan ID: {plan['plan_id']}")
     print(f"Harness version: {plan['harness_version']}")
     print(f"OMP agent directory: {plan['omp_home']}")
+    print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
     for action in plan["actions"]:
         suffix = f" [{action['begin']}]" if action["kind"] == "block" else ""
         print(f"- {action['status']:9} {action['kind']:9} {action['target']}{suffix}")
@@ -854,10 +911,16 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--expected-plan")
     parser.add_argument("--adopt-existing", action="store_true")
     parser.add_argument("--allow-removals", action="store_true")
+    selection = parser.add_mutually_exclusive_group()
+    selection.add_argument("--skip-skill", action="append", dest="skipped_skills", metavar="NAME")
+    selection.add_argument("--all-skills", action="store_true")
     args = parser.parse_args(argv)
+    if args.command not in {"plan", "apply"} and (args.skipped_skills is not None or args.all_skills):
+        parser.error("skill selection is only supported for plan/apply")
+    skipped_skills = [] if args.all_skills else args.skipped_skills
     try:
         if args.command == "plan":
-            plan = build_plan(args.omp_home)
+            plan = build_plan(args.omp_home, skipped_skills=skipped_skills)
             _print_plan(plan)
         elif args.command == "apply":
             if not args.expected_plan:
@@ -867,6 +930,7 @@ def main(argv: list[str] | None = None) -> int:
                 args.expected_plan,
                 args.adopt_existing,
                 allow_removals=args.allow_removals,
+                skipped_skills=skipped_skills,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:

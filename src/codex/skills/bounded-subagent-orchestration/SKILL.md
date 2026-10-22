@@ -59,6 +59,28 @@ reproducible command evidence. Inferences must be labeled, and uncovered scope
 or failures must be explicit. Do not inject a large parent transcript when this
 self-contained contract is sufficient.
 
+## Primary-source research
+
+For research questions, identify which allowed primary source can establish each
+material claim: current implementation, authoritative project contract, official
+documentation or a pinned upstream revision. Use search summaries and secondary
+accounts as leads, not substitutes for reading the source that carries the claim.
+Remote sources require authorization within the dispatch boundary above.
+
+Require claim-level citations with exact paths/lines or URLs and versions where
+available. Separate directly observed facts, source assertions and inferences;
+report conflicting sources, missing access and unexamined scope explicitly.
+Prefer stable revision links for version-sensitive behavior. A citation alone
+does not prove that a source supports the conclusion.
+
+Return a compact evidence synthesis in conversation or the host's native result.
+No mandatory report file, background worker or child write authority follows
+from requesting research. If the main is authorized to materialize a report,
+use [development scratch](../work-governance/references/development-scratch.md),
+not a global temporary destination. Main adjudicates evidence and owns decisions.
+See [upstream notices](../work-governance/references/upstream-notices.md) for
+the pinned research-method adaptation.
+
 ## Integrate deliberately
 
 Continue independent main-thread work while children run. When blocked, use

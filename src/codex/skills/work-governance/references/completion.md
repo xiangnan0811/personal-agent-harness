@@ -46,12 +46,20 @@ Inspect an observable slice and repair failures using project checks. UI verifie
 states, interactions and sizes beyond lint/build; backend verifies affected failure,
 permission and idempotency paths; cross-service checks exercise the real contract.
 
-Continue authorized repairs until requirements/checks pass without material unresolved
-issues, then stop. Reinvestigate only for new evidence, candidate/condition changes,
-or explicit expansion; extra confidence is insufficient. Decisions, authorization
-or external blockers remain limits.
+Review the actual candidate: base-to-HEAD plus relevant staged, unstaged and
+untracked material, not HEAD alone. Findings lead with a triggering scenario and
+user-visible consequence, then evidence, location and remediation. Separate
+verified defects, hypotheses and optional improvements. Follow native independent
+review policy without importing another host's provider requirements.
+
+Continue already authorized coding, necessary in-scope repairs, verification and
+applicable review until requirements/checks pass without material unresolved
+issues, then stop. Reports are not approval gates. Reinvestigate only for new
+evidence, candidate/condition changes or explicit expansion; extra confidence is
+insufficient. Respect existing authorization and external blockers.
 Separate local checks from target acceptance; missing required acceptance is no pass.
 
-Use observed results or supplied candidate-bound evidence. Never report an unrun
+Use observed results or supplied candidate-bound evidence. Do not rerun a reported
+failure merely to reconfirm it; run discriminating/relevant checks. Never report an unrun
 command as executed; label inferences and unrun checks. These are instructions,
 not hooks, CI enforcement or a task lifecycle.

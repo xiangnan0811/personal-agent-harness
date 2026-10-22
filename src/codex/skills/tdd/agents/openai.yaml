@@ -1,0 +1,6 @@
+interface:
+  display_name: "TDD"
+  short_description: "Test public behavior in useful slices"
+  default_prompt: "Use $tdd when relevant or requested: choose public-behavior tests with independent expectations, honor test-first work, and use useful vertical red/green cycles with warranted refactoring and real-path feedback."
+policy:
+  allow_implicit_invocation: true

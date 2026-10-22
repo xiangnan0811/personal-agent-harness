@@ -1,12 +1,25 @@
 # Implementation Basis After Trellis
 
-- Status: accepted
+- Status: accepted; automatic-grilling and inherited recovery/adoption-location clauses partially superseded
 - Delivery: included in the `0.9.0` release source.
 - Scope: personal harness behavior in this repository
 
+## Current supersession
+
+The current [cross-tool contract](../contracts/cross-tool-adapter.md) supersedes
+automatic grilling with explicit-only batch interviews and ordinary necessary
+clarification. It also supersedes outside-project recovery/adoption-artifact
+placement inherited from decisions 0001/0002: recovery/handoffs use dedicated
+project-local `.agent-state/`, authorized process material uses project-local
+scratch, and read-only inspection stays in conversation. Memory/profile global
+cache defaults are unchanged; no legacy recovery migration is automatic. Identity,
+revision, ambiguity and authorization decisions below remain in force.
+
+
 ## Context
 
-The private-user-harness and one-time-adoption decisions remain in force.
+The private-user-harness and one-time-adoption decisions remain in force except
+for the superseded clauses identified above and in those records.
 Later review of Trellis, grilling skills, and multi-tool use produced a
 concrete implementation list. This record is that list, not a new lifecycle.
 
@@ -35,8 +48,10 @@ index is not proof that the project has no convention. Seeding may register
 current authority files; it does not scan task history.
 
 Always-on instructions keep triggers and boundaries. Upgrade manuals and
-detailed worktree steps load on demand. Automatic grilling may ask zero
-questions. Explicit grilling does not end because code could be written.
+detailed worktree steps load on demand. **Historical, superseded for automatic
+grilling:** automatic grilling could ask zero questions. Explicit grilling does
+not end merely because code could be written; its current procedure batches
+eligible related decisions without manufacturing questions.
 
 Platform adapters share those semantics. Codex, Grok, and OMP installers are
 source in this repository. Native review, commit, and worktree commands are

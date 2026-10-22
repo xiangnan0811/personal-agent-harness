@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.8",
+  "harness_version": "0.9.9",
   "platform": "grok",
   "managed_directories": [
     {
@@ -34,6 +34,54 @@
     {
       "source": "src/codex/skills/trellis-requirement-routing",
       "target": "skills/trellis-requirement-routing"
+    },
+    {
+      "source": "src/codex/skills/setup-project",
+      "target": "skills/setup-project"
+    },
+    {
+      "source": "src/codex/skills/to-spec",
+      "target": "skills/to-spec"
+    },
+    {
+      "source": "src/codex/skills/to-tickets",
+      "target": "skills/to-tickets"
+    },
+    {
+      "source": "src/codex/skills/matt-implement",
+      "target": "skills/matt-implement"
+    },
+    {
+      "source": "src/codex/skills/implement-spec",
+      "target": "skills/implement-spec"
+    },
+    {
+      "source": "src/codex/skills/matt-handoff",
+      "target": "skills/matt-handoff"
+    },
+    {
+      "source": "src/codex/skills/retro",
+      "target": "skills/retro"
+    },
+    {
+      "source": "src/codex/skills/diagnosing-bugs",
+      "target": "skills/diagnosing-bugs"
+    },
+    {
+      "source": "src/codex/skills/tdd",
+      "target": "skills/tdd"
+    },
+    {
+      "source": "src/codex/skills/codebase-design",
+      "target": "skills/codebase-design"
+    },
+    {
+      "source": "src/codex/skills/improve-codebase-architecture",
+      "target": "skills/improve-codebase-architecture"
+    },
+    {
+      "source": "src/codex/skills/prototype",
+      "target": "skills/prototype"
     }
   ],
   "managed_files": [

@@ -25,36 +25,40 @@ Reuse current authority already available in context rather than repeating
 discovery or memory retrieval. Re-read when unavailable, stale, conflicting,
 or outside the established scope.
 
-The installed work-governance `references/completion.md` owns engineering judgment,
-specification and observable-verification procedures. Implementers read it before
-editing; review and commit skills read it when those requirements are not
-already available as current reference text; project specs alone do not replace
-that text. Specialist skills keep their own role boundaries and do not
-depend on the router. Recovery, upgrades, worktrees, platform diagnostics and
-project-adoption and development-scratch details load only for their operations. Local reference paths
-must remain valid in every installed adapter without the source repository.
+The installed work-governance `references/completion.md` solely owns engineering
+judgment, specification synchronization, quality feedback and stopping. Implementers
+read it before editing; review and commit skills read it when its current text is
+unavailable. Project specs alone do not replace it. The on-demand
+`references/execution.md` owns implementation continuation and carries pointers
+to existing authority, not duplicate transcripts/specs. Specialist skills retain
+their role boundaries without restarting the router. Recovery, upgrades, worktrees,
+platform diagnostics, adoption and scratch details load only for their operations.
+Local reference paths remain valid in every installed adapter without the source
+repository, including when optional wrapper skills are omitted.
 
 Keep work-governance at most 450 whitespace-delimited words and each platform's
-combined always-on blocks at most 250, including titles and metadata. Measure
-the complete known-project implementation path, including extracted completion
-rules: at most 875 words on each platform. This is an absolute design budget,
-not a measured historical reduction; the earlier percentage target had no
-preserved source baseline and is withdrawn. These are source budgets, not native
-token guarantees. Report catalog
-metadata separately; the installed skill catalog of names and descriptions is
-itself an always-on surface and stays at most 250 words in total. Project
-documents, tool outputs and repeated reads are not
-covered. Native acceptance must record actual loaded files and extra reads,
-verify retained behaviors, and disclose unavailable platforms. Static assertions
-and simulated agents do not establish installed fresh-session compliance.
+combined always-on blocks at most 300, including titles and metadata. The complete
+known-project direct implementation path remains governance plus completion only,
+at most 1100 words per platform including its entrypoint. Explicit method-path
+totals are reported separately, not squeezed into the direct-route cap.
+The full source catalog of names/descriptions stays at most 800 words; its
+model-eligible subset stays at most 400. Report implicit and explicit catalog
+words separately; full catalog accounting remains conservative even where a host
+hides explicit-only descriptions. These are finite source budgets, not native
+token guarantees. Project documents, tool outputs and repeated reads are not
+covered. Native acceptance records actual loaded files and extra reads, verifies
+retained behaviors and discloses unavailable platforms. Static assertions and
+simulated agents do not establish installed fresh-session compliance.
 
-Rule ownership: work-governance owns routing; completion owns engineering judgment,
-specification and observable verification; independent-review owns read-only scope and repair
+Rule ownership: work-governance owns routing and execution.md owns implementation
+continuation; completion owns engineering judgment, specification synchronization,
+quality feedback and stopping; independent-review owns read-only scope and repair
 review; pre-commit-review owns candidate identity, evidence reuse and authorized
 repair; project-memory owns retrieval; project-adapter owns discovery and its
-on-demand adoption procedure. Decision-document thresholds stay with
-grill-with-docs. Short role safeguards may repeat; do not duplicate complete
-procedures or introduce a mandatory shared megafile.
+on-demand setup/adoption methods. Grill owns explicit interviews and decision-document
+thresholds. workflows.md is an on-demand human/method index, not another router.
+Short role safeguards may repeat; do not duplicate complete procedures or introduce
+a mandatory shared megafile.
 
 Verification claims must correspond to observed command results or explicitly
 supplied candidate-bound evidence. An inferred failure is not an executed test.
@@ -71,23 +75,28 @@ read-only Git commands, not write-tree or temporary index construction.
 
 ### 2. Shared behavior, local runtime
 
-Shared contracts may define review behavior, evidence requirements, scope
-limits, authorization, and completion criteria. They must not define a tool's
-file-discovery syntax, shell name, permission grammar, sandbox setting, child
-dispatch API, memory switch, or recovery storage format.
+Shared contracts may define review behavior, evidence requirements, scope,
+authorization, completion and project-local artifact placement. They do not
+standardize file-discovery syntax, shell names, permission grammar, sandbox
+settings, child dispatch APIs, memory switches or native recovery serialization.
+The `.agent-state` placement convention below concerns harness continuation
+storage, not a requirement to replace a host's internal recovery implementation.
 
-The same role name may exist on several platforms, but role discovery,
-scheduling, permissions, isolation, and recovery remain platform-local.
+The same role name may exist on several platforms, but discovery, scheduling,
+permissions, isolation and native recovery remain platform-local.
 
-Codex, Grok Build and Claude Code retain their native review workflows.
-Tool-specific review orchestration belongs only in that tool's native
-entrypoint, never in generic skills or shared project instructions.
-Shared contracts retain project quality, evidence and authorization requirements.
+Each tool retains its current native review policy. Provider/model routing and
+eligibility belong to the host, never generic skills or shared project instructions.
+The OMP source block is a thin pointer to current OMP native policy, not a second
+mandatory dual-provider policy. Independent review retains read-only scope,
+actual candidate coverage and evidence requirements; disclose missing required
+coverage rather than claiming another provider's identity.
 
-Claude Code uses the same general engineering rules and acceptance criteria.
-This repository has no Claude installer; source changes do not automatically
-reach its existing sessions. Delivery and effective loading require separately
-authorized adaptation and native acceptance.
+OMP, Codex, Claude Code, DSH and AGY share project setup/authority/capability
+procedures, not a claimed universal discovery layout. Only Codex/Grok/OMP have
+installers here. Other delivery/effective loading needs target diagnostics,
+separate authorization and native acceptance. Manual read-by-path consumption is
+labeled manual, not native discovery. No source edit upgrades existing sessions.
 
 Changes to the harness source authorize only that source checkout. The user
 decides adoption and upgrade timing for each consumer project and platform.
@@ -129,9 +138,9 @@ scratch, including direct specialist work. The reference owns the operational
 placement, exclusion, exception and cleanup procedure; load it only for those
 operations. Read-only scope and nearer project rules remain controlling.
 
-Agent-generated temporary scripts, logs, downloads, screenshots, disposable
-fixtures, path/PID handoff notes, command continuation files and verification
-outputs use one suitable project-root `tmp`, `.tmp`,
+All controllable agent-generated plans, process notes, reports, temporary scripts,
+logs, downloads, screenshots, disposable fixtures, path/PID notes, command
+continuation files and build/test/verification outputs use one project-root `tmp`, `.tmp`,
 `temp` or `.temp` base. Reuse the project convention; otherwise prefer `.tmp`
 among suitable existing bases, then `tmp`, `.temp`, `temp`; default to `.tmp`
 when none is suitable. Each current worktree uses its own root. Work uses unique
@@ -146,9 +155,10 @@ with a module-local base. General write permission does not authorize a differen
 scratch location; an alternative requires explicit location authorization.
 Capacity, access and runtime
 boundaries remain real constraints. Same-filesystem atomic intermediates and
-unconfigurable tool internals have documented exceptions. Native caches, private
-recovery state, indexes and profiles retain their existing contracts; adoption
-inspection does not gain project-write permission.
+unconfigurable tool internals have documented exceptions whose exact paths and
+limitations must be identified, not used as a general fallback. Native caches,
+indexes and profiles retain their contracts. Harness recovery is separate from
+disposable scratch; adoption inspection gains no project-write permission.
 
 Successful work cleans scratch that is no longer needed or in use. Failure,
 interruption and pending handoff retain necessary evidence with paths, purposes
@@ -162,6 +172,53 @@ These are instruction-level constraints, not filesystem interception. Installed
 reference delivery and static checks do not prove native compliance; the
 cross-tool acceptance scenarios exercise placement, concurrency, lifecycle and
 exceptions in authorized disposable projects.
+
+### Separate project-local recovery
+
+Harness recovery defaults to `<current-checkout-root>/.agent-state/`; use the
+inspected Git root, or the explicit project directory for a non-Git project.
+Each worktree has its own store; module invocations share that checkout's store
+without rekeying workspace-relative identities. Private means untracked/nonpublic,
+not global. Dedicated custom recovery roots require explicit selection and normal
+path/ignore/untracked safety; never use the checkout itself, `.git` or an ancestor
+of the project. Normal workflow conventions stay project-local. No auto-ignore,
+global fallback, remote-based merging or automatic legacy-store migration.
+
+Reads of an absent store create nothing. Existing local stores and all mutations
+must pass shape and containing-worktree ignore/untracked checks before use.
+An outer checkout's ignore rules do not authorize a nested worktree's store.
+Git metadata, links, tracked entries or command failures fail closed. This is
+ordinary filesystem safety, not a race-proof boundary or protection from later
+intentional force-add. Preserve bounded records, revision checks, locks,
+interrupted-write behavior, explicit ambiguity and terminal-record retention.
+Project-memory/profile defaults remain global pointer/profile caches, not recovery.
+An explicit legacy `--state-root` is diagnostic selection, not an import operation.
+Cache roots remain outside the whole protected target checkout (or explicit
+non-Git project directory), even when invoked from a module. An explicit cache
+may use another checkout's positively proven ignored/untracked subtree.
+Adapter roots also cannot contain the target project. This path-based exception
+does not alter global cache defaults or distinguish CLI from environment paths.
+All controllable verification temp outputs use one reserved source-local scratch
+run; independent target fixtures are valid nested Git repositories.
+
+Recovery commands resolve roots after parsing: `create/current` require
+`--project`; other commands require explicit `--project` or `--state-root`.
+No cwd default. Both arguments, when supplied, are validated. Identity-link
+preview/rejected apply preserve core/extension bytes; authorized associations
+are locked and same-store, never record moves.
+
+Explicit handoffs use `<recovery-root>/handoffs/<unique-work-id>.md`, at most
+32 KiB each, exclusive creation without overwrite. Reuse an existing record ID
+when useful or use a collision-resistant ID; exporting needs no JSON task record.
+Carry the execution contract, exact candidate/workspace evidence, pending action
+and source pointers, never transcripts/secrets. Process reports/tickets stay in
+scratch and are referenced; retain still-needed artifacts. Missing references are
+evidence gaps, not license to invent prior decisions. Pending handoffs survive
+scratch cleanup and arbitrary handoff files are not swept by JSON pruning.
+Successful pickup may delete only the explicitly owned, no-longer-needed handoff
+through authorized cleanup. A native equivalent must be verified for both
+continuation semantics and output placement before substitution.
+
 
 ### Complete implementation and proportionate safeguards
 
@@ -180,6 +237,52 @@ defaults and degradation, compatibility, retries and races, hashes and artifacts
 review advice, implementation scope, and verification stopping. They distinguish
 unneeded mechanisms from current obligations using small anonymous materials.
 Static delivery checks establish rule and case coverage, not improved model behavior.
+
+### Explicit interviews and autonomous implementation
+
+Governance remains the short routing/authorization owner. Clear authorized work
+proceeds. Research facts and prior authority before asking only necessary ordinary
+clarification through conversation/native questions. An unresolved user-owned
+decision does not automatically invoke `grill-with-docs`.
+
+Grill requires a slash command or unambiguous natural-language grill/stress-test
+request; its source declares `disable-model-invocation: true` and Codex metadata
+sets `policy.allow_implicit_invocation: false`. Host metadata differences need
+observation, not an equivalence assumption. The interview researches first,
+groups useful currently answerable related decisions into a coherent round and
+respects dependencies. Explain examples/consequences before jargon and allow a
+requested demonstration instead of forcing a recommendation. No fixed question
+count, mandatory native question UI, manufactured decisions or dependent questions
+before prerequisites. Finish with concise direction, major details and acceptance;
+prior explicit agreement needs no ceremonial second approval. Read-only interviews
+write no documents and authorize no implementation.
+
+The execution contract carries goal, settled major decisions/reasons, scope and
+exclusions, acceptance, authorization boundaries, delegated technical choices and
+genuinely unresolved decisions, using pointers to current authority. Small work
+needs no artifact. Medium work may stay in-session, use a spec or hand off directly;
+large work may use spec → tickets → implementation. Choose from uncertainty,
+dependencies and session needs, not file counts; explicit user route choices govern.
+No mandatory spec, ticket, tracker or interview.
+
+After agreed direction and implementation authorization, continue through coding,
+necessary repairs, verification and applicable review. Reports are not gates.
+Reask only when new evidence invalidates a material assumption, current authority
+cannot settle it, and user-owned behavior/scope/compatibility/risk/external
+authorization changes. Explain the changed scenario and impact, pause only
+dependent work and preserve unaffected decisions. Missing evidence calls for
+research, not a preference question; recoverable implementation choices stay
+agent-owned. Use supplied candidate-bound failures without rerunning merely to
+reconfirm the user; perform discriminating/relevant checks.
+
+Unfamiliar/large work may stage discovery/prototypes before dependent
+implementation. Mid-implementation pauses require an expressly agreed milestone
+or the material-change condition above. New sessions/tools/workers validate facts
+without reopening settled choices. Whole-spec execution respects a validated
+dependency frontier and nonoverlapping writers, with sequential fallback when
+native implementation dispatch/isolation is unsuitable. It never silently
+reduces the graph or implies branch/worktree/commit/merge authorization.
+
 
 ### Specification synchronization
 
@@ -259,6 +362,20 @@ review facilities. A capability supplied by one platform is not a prerequisite
 for another platform. A missing optional capability is reported as an evidence
 limit, not silently emulated with an unrelated tool.
 
+Explicit project setup inspects and reuses one authority, spec homes, manifest-owned
+checks and local artifact conventions. It proposes concrete changes before
+authorized application, creates no empty recovery/task tree, and is idempotent.
+Absent authority defaults to a proposed root `AGENTS.md`, not an automatically
+created second system. Capability evidence records effective sources, providers,
+overlaps, invocation/storage constraints and missing diagnostics.
+
+Setup procedures cover OMP, Codex, Claude Code, DSH and AGY; existing Grok support
+remains. Only Codex/Grok/OMP installers are expanded. Claude/DSH/AGY reuse verified
+available sources or separately authorized host-supported delivery established
+from target diagnostics. Unknown discovery means unavailable/unverified native
+coverage and explicit read-by-path manual consumption when possible, not invented
+configuration or global installers. Same-name commands do not prove equivalence.
+
 ### 4. Native child-agent dispatch
 
 Child agents are dispatched only through the current platform's supported
@@ -281,17 +398,20 @@ do not ask the user to repeat it; conflicts are investigated and reported.
 
 Follow the current tool's native review workflow and current project requirements.
 Use an independent read-only review when explicitly requested or required by the
-project. A comprehensive review starts from the
-complete relevant change, not only the reported symptom: inventory sibling
+project. Preserve actual candidate coverage: relevant base-to-HEAD changes plus
+staged, unstaged and untracked material; HEAD-only review is insufficient.
+A comprehensive review starts from the complete relevant change, not only the
+reported symptom: inventory sibling
 behaviors and variants, shared callers, query or workflow modes, persistence,
 exports, retries, batch paths, contracts, tests, configuration, and operational
 evidence. The reviewer records coverage and evidence limits before concluding;
 missing coverage or target-environment evidence remains a blocker or explicit
 limit. The reviewer does not write or delegate the review.
 Review checks duplicate guarantees, silent correction, speculative compatibility,
-unnecessary state and abstraction. Findings explain current triggers, actual
-impact and responsibility. Uncertain hypotheses and optional hardening remain
-clearly labeled and do not become blocking defects merely through review.
+unnecessary state and abstraction. Each finding leads with a concrete triggering
+scenario and user-visible consequence, then evidence, location, responsibility
+and remediation. Distinguish verified defects, hypotheses and optional improvements;
+uncertain hardening does not become blocking merely through review.
 Repair review reuses valid coverage; reopen investigation for new evidence,
 candidate or condition changes, or an explicit expanded request. After current
 requirements and necessary checks pass without material unresolved issues, stop.
@@ -344,10 +464,11 @@ do not claim completion while a required check remains unverified.
 For command-based verification, record the interpreter or runtime version, exact
 command, working directory, and necessary non-secret environment settings.
 Inspect side effects before execution. When isolation changes those conditions,
-verify equivalence instead of assuming it. Reproduce a reported failure under
-the documented conditions, safely or in an authorized disposable copy, before
-blaming the documented command. If this is unavailable, report the changed
-conditions and the unresolved cause rather than inventing a diagnosis.
+investigate equivalence instead of assuming it. Treat supplied candidate-bound
+failure evidence as ground truth; do not rerun merely to reconfirm it. Use safe,
+authorized discriminating probes for the cause and relevant post-repair checks.
+If unavailable, report changed conditions and unresolved cause rather than inventing
+a diagnosis.
 
 ### 7. Upgrade policy
 
@@ -372,6 +493,45 @@ not required when the project contract and native acceptance remain valid.
 An upstream framework may be evaluated as a source of ideas or a compatibility
 layer, but it is not the authority for the project's durable contracts.
 
+### Selected skill delivery
+
+The three manifests declare the same available twenty-skill catalog, not identical
+effective selections. Required unskippable reference owners are `work-governance`,
+`project-adapter`, `project-memory`, `independent-review` and `pre-commit-review`.
+Other skills may be excluded by explicit user/native-equivalence selection.
+Shared references remain under required owners, with closed acyclic installed links.
+
+Installer `plan/apply` accept repeatable `--skip-skill NAME` or mutually exclusive
+`--all-skills`; rollback/recover reject selection flags. Supplied names replace the
+whole exclusion set; omission reuses saved selection. Unknown/path-like/required
+names are rejected; duplicate requested names normalize to sorted unique names.
+Valid retired names in saved selections are dropped when absent from the catalog.
+
+Without saved selection, all three installers include the full catalog on fresh
+install and schema-1 upgrade. Harness `matt-handoff` and `matt-implement` use
+distinct names to preserve native `/handoff` and bundled `/implement`; no aliases
+claim those native names. Confirmed analogous provider collisions use distinct
+harness names rather than overwriting or disabling native capabilities.
+Explicit selection overrides defaults; skipped unmanaged content stays
+untouched/unowned. Native substitution still requires observed behavioral
+equivalence. Selection is not automatic provider discovery.
+
+Resolved exclusions participate in plan identity even when actions match. A changed
+selection invalidates apply before writes. Installation state schema 2 adds required
+`skipped_skills`; exact schema-1 state remains readable without mutation. Selection
+syntax is validated independently of today's catalog. Backups preserve previous
+schema/value and rollback restores it semantically unchanged. State-only migrations
+and selection changes cannot disappear as payload no-ops.
+
+Omitting an owned skill is retirement: show removal, require `--allow-removals`,
+and refuse local edits/missing retired content. Re-inclusion uses normal adoption
+and conflict rules. Rollback/recover use recorded actions/manifests, not today's
+selection. Restoration and interruption guards cover current targets plus every
+backup-touched retired target. A target expected absent must remain absent, even
+if its new occupant is an empty directory or replacement native provider.
+OMP retains block-granular restoration and unrelated text.
+
+
 ### 8. One-time project adoption
 
 Project adoption or migration is a separate, one-time activity. It is not the
@@ -387,12 +547,11 @@ project edit, it records enough evidence to establish:
 - platform-specific adapters and cross-platform inheritance boundaries;
 - current contracts, tests, build entrypoints, and relevant Git state.
 
-After that inspection, unresolved material choices must be presented to the
-user before migration edits begin. This includes authority placement, which
-platforms are enabled, compatibility retention, deletion scope, and what
-information is durable. A decision-interview skill is useful but optional; a
-platform may ask the same questions through its ordinary user interaction when
-the skill is unavailable.
+After inspection, present only unresolved material user-owned choices before
+migration edits. These include authority placement, enabled platforms,
+compatibility retention, deletion scope and durable information. Ordinary
+clarification suffices; invoke a deep decision interview only on explicit request.
+Prior agreement carries forward without another ceremonial approval.
 
 Inspect the existing documentation and specification system: actual `docs/`,
 `documents/` or custom directories, indexes, authority links and documentation
@@ -404,10 +563,11 @@ system exists, recommend and confirm a minimal home. Suggest broader documentati
 debt as a separate task after harness migration rather than silently restructuring
 it. Migration-caused broken links remain within the authorized repair scope.
 
-The migration session must not create or modify project files while those
-choices remain unresolved. Its inventory, decision packet, temporary prompts,
-and migration-only recovery state stay outside the project or are discarded
-before normal development resumes.
+Do not edit project authority or migration targets while those choices remain
+unresolved. Read-only inspection keeps its inventory/decision packet in conversation.
+Separately authorized materialization uses project-local scratch; necessary recovery
+and explicit handoffs use the dedicated project-local recovery store, not a global
+substitute. Do not create artifacts merely to prove inspection occurred.
 
 Repository cleanup alone does not establish that the old workflow is inactive.
 Use native loading evidence to identify relevant project-scoped memory outside
@@ -440,7 +600,7 @@ conflicts and unobservable behavior without edits or publication.
 Separate automated results, advisories and evidence limits from manual results.
 Manual acceptance is recommended, not a new blocking gate unless the user
 explicitly required it. The runtime handoff template is in the project adapter's
-`references/adoption.md`; migration prompts stay outside project workflow.
+`references/adoption.md`; migration prompts remain temporary process artifacts.
 
 ### 9. Project topology and platform availability
 

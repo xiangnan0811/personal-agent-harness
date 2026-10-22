@@ -43,6 +43,7 @@ class ReviewRegressionTests(unittest.TestCase):
     def test_heading_anchor_after_seed_is_valid(self) -> None:
         project = self.base / "project"
         project.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=project, stdout=subprocess.DEVNULL)
         (project / "AGENTS.md").write_text("# Agents\n", encoding="utf-8")
         decisions = project / "docs" / "decisions"
         decisions.mkdir(parents=True)
@@ -79,6 +80,7 @@ class ReviewRegressionTests(unittest.TestCase):
     def test_complete_requires_matching_revision(self) -> None:
         project = self.base / "project"
         project.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=project, stdout=subprocess.DEVNULL)
         record = state.create_record(
             self.base / "state",
             project=project,
@@ -471,6 +473,7 @@ class ReviewRegressionTests(unittest.TestCase):
     def test_old_helper_successive_updates_do_not_share_revision(self) -> None:
         project = self.base / "project-rev"
         project.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=project, stdout=subprocess.DEVNULL)
         record = state.create_record(
             self.base / "state",
             project=project,
@@ -910,6 +913,7 @@ class ReviewRegressionTests(unittest.TestCase):
     def test_update_without_revision_is_rejected(self) -> None:
         project = self.base / "rev-project"
         project.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=project, stdout=subprocess.DEVNULL)
         record = state.create_record(
             self.base / "state", project=project, goal="work", scope="scope", next_action="do"
         )

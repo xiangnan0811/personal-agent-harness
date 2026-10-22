@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import importlib.util
+import json
 import re
 import sys
 import tempfile
@@ -16,6 +17,13 @@ SKILLS = ROOT / "src/codex/skills"
 
 def words(path: Path) -> int:
     return len(path.read_text(encoding="utf-8").split())
+
+
+def load_budget():
+    spec = importlib.util.spec_from_file_location("context_budget", ROOT / "scripts/context_budget.py")
+    module = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(module)
+    return module
 
 
 class ContextBudgetTests(unittest.TestCase):
@@ -66,45 +74,24 @@ class ContextBudgetTests(unittest.TestCase):
             with self.assertRaisesRegex(AssertionError, "Circular installed reference"):
                 self.assert_installed_references(skills)
 
-    def test_native_entry_and_evidence_regressions_have_explicit_guards(self) -> None:
-        for relative in ('src/codex/agents-blocks/work-governance.md',
-                         'src/grok/rules/personal-agent-harness.md',
-                         'src/omp/agents-blocks/personal-agent-harness.md'):
-            text = ' '.join((ROOT / relative).read_text().split())
-            self.assertIn('implementation request', text)
-            self.assertIn('before editing', text)
-            self.assertIn('earlier in this session', text)
-        for name in ('independent-review', 'pre-commit-review'):
-            text = ' '.join((SKILLS / name / 'SKILL.md').read_text().split())
-            self.assertIn('reference text', text)
-        completion = ' '.join((SKILLS / 'work-governance/references/completion.md').read_text().split())
-        self.assertIn('Never report an unrun command as executed', completion)
-        precommit = (SKILLS / 'pre-commit-review/SKILL.md').read_text()
-        self.assertIn('read-only assessment', precommit)
-        self.assertIn('git ls-files --stage', precommit)
-        self.assertIn('git diff --cached --exit-code <evidence-tree>', precommit)
 
     def test_frequent_router_budget(self) -> None:
         self.assertLessEqual(words(SKILLS / "work-governance/SKILL.md"), 450)
 
     def test_always_on_platform_budgets(self) -> None:
         codex = sum(words(p) for p in (ROOT / "src/codex/agents-blocks").glob("*.md"))
-        self.assertLessEqual(codex, 250)
+        self.assertLessEqual(codex, 300)
         for relative in ("src/grok/rules/personal-agent-harness.md",
                          "src/omp/agents-blocks/personal-agent-harness.md"):
             with self.subTest(platform=relative):
-                self.assertLessEqual(words(ROOT / relative), 250)
+                self.assertLessEqual(words(ROOT / relative), 300)
 
-    def test_skill_catalog_budget(self) -> None:
-        # A skill's name and description both load before any routing decision.
-        total = 0
-        for path in sorted(SKILLS.glob("*/SKILL.md")):
-            text = path.read_text(encoding="utf-8")
-            for field in ("name", "description"):
-                match = re.search(rf"(?m)^{field}:\s*(.+)$", text)
-                self.assertIsNotNone(match, f"Missing {field}: {path}")
-                total += len(match.group(1).strip("\"'").split())
-        self.assertLessEqual(total, 250)
+    def test_skill_catalog_budgets(self) -> None:
+        report = load_budget().build_report(ROOT)
+        self.assertLessEqual(report["catalog_words"], 800)
+        self.assertLessEqual(report["implicit_catalog_words"], 400)
+        self.assertEqual(report["catalog_words"],
+                         report["implicit_catalog_words"] + report["explicit_catalog_words"])
 
     def test_known_project_implementation_includes_completion_rules(self) -> None:
         # Absolute source budget; no unverifiable historical percentage claim.
@@ -112,31 +99,38 @@ class ContextBudgetTests(unittest.TestCase):
         paths = [*(ROOT / "src/codex/agents-blocks").glob("*.md"),
                  SKILLS / "work-governance/SKILL.md",
                  SKILLS / "work-governance/references/completion.md"]
-        self.assertLessEqual(sum(words(p) for p in paths), 875)
+        self.assertLessEqual(sum(words(p) for p in paths), 1100)
 
-    def test_references_survive_each_platform_install(self) -> None:
-        # Source-relative links must work in an installed home without the repo.
+    def test_references_survive_each_platform_and_optional_selection(self) -> None:
+        # Check installed payloads, not source links that may accidentally resolve
+        # against excluded skills. All optional methods may be omitted together.
+        manifest = json.loads((ROOT / "harness/manifest.json").read_text(encoding="utf-8"))
+        required = {"work-governance", "project-adapter", "project-memory",
+                    "independent-review", "pre-commit-review"}
+        optional = sorted(Path(item["target"]).name for item in manifest["managed_directories"]
+                          if Path(item["target"]).name not in required)
         for platform in ("codex", "grok", "omp"):
-            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as temporary:
-                spec = importlib.util.spec_from_file_location(
-                    f"context_install_{platform}", ROOT / f"scripts/install_{platform}.py")
-                module = importlib.util.module_from_spec(spec)
-                sys.modules[spec.name] = module
-                spec.loader.exec_module(module)
-                home = Path(temporary) / "home"
-                home.mkdir()
-                plan = module.build_plan(home, ROOT)
-                module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-                self.assert_installed_references(home / "skills")
-                for name in ("completion.md", "platform-adapters.md", "development-scratch.md"):
-                    installed = home / "skills/work-governance/references" / name
-                    self.assertEqual((SKILLS / "work-governance/references" / name).read_bytes(),
-                                     installed.read_bytes())
+            spec = importlib.util.spec_from_file_location(
+                f"context_install_{platform}", ROOT / f"scripts/install_{platform}.py")
+            module = importlib.util.module_from_spec(spec)
+            sys.modules[spec.name] = module
+            spec.loader.exec_module(module)
+            for skipped in (None, [], optional):
+                with self.subTest(platform=platform, skipped=skipped), tempfile.TemporaryDirectory() as temporary:
+                    home = Path(temporary) / "home"
+                    home.mkdir()
+                    plan = module.build_plan(home, ROOT, skipped_skills=skipped)
+                    module.apply_plan(home, plan["plan_id"], repo_root=ROOT,
+                                      skipped_skills=skipped)
+                    self.assert_installed_references(home / "skills")
+                    selected = {item["target"].removeprefix("skills/")
+                                for item in manifest["managed_directories"]} - set(plan["skipped_skills"])
+                    self.assertEqual(selected, {path.name for path in (home / "skills").iterdir()})
+                    if skipped == optional:
+                        self.assertEqual(required, selected)
 
     def test_report_counts_extracted_rules_and_all_delivery_surfaces(self) -> None:
-        spec = importlib.util.spec_from_file_location("context_budget", ROOT / "scripts/context_budget.py")
-        module = importlib.util.module_from_spec(spec)
-        spec.loader.exec_module(module)
+        module = load_budget()
         report = module.build_report(ROOT)
         self.assertEqual({"codex", "grok", "omp"}, set(report["platforms"]))
         route = report["platforms"]["codex"]["routes"]["known_implementation"]
@@ -149,7 +143,7 @@ class ContextBudgetTests(unittest.TestCase):
                          reuse["selected_plus_available_words"])
         self.assertTrue(reuse["assumptions"])
         for platform in report["platforms"].values():
-            self.assertLessEqual(platform["routes"]["known_implementation"]["words"], 875)
+            self.assertLessEqual(platform["routes"]["known_implementation"]["words"], 1100)
             # The engineering procedure remains in the measured mandatory path.
             self.assertEqual(set(platform["entrypoints"]["files"]) | {
                 "src/codex/skills/work-governance/SKILL.md",
@@ -163,6 +157,62 @@ class ContextBudgetTests(unittest.TestCase):
                 self.assertNotIn("baseline_file_count", measured)
                 self.assertNotIn("additional_file_count", measured)
                 self.assertNotIn("reduction_percent", measured)
+
+    def test_measure_counts_each_selected_file_once(self) -> None:
+        module = load_budget()
+        path = "src/codex/skills/work-governance/references/completion.md"
+        measured = module.measure(ROOT, [path, path])
+        self.assertEqual([path], measured["files"])
+        self.assertEqual(1, measured["file_count"])
+        self.assertEqual(words(ROOT / path), measured["words"])
+        self.assertEqual(len((ROOT / path).read_bytes()), measured["bytes"])
+
+    def test_catalog_exposure_counts_only_frontmatter(self) -> None:
+        module = load_budget()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            for name, explicit in (("implicit", False), ("explicit", True)):
+                skill = root / module.SKILLS / name / "SKILL.md"
+                skill.parent.mkdir(parents=True)
+                flag = "disable-model-invocation: true\n" if explicit else ""
+                skill.write_text(f"---\nname: {name}\ndescription: Two words\n{flag}---\n"
+                                 "description: This body field must not count\n", encoding="utf-8")
+            # Isolate catalog arithmetic from route loading without fabricating
+            # source-route files in this narrow unit fixture.
+            from unittest.mock import patch
+            with patch.object(module, "ENTRYPOINTS", {}):
+                report = module.build_report(root)
+            self.assertEqual(6, report["catalog_words"])
+            self.assertEqual(3, report["implicit_catalog_words"])
+            self.assertEqual(3, report["explicit_catalog_words"])
+
+    def test_new_method_routes_report_wrappers_and_selected_references(self) -> None:
+        module = load_budget()
+        methods = {
+            "explicit_grill": ("grill-with-docs", "grill-with-docs/references/decision-interview.md"),
+            "specification": ("to-spec", "work-governance/references/specification.md"),
+            "ticketing": ("to-tickets", "work-governance/references/ticket-slicing.md"),
+            "implementation_from_spec": ("matt-implement", "work-governance/references/execution.md"),
+            "implementation_graph": ("implement-spec", "work-governance/references/ticket-slicing.md"),
+            "handoff": ("matt-handoff", "work-governance/references/handoff.md"),
+            "retro": ("retro", "work-governance/references/retrospective.md"),
+            "setup_project": ("setup-project", "project-adapter/references/setup.md"),
+            "diagnosis": ("diagnosing-bugs", "work-governance/references/diagnosing-bugs.md"),
+            "test_first": ("tdd", "work-governance/references/testing.md"),
+            "architecture": ("improve-codebase-architecture", "work-governance/references/codebase-design.md"),
+            "prototype": ("prototype", "work-governance/references/prototype.md"),
+        }
+        for platform in module.build_report(ROOT)["platforms"].values():
+            for name, (wrapper, reference) in methods.items():
+                with self.subTest(route=name):
+                    route = platform["routes"][name]
+                    self.assertIn(module.SKILLS + wrapper + "/SKILL.md", route["files"])
+                    self.assertIn(module.SKILLS + reference, route["files"])
+                    self.assertTrue(route["assumptions"])
+                    self.assertEqual(len(set(route["files"])), route["file_count"])
+                    self.assertEqual(sum(words(ROOT / path) for path in route["files"]), route["words"])
+                    self.assertEqual(sum(len((ROOT / path).read_bytes()) for path in route["files"]),
+                                     route["bytes"])
 
 
 if __name__ == "__main__":

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import importlib.util
+import subprocess
 import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
@@ -40,6 +41,9 @@ class V03BehaviorTests(unittest.TestCase):
         self.base = Path(self.temporary.name)
         self.project = self.base / "project"
         self.project.mkdir()
+        subprocess.check_call(
+            ["git", "init", "-b", "main", str(self.project)], stdout=subprocess.DEVNULL
+        )
         self.now = datetime(2026, 9, 4, 4, 0, tzinfo=UTC)
 
     def test_cross_session_recovery_is_bounded_and_project_keyed(self) -> None:

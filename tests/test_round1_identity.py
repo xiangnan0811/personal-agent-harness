@@ -8,6 +8,7 @@ import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from unittest import mock
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -121,7 +122,7 @@ class Round1IdentityTests(unittest.TestCase):
 
     def test_current_record_is_ambiguous_until_goal_or_id(self) -> None:
         project = self.base / "project"
-        project.mkdir()
+        init_repo(project)
         state_root = self.base / "state"
         first = state.create_record(
             state_root, project=project, goal="one", scope="a", next_action="do"
@@ -227,15 +228,23 @@ class Round1IdentityTests(unittest.TestCase):
             state.resolve_current(state_root, repo, record_id=bare["id"])["head_matches"]
         )
 
-        # A non-Git project records no baseline, so there is nothing to compare.
+        # Unit coverage: explicitly isolate non-Git discovery and probes because
+        # a plain source-scratch directory otherwise belongs to the source repo.
         plain = self.base / "plain"
         plain.mkdir()
-        plain_record = state.create_record(
-            state_root, project=plain, goal="no baseline at all", scope="plain", next_action="edit"
-        )
-        self.assertIsNone(
-            state.resolve_current(state_root, plain, record_id=plain_record["id"])["head_matches"]
-        )
+        identity = state._repo_identity()
+        git_toplevel, git_text = identity.git_toplevel, identity.git_text
+        with mock.patch.object(
+            identity, "git_toplevel", side_effect=lambda path: None if path == plain else git_toplevel(path)
+        ), mock.patch.object(
+            identity, "git_text", side_effect=lambda path, *args: None if path == plain else git_text(path, *args)
+        ):
+            plain_record = state.create_record(
+                state_root, project=plain, goal="no baseline at all", scope="plain", next_action="edit"
+            )
+            self.assertIsNone(
+                state.resolve_current(state_root, plain, record_id=plain_record["id"])["head_matches"]
+            )
 
     def test_schema_one_record_is_current_by_id_in_its_own_checkout(self) -> None:
         repo = self.base / "repo"
@@ -279,7 +288,7 @@ class Round1IdentityTests(unittest.TestCase):
 
         # A legacy record from another directory is still another project.
         other = self.base / "other"
-        other.mkdir()
+        init_repo(other)
         self.assertEqual(
             "other_project",
             state.resolve_current(state_root, other, record_id=record_id)["outcome"],
@@ -378,7 +387,7 @@ class Round1IdentityTests(unittest.TestCase):
 
     def test_revision_conflict_and_cancel(self) -> None:
         project = self.base / "project"
-        project.mkdir()
+        init_repo(project)
         state_root = self.base / "state"
         record = state.create_record(
             state_root, project=project, goal="work", scope="scope", next_action="do"
@@ -397,7 +406,7 @@ class Round1IdentityTests(unittest.TestCase):
 
     def test_schema_one_records_remain_readable(self) -> None:
         project = self.base / "project"
-        project.mkdir()
+        init_repo(project)
         state_root = self.base / "state"
         records = state_root / "records"
         records.mkdir(parents=True)

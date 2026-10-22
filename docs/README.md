@@ -5,10 +5,36 @@ requirements, and quick installation.
 
 ## Guides
 
-- [Installation and recovery](guides/installation.md): platform homes,
-  PowerShell commands, upgrades, rollback, backup protection, and moved projects.
+- [Installation and recovery](guides/installation.md): platform homes, optional
+  skill selection, PowerShell, schema upgrades, rollback, and project-aware helpers.
 - [Source validation and native acceptance](guides/validation.md): local and CI
   checks, instruction budgets, platform evidence, and public-source preflight.
+
+## Engineering workflow and project setup
+
+- [Workflow index](../src/codex/skills/work-governance/references/workflows.md):
+  proportionate in-conversation work, specs, tickets, implementation, and recovery.
+- [Execution contract](../src/codex/skills/work-governance/references/execution.md):
+  carry agreed direction forward without routine reapproval.
+- [Explicit grill](../src/codex/skills/grill-with-docs/SKILL.md):
+  fact-first batch interview or stress-test only when requested.
+- [Project setup](../src/codex/skills/setup-project/SKILL.md) and
+  [setup procedure](../src/codex/skills/project-adapter/references/setup.md):
+  reuse one authority and apply only authorized pointers and exclusions.
+- [Tool coverage](../src/codex/skills/project-adapter/references/tool-coverage.md):
+  OMP, Codex, Claude Code, DSH, and AGY discovery/equivalence evidence. Existing
+  installers remain Codex/Grok/OMP only; manual read-by-path is not native discovery.
+- [Specification](../src/codex/skills/work-governance/references/specification.md),
+  [ticket slicing](../src/codex/skills/work-governance/references/ticket-slicing.md),
+  [handoff](../src/codex/skills/work-governance/references/handoff.md), and
+  [retrospective](../src/codex/skills/work-governance/references/retrospective.md)
+  methods share existing authority rather than creating a second specification
+  or changelog system.
+
+The [20-skill catalog](../README.md#what-it-provides) includes optional explicit
+commands and model-eligible methods. Scratch is disposable project-local process
+output; `.agent-state/` is separate project-local continuation; memory/profile
+caches retain global defaults. See installation for selection and storage details.
 
 ## Shared contract and acceptance cases
 

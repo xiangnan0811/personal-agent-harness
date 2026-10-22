@@ -1,0 +1,35 @@
+# Project tool coverage
+
+These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, DSH and AGY; the existing Grok adapter remains supported. Only Codex/Grok/OMP have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
+
+## OMP
+
+Inspect effective project authority and skill providers. Native OMP user context can shadow other user context; same-name native skills can win over Codex/Claude copies. Record overlaps without disabling providers. Keep native review routing in the OMP entrypoint, not generic methods.
+
+Keep native `/handoff` available. The harness exports project-local continuation through the distinct `matt-handoff` skill, included by default; neither command replaces the other. Before explicitly omitting `matt-handoff` in favor of a native method, verify its output location, accepted choices, candidate coverage and lifecycle behavior. Native compaction alone is not equivalent to a recovery document. Never overwrite unknown provider content. Session-only CLI diagnostics do not establish ordinary-session discovery.
+
+## Codex
+
+Use existing installer plan/apply interfaces for separately authorized delivery; inspect actual loaded project authority and selected skill provider afterward. Command-oriented wrappers carry `disable-model-invocation: true` and Codex `policy.allow_implicit_invocation: false`; method skills set implicit true. Verify supported invocation on the target instead of asserting that another host interprets these metadata fields identically. Review must cover the actual base-to-HEAD and relevant staged/unstaged/untracked candidate; no implicit commit or publication.
+
+## Claude Code
+
+Inspect existing native project loading, ancestor instructions and source labels before adding an entrypoint. An existing `CLAUDE.md` can affect whether `AGENTS.md` fallback is selected. Fallback availability depends on the actual runtime/settings; never assume it or remove an entrypoint to force it. Reuse native loading of canonical authority when verified. Only a necessary authorized compatibility entrypoint should be a thin pointer. There is no new global Claude installer: reuse an available provider or establish exact host-supported delivery instructions from target diagnostics for separately authorized action.
+
+## DSH
+
+Identify the actual DSH profile and its documented project instruction/skill discovery mechanisms. Do not assume one global skill directory or equate DSH with another host. Inspect only authorized source labels, compare effective authority, supported invocation, provider overlap and storage behavior. Reuse available methods or give exact host-supported delivery instructions justified by those diagnostics. If discovery is unavailable or undocumented, mark native loading unverified/unavailable and offer explicit read-by-path shared-method use when file access exists. No invented profile/config keys or new global installer.
+
+## AGY
+
+Inspect available plugin/skill source labels and the target's documented discovery interface. Do not assume OMP or Claude directory layout, native worktree isolation, or shared session state. Reuse already available sources after checking effective authority and behavior. Separately authorized delivery needs exact instructions grounded in target diagnostics. Without a verified route, report the capability unavailable and offer manual file consumption where supported; do not claim installation or native discovery. No new global AGY installer.
+
+## Grok
+
+Retain the existing Grok installer. Where available, `grok inspect` identifies discovered rules/skills and their selected source; Claude, Cursor and `.agents` copies may overlap. Preserve Grok's bundled `implement`; the harness uses `matt-implement` to avoid claiming its invocation name. Inspect actual source labels rather than deleting foreign configuration. Native capabilities still require behavioral equivalence and must respect project-local artifacts and independent Git/publication authorization.
+
+## Manual fallback and evidence
+
+When native discovery cannot be verified but file access is available, provide an exact installed/source method path: “Read `<actual-path>/work-governance/references/execution.md` and its completion reference; continue the authorized work under existing decisions.” Choose the relevant actual method, not a guessed path. Label this manual consumption. Do not claim it proves ordinary skill discovery.
+
+For every substitution record the target/tool version when observed, source/provider, invocation, tested behavior, artifact path and remaining limits. A same-name directory or reported command is only a candidate. Selection flags enforce an operator decision; installers do not discover equivalence. Source changes require reinspection, not automatic equivalence inheritance.

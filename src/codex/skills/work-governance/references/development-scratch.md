@@ -7,14 +7,14 @@ a read-only project or permission to delete existing artifacts.
 
 ## Scope and placement
 
-Temporary scripts, command logs, downloads, screenshots, disposable fixtures and
-verification outputs belong here. Path handoff notes, PID files and command
-continuation files are development scratch too; keep them in the work directory
-or conversation, never in fixed system-temp helper files.
-Deliverables, authoritative tests, native tool
-caches, recovery records, project indexes and profiles keep their own contracts.
-Do not move private harness state into a project or relocate existing scattered
-files without applicable authorization.
+All controllable temporary plans, process notes, reports, tickets, scripts,
+command logs, downloads, screenshots, disposable fixtures and build/test outputs
+belong here. PID files and command continuation files stay in the work directory
+or conversation, never fixed system-temp helper files.
+Formal deliverables and current contracts are not temporary merely because
+generated. Explicit recovery handoffs and `.agent-state/` records are separate
+continuation state, not disposable scratch. Project-memory/profile caches retain
+their own placement contracts. Never relocate existing user artifacts automatically.
 
 1. Follow current project rules and explicit user paths first. Otherwise identify
    the current checkout/worktree root, not the shell's module directory or the
@@ -55,22 +55,25 @@ enforcement. Check available space before large outputs; project-local placement
 does not guarantee a separate filesystem or unlimited capacity.
 
 Atomic replacement intermediates may remain beside their destination for
-same-filesystem replacement. Native tool internals and genuinely required path
-semantics retain their own locations. An unwritable project, sandbox/container
+same-filesystem replacement. Native internal paths that cannot be redirected
+must be identified precisely with their limitation; they are not a general
+scratch fallback. An unwritable project, sandbox/container
 boundary or insufficient space is a constraint to report, not permission to
 silently fall back elsewhere. In particular, an inaccessible project root does
 not make a module-local scratch base valid. An alternative must be explicitly
 authorized as a scratch location; general write permission does not select it.
 Use that authorized alternative, or resolve the location before writing; report
-its path and reason. Clean
-controllable exception files when safe. Adoption inspection still keeps its
-inventory and migration-only state outside the project or in the conversation.
+its path and reason. Clean controllable exception files when safe.
+Read-only adoption inspection keeps results in conversation; authorized
+materialization uses this scratch convention, not an external/global substitute.
 
 ## Cleanup and handoff
 
 - After successful work, remove its scratch artifacts only when they are no
   longer needed and no running process or pending handoff uses them. Promote a
   needed deliverable to its proper destination before removing the scratch copy.
+  Pending recovery handoffs survive scratch cleanup. Retain any still-needed
+  scratch artifacts they reference; JSON recovery pruning never sweeps handoffs.
 - On failure, interruption or pending handoff, retain necessary evidence and
   report its exact path, purpose and size with the outcome. After the issue is
   resolved or handoff ends, clean artifacts that are no longer needed. An abrupt

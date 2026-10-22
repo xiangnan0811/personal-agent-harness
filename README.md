@@ -1,68 +1,94 @@
 # Personal Agent Harness
 
-Personal, tool-neutral workflow rules with small adapters for **Codex, Grok,
-and OMP**. Clear work proceeds directly; discovery, decision questions, review,
-and recovery are used when the work needs them.
+Personal, tool-neutral engineering workflow rules with small installers for
+**Codex, Grok, and OMP** and project setup procedures for **OMP, Codex, Claude
+Code, DSH, and AGY**. Clear authorized work proceeds directly; explicit interviews,
+specs, tickets, review, and recovery are used when useful, not as task prerequisites.
 
-Deliver the minimal complete implementation under current contracts, preserve
-necessary safeguards, and add mechanisms only for concrete needs. Continue
-through required repairs and verification, then stop once requirements and checks
-pass without material unresolved issues.
-
-The source repository stays separate from business repositories and coding-tool
-runtime directories. Project-specific instructions remain authoritative.
+Agree on direction and major details, then continue through implementation,
+necessary repairs, verification, and applicable review without routine approval
+pauses. Project-specific instructions remain authoritative. Source changes do not
+install guidance, change personal configuration, or authorize commits or release.
 
 ## What it provides
 
+The shared catalog contains **20 skills**. Five reference owners are required by
+all installers; other entries can be omitted after explicit user selection or
+verified native-equivalence selection. Availability in the catalog does not mean
+that every skill is installed or loaded on every task.
+
 | Skill | Purpose |
 | --- | --- |
-| `work-governance` | Route implementation and investigation; verify outcomes and synchronize specs. |
-| `project-adapter` | Discover existing project authority and verification commands. |
-| `project-memory` | Retrieve pointers to current contracts and lasting decisions. |
-| `grill-with-docs` | Resolve material user-owned decisions after checking existing evidence. |
-| `bounded-subagent-orchestration` | Coordinate bounded read-only investigation when useful and allowed. |
-| `independent-review` | Review an explicit scope without editing it. |
-| `pre-commit-review` | Check the actual commit candidate and reuse valid evidence. |
+| `work-governance` (required) | Short routing, authorization, execution, and completion contracts. |
+| `project-adapter` (required) | Discover existing authority, stack, and verification entrypoints. |
+| `project-memory` (required) | Retrieve pointers to current contracts and lasting decisions. |
+| `independent-review` (required) | Evidence-based, read-only review of the actual candidate. |
+| `pre-commit-review` (required) | Assess the actual commit candidate and reuse valid evidence. |
+| `grill-with-docs` | Explicit batch interview or design stress-test; never automatic clarification. |
+| `bounded-subagent-orchestration` | Bounded read-only investigation when useful and allowed. |
+| `trellis-requirement-routing` | Compatibility routing for existing Trellis-managed projects only. |
+| `setup-project` | Inspect, propose, and apply authorized project setup without duplicating authority. |
+| `to-spec` | Turn agreed direction into a buildable behavioral specification. |
+| `to-tickets` | Slice approved work into complete, verifiable dependency-linked units. |
+| `matt-implement` | Execute an approved request, spec, or ticket through completion. |
+| `implement-spec` | Complete the whole approved graph, in parallel when safe or sequentially. |
+| `matt-handoff` | Explicit compact continuation in dedicated project recovery storage. |
+| `retro` | Evidence-backed improvement proposals without automatic rule/config edits. |
+| `diagnosing-bugs` | Discriminating probes and responsible-cause repair using supplied failures. |
+| `tdd` | Public-behavior tests and useful vertical red/green cycles. |
+| `codebase-design` | Deep interfaces, real callers, locality, and proportionate complexity. |
+| `improve-codebase-architecture` | Read-only assessment of concrete architecture friction. |
+| `prototype` | Disposable runnable experiment answering one stated design question. |
 
-The installers also include the temporary `trellis-requirement-routing`
-compatibility adapter for existing Trellis projects. Ordinary development does
-not require project adoption or a task journal.
+User-command methods are explicit-only. Diagnosis, testing, and design methods
+may be selected when relevant; host metadata and native invocation differ.
+Ordinary necessary clarification stays conversational and does not invoke a deep
+interview. Small work can remain in conversation; medium work may use a spec or
+handoff; large work may use a dependency graph. No mandatory tracker or journal.
+See the [workflow index](src/codex/skills/work-governance/references/workflows.md).
 
-Discovery profiles, memory indexes, and cross-session recovery records stay in
-bounded private state outside project repositories. Memory stores pointers,
-not document bodies or conversation history.
+## Storage and authority
 
-## Scope and boundaries
+- **Authority:** reuse the project's existing canonical instructions and spec home.
+  Tool entrypoints are thin pointers where needed, not competing policy copies.
+- **Scratch:** controllable temporary plans, tickets, reports, prototypes, and
+  build/test outputs use a unique work directory under the selected project-local
+  `.tmp`, `tmp`, `.temp`, or `temp` convention. Clean only owned disposable files.
+- **Recovery:** `<current-checkout-root>/.agent-state/` is a dedicated ignored,
+  untracked store, separate from scratch. Each worktree has its own root; modules
+  share their checkout's root. Explicit handoffs live in `handoffs/<unique-work-id>.md`.
+  Pending recovery/handoffs survive scratch cleanup; no hidden global fallback.
+- **Caches:** project-memory indexes and discovery profiles retain global private
+  defaults and contain pointers/profile metadata, not transcripts or document bodies.
+  An explicit cache in another checkout's proven ignored/untracked scratch is
+  permitted only outside the protected target checkout.
 
-- Installers manage shared skills and small platform entrypoints: two marked
-  Codex user `AGENTS.md` blocks, one Grok rule file, and one OMP agent-home
-  `AGENTS.md` block.
-- Source edits do not install or upgrade the harness. Each consumer installation,
-  upgrade, or repository adaptation needs separate explicit authorization.
-- Tool configuration, system skills, agent definitions, secrets, caches, and
-  task history remain outside installer management.
-- Each tool keeps its native discovery, permissions, child-agent, and memory
-  mechanisms. Other tools can use the shared contract; installers are supplied
-  only for Codex, Grok, and OMP.
+Setup inspects authority, verification, storage, and selected native capabilities
+before proposing concrete changes. It is not required before ordinary development.
+Five-tool setup coverage is a procedure, not a claim of five native installations:
+Claude Code, DSH, and AGY have no new global installer here. Reuse verified native
+providers; when discovery cannot be verified, report the gap and use explicitly
+labeled read-by-path method consumption where file access exists. The existing
+Grok installer and adapter are retained.
 
 ## Requirements
 
 - **Python 3.11+** for installers, helpers, and checks; standard library only.
 - **Git** for repository-aware helpers and source validation.
-- Installed Markdown guidance can still be used without Python; helpers report
+- Installed Markdown guidance can still be read without Python; helpers report
   errors when they cannot run.
 
 ## Quick install
 
-This source targets **`0.9.8`**, matching all three installer manifests. Verify
+This source targets **`0.9.9`**, matching all three installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
 
-Run from the selected source checkout. Inspect `plan` first, then replace
-`PLAN_ID` with the returned plan id before running `apply`. Use your actual
-tool-home path if it differs from these conventional locations.
-The target home must already exist as a normal directory.
+Run from the selected source checkout. Inspect `plan`, then replace `PLAN_ID`
+with its returned id for `apply`. The explicitly selected target home must
+already exist as a normal directory. These examples are instructions, not
+installation authorization.
 
 ### Codex
 
@@ -85,43 +111,55 @@ python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent"
 python3 scripts/install_omp.py apply --omp-home "$HOME/.omp/agent" --expected-plan PLAN_ID
 ```
 
-Taking over existing unmanaged content requires `--adopt-existing`;
-planned removals require `--allow-removals`.
-Local edits to managed content are treated as conflicts and preserved;
-`--adopt-existing` does not override them.
+`plan` and `apply` accept repeatable `--skip-skill NAME` or mutually exclusive
+`--all-skills`. Omitted flags reuse saved exclusions. Without saved selection,
+all three installers select all skills. Harness `matt-handoff` and `matt-implement`
+remain distinct from native `/handoff` and bundled `/implement`; native providers
+are not replaced. Explicit exclusions can select a verified alternative.
+Use the same selection for plan and apply. Required reference owners cannot be
+skipped. Previously managed exclusions are removals, not silent unmanagement.
+
+Taking over unmanaged content requires `--adopt-existing`; planned removals
+require `--allow-removals`. Managed local edits remain conflicts. Skipped unmanaged
+providers are untouched. Installation never searches or migrates legacy recovery.
 See the [installation and recovery guide](docs/guides/installation.md) for
-PowerShell examples, custom homes, upgrades, rollback, and interrupted operations.
+selection persistence, schema-1 upgrade, PowerShell, rollback, and helper examples.
 
 ## Validate the source
 
-Use `python3` on Linux/macOS or `python` on Windows:
+Follow the [validation guide](docs/guides/validation.md) to reserve source-local
+scratch and set process-local `TMPDIR`, `TEMP`, `TMP`, and
+`PYTHONDONTWRITEBYTECODE=1` **before** running checks. No suite-created global
+temporary fallback is allowed. The integrated commands are:
 
 ```sh
-python3 scripts/verify_static.py
-python3 scripts/sync_manifests.py --check
-python3 -m unittest discover -s tests
-python3 scripts/context_budget.py
-python3 scripts/check_public.py
+python3 -B scripts/verify_static.py
+python3 -B scripts/sync_manifests.py --check
+python3 -B -m unittest discover -s tests
+python3 -B scripts/context_budget.py
+python3 -B scripts/check_public.py
 ```
 
-CI runs these checks on Linux and Windows with Python 3.11 and 3.13. Passing
-source checks does not establish fresh-session loading or behavior in a coding
-tool. See the [validation guide](docs/guides/validation.md) for evidence limits
-and native acceptance.
+CI is configured for Linux/Windows and Python 3.11/3.13. A configured matrix is
+not evidence that it ran for this candidate. Source checks do not prove ordinary
+native discovery or method behavior; explicit-path smokes and native installations
+must be reported separately. This page does not claim final check results.
 
 ## Documentation
 
-- [Documentation index](docs/README.md): guides, contracts, decisions, and
-  installed skill references.
-- [Cross-tool adapter contract](docs/contracts/cross-tool-adapter.md): shared
-  behavior, authorization boundaries, and acceptance requirements.
+- [Documentation index](docs/README.md): workflows, setup, guides, and decisions.
+- [Cross-tool adapter contract](docs/contracts/cross-tool-adapter.md): behavior,
+  authorization, instruction budgets, and acceptance requirements.
+- [Project setup](src/codex/skills/project-adapter/references/setup.md) and
+  [tool coverage](src/codex/skills/project-adapter/references/tool-coverage.md).
 - [One-time project adoption](src/codex/skills/project-adapter/references/adoption.md):
-  read-only inventory, existing authority, and migration acceptance.
-- [Repository-local worktrees](src/codex/skills/work-governance/references/repository-worktrees.md)
-  and [development scratch](src/codex/skills/work-governance/references/development-scratch.md):
-  on-demand location, isolation, and cleanup procedures.
+  framework retirement when requested, not every setup or task.
+- [Development scratch](src/codex/skills/work-governance/references/development-scratch.md),
+  [private recovery](src/codex/skills/work-governance/references/private-state.md), and
+  [repository-local worktrees](src/codex/skills/work-governance/references/repository-worktrees.md).
 
-Keep personal configuration and runtime records outside this source repository.
-A plugin marketplace, automatic update service, and multi-user configuration
-center are outside the current design. Public publication also requires a license
-and an approved author identity; this checkout has no public license yet.
+Personal configuration remains outside source management; source-local ignored
+scratch is not durable authority. A plugin marketplace, automatic update service,
+and multi-user configuration center are outside the design. Public publication
+still requires a license and approved author identity; this checkout has no public
+license yet. Third-party method notices do not license the whole repository.

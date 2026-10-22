@@ -1,0 +1,6 @@
+interface:
+  display_name: "Implement Spec"
+  short_description: "Complete the whole dependency graph"
+  default_prompt: "Use $implement-spec for this explicit request: validate the approved dependency graph, execute its ready frontier with separable authorized scopes or sequential fallback, and own whole-result integration and completion without implicit Git or remote actions."
+policy:
+  allow_implicit_invocation: false

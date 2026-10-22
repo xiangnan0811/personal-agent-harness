@@ -31,6 +31,9 @@ class ProjectMemoryTests(unittest.TestCase):
         self.root = self.base / "private-project-memory"
         self.project = self.base / "project"
         self.project.mkdir()
+        subprocess.check_call(
+            ["git", "init", "-b", "main", str(self.project)], stdout=subprocess.DEVNULL
+        )
         (self.project / "AGENTS.md").write_text("Current project contract\n", encoding="utf-8")
         decisions = self.project / "docs" / "decisions"
         decisions.mkdir(parents=True)
@@ -405,13 +408,42 @@ class ProjectMemoryTests(unittest.TestCase):
             self.assertEqual(2, code)
             self.assertEqual("error", json.loads(error.getvalue())["status"])
 
-    def test_state_root_inside_project_or_git_repository_is_rejected(self) -> None:
-        (self.project / ".git").mkdir()
+    def test_module_cannot_store_memory_anywhere_in_target_checkout(self) -> None:
+        module = self.project / "services" / "api"
+        module.mkdir(parents=True)
+        (self.project / ".gitignore").write_text("/.tmp/\n", encoding="utf-8")
+        for root in (self.project, self.project / ".tmp" / "memory", module / ".memory"):
+            with self.subTest(root=root):
+                with self.assertRaisesRegex(project_memory.MemoryIndexError, "outside the project"):
+                    project_memory.validate_state_root(root, module)
+        self.assertFalse((self.project / ".tmp").exists())
 
-        with self.assertRaisesRegex(project_memory.MemoryIndexError, "outside the project"):
-            project_memory.validate_state_root(self.project / ".memory", self.project)
-        with self.assertRaisesRegex(project_memory.MemoryIndexError, "Git repository"):
-            project_memory.validate_state_root(self.project / ".memory")
+    def test_unrelated_checkout_cache_requires_ignored_untracked_boundary(self) -> None:
+        checkout = self.base / "cache-checkout"
+        subprocess.check_call(["git", "init", str(checkout)], stdout=subprocess.DEVNULL)
+        cache = checkout / ".cache"
+        with self.assertRaises(project_memory.MemoryIndexError):
+            project_memory.validate_state_root(cache, self.project)
+        self.assertFalse(cache.exists())
+        (checkout / ".gitignore").write_text("/.cache/\n", encoding="utf-8")
+        self.assertEqual(cache, project_memory.validate_state_root(cache, self.project))
+        self.assertEqual("no_index", project_memory.list_entries(cache, self.project)["outcome"])
+        self.assertFalse(cache.exists())
+        cache.mkdir()
+        tracked = cache / "private.json"
+        tracked.write_bytes(b"private")
+        subprocess.check_call(["git", "-C", str(checkout), "add", "-f", str(tracked)])
+        tracked.unlink()
+        with self.assertRaises(project_memory.MemoryIndexError):
+            project_memory.validate_state_root(cache, self.project)
+        self.assertFalse(tracked.exists())
+
+    def test_malformed_cache_checkout_is_not_treated_as_non_git(self) -> None:
+        checkout = self.base / "broken-checkout"
+        (checkout / ".git").mkdir(parents=True)
+        with self.assertRaises(project_memory.MemoryIndexError):
+            project_memory.validate_state_root(checkout / "memory", self.project)
+        self.assertFalse((checkout / "memory").exists())
 
     def test_state_root_reparse_point_or_reparse_ancestor_is_rejected(self) -> None:
         target = self.base / "redirected"

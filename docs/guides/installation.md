@@ -7,6 +7,12 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
+This checkout is source version **0.9.9**. The 20-entry catalog is available
+to the three existing installers; selected installations can contain fewer skills.
+Project setup procedures cover OMP, Codex, Claude Code, DSH, and AGY without new
+global installers for the latter three. Grok's existing installer is retained.
+Neither source editing nor setup inspection authorizes personal-home changes.
+
 ## Select a release
 
 For an upgrade without a specified version, select the latest stable upstream
@@ -118,6 +124,61 @@ Otherwise use `independent-review`, `pre-commit-review`, and Git. Isolated task
 worktrees under `~/.omp/wt` do not meet the repository-local `.worktrees/<safe-name>`
 location policy. Tool-specific review orchestration stays in the OMP adapter.
 
+## Select skills without replacing native providers
+
+Use repeatable `--skip-skill NAME` on **plan/apply only**, or mutually exclusive
+`--all-skills` to explicitly select the whole catalog. Rollback/recover reject
+selection flags because they restore recorded state, not today's defaults.
+
+- Omitted flags reuse the saved exclusions. Supplied names replace the entire
+  exclusion set; they do not append to it. Duplicates normalize to sorted unique names.
+- `--all-skills` selects no exclusions, overriding a saved selection or default.
+- Required shared-reference owners cannot be skipped: `work-governance`,
+  `project-adapter`, `project-memory`, `independent-review`, `pre-commit-review`.
+  Unknown, invalid, or path-like names are errors.
+- Without saved selection, all three installers include all skills, including
+  on schema-1 upgrades. Harness `matt-handoff` and `matt-implement` are distinct
+  from native `/handoff` and bundled `/implement`; both providers can remain
+  available without aliases or replacement. Inspect any other provider overlaps
+  before delivery; never overwrite unknown content to resolve a collision.
+
+Example explicitly selecting a verified native alternative plus omitting prototype:
+
+```sh
+python3 scripts/install_codex.py plan --codex-home "$HOME/.codex" --skip-skill matt-handoff --skip-skill prototype --show-diff
+python3 scripts/install_codex.py apply --codex-home "$HOME/.codex" --skip-skill matt-handoff --skip-skill prototype --expected-plan PLAN_ID
+```
+
+PowerShell (explicitly include all OMP skills, overriding saved exclusions):
+
+```powershell
+python scripts/install_omp.py plan --omp-home "$HOME\.omp\agent" --all-skills
+python scripts/install_omp.py apply --omp-home "$HOME\.omp\agent" --all-skills --expected-plan PLAN_ID
+```
+
+The plan prints resolved exclusions and binds them into its ID even if actions
+are identical. A different resolved selection at apply fails before writes.
+Omitting flags during apply is safe only when resolution matches the inspected
+plan; repeat a new selection explicitly for first apply.
+
+Installation state now writes **schema 2** with `skipped_skills`. Schema 1 remains
+readable and upgrades without rewriting its original backup value. Valid retired
+optional names in saved exclusions are dropped against the current catalog;
+user-supplied unknown names are still errors. Selection/schema-only changes are
+saved even when payload actions are unchanged. Installation-state versions are
+separate from recovery-record and backup-format versions.
+
+Skipping an unmanaged native directory produces no action, diff, or ownership
+claim, even when its content matches the source. Installers do not detect native
+equivalence; setup/operator supplies that decision. Changed native sources require
+reinspection. Native compaction is not equivalent to `matt-handoff`'s recovery
+document export; retain both when they serve different purposes.
+
+Skipping a previously managed skill is retirement: the plan proposes removal,
+`--allow-removals` is required, and local edits or missing retired content remain
+conflicts. Re-inclusion uses normal adoption/conflict rules. There is no
+"unmanage but leave duplicate payload" mode.
+
 ## Rollback and interrupted installation
 
 Mutating installer commands hold an OS lock. An interrupted operation leaves a
@@ -133,8 +194,13 @@ python3 scripts/install_codex.py recover --codex-home "$HOME/.codex"
 python3 scripts/install_codex.py plan --codex-home "$HOME/.codex" --show-diff
 ```
 
-For a completed installation, `rollback` restores the recorded preceding
-installation. An unchanged apply does not replace the last useful rollback point.
+For a completed installation, `rollback` restores the recorded preceding payload
+and state value, including its selection and original schema (possibly schema 1).
+An unchanged apply does not replace the last useful rollback point. Restoration
+also guards retired targets: a replacement file, link, or directory, even an empty
+one, makes rollback refuse rather than overwrite a newly installed provider.
+Interrupted-rollback recovery enforces these occupancy/edit guards too. OMP
+restores managed blocks without changing unrelated text.
 
 ```sh
 python3 scripts/install_codex.py rollback --codex-home "$HOME/.codex"
@@ -147,11 +213,14 @@ with `--omp-home`. On Windows use `python` and the matching PowerShell home path
 
 Installer protection differs across platforms:
 
-- Codex validates exact state fields and records a schema 3 backup with an
-  `integrity.json` sidecar binding metadata, actions, and content digests.
-- Grok and OMP accept schema 1 state with defaulted collections. Their backups
-  carry a format marker and an `integrity.json` sidecar binding metadata and
-  content digests.
+- All installers recognize installation-state schemas 1 and 2. Schema 2 includes
+  validated unique safe skill names in `skipped_skills`; invalid selection is a
+  controlled error, not a reason to reset defaults. Codex validates exact fields
+  for each supported state schema.
+- Codex records a schema 3 backup with an `integrity.json` sidecar binding
+  metadata, actions, and content digests.
+- Grok/OMP backups carry a format marker and an `integrity.json` sidecar binding
+  metadata and content digests.
 - Standalone rollback and recovery require the sidecar for current-format
   backups. A missing or damaged sidecar fails closed. Only backups written
   before the format marker keep the legacy compatibility path; legacy v1/v2
@@ -162,46 +231,126 @@ outputs afterward. Digests detect accidental corruption, not deliberate
 tampering by someone who controls the entire private store. Shared helpers do
 not imply identical state validation across installers.
 
-## Private state and moved projects
+## Project setup and storage
 
-Private helper stores are separate from installer backups and remain outside
-project repositories. Their canonical formats, limits, and read behavior are in
+Use [setup-project](../../src/codex/skills/setup-project/SKILL.md) and the
+[setup procedure](../../src/codex/skills/project-adapter/references/setup.md) for
+authority/capability setup, not as a prerequisite for ordinary development.
+Inspect existing authority, inherited entrypoints, specs, checks, and selected
+tools before drafting concrete changes. Reuse one canonical authority regardless
+of filename. If none exists, propose root `AGENTS.md` and show its contents before
+authorized creation. Necessary tool entrypoints are thin pointers, not policy copies.
+
+Record enduring workflow conventions in the existing authority's relevant
+section. Propose precise anchored exclusions for dedicated scratch/recovery;
+never untrack user files or initialize an empty task/recovery tree merely for setup.
+An occupied incompatible `.agent-state`, link, or unavailable path is a conflict,
+not permission to overwrite or fall back globally. Repeat inspection after
+authorized setup; an already satisfied project should need no duplicate content.
+Setup never installs dependencies, runs migrations, or changes global settings.
+
+For each selected tool, distinguish discovered from applied sources, native
+providers from harness methods, and observed from unavailable capabilities.
+OMP/Codex use existing interfaces; inspect existing Claude loading before adding
+an entrypoint. DSH requires the actual profile's discovery evidence; AGY requires
+available plugin/skill source labels, not assumed OMP/Claude layout. Follow the
+[tool coverage procedure](../../src/codex/skills/project-adapter/references/tool-coverage.md).
+Without a verified native route, give exact host-supported instructions when
+available, or an explicit read-by-path invocation of the shared method if file
+access exists. Label that manual consumption, not native skill discovery.
+
+Keep these storage roles separate:
+
+| Role | Location and lifecycle |
+| --- | --- |
+| Durable authority/specs | Existing project documentation; agreed behavior, not process chronology. |
+| Disposable scratch | Unique work directory under selected project-local `.tmp`, `tmp`, `.temp`, or `temp`; plans, tickets, reports, prototypes and controllable test/build outputs. |
+| Recovery | `<current-checkout-root>/.agent-state/`; ignored, untracked, separate from scratch, shared by module invocations but not by different worktrees. Non-Git projects use the explicit project directory. |
+| Explicit handoff | `<recovery-root>/handoffs/<unique-work-id>.md`; exclusive creation, at most 32 KiB, no transcript/secrets or forced JSON task record. |
+| Memory/profile caches | Existing global private defaults; bounded pointer/profile metadata, never project authority or a task log. |
+
+Recovery and referenced still-needed scratch survive disposable scratch cleanup.
+Seven-day terminal-record pruning does not sweep arbitrary handoff files. After
+successful pickup and no further need, authorized cleanup removes only the
+explicitly owned handoff. An explicit custom recovery convention remains
+project-local and callers pass `--state-root`. Explicit cache roots can use an
+unrelated checkout's positively proven ignored/untracked scratch only outside the
+whole target checkout, including when invoked from a module. Cache defaults do
+not change. Canonical contracts:
 [private work state](../../src/codex/skills/work-governance/references/private-state.md),
 [project profiles](../../src/codex/skills/project-adapter/references/private-profile.md),
-and [memory retrieval](../../src/codex/skills/project-memory/references/retrieval-policy.md).
-An empty or unmatched memory index is not proof that a project has no convention.
+[memory retrieval](../../src/codex/skills/project-memory/references/retrieval-policy.md).
 
-An empty index can be seeded from current authority files without scanning task
-history. For an installed OMP helper on Linux/macOS:
+## Project-aware helper examples
+
+Resolve helpers from the installed skill root, not from a target project's cwd.
+The examples use an already installed OMP layout; substitute the actual Codex/Grok
+skill directory for those tools. Replace `REPO` and `RECORD_ID` with actual values.
+First inspect `current`; create recovery only when continuation actually needs it.
+
+Linux/macOS:
+
+```sh
+H="$HOME/.omp/agent/skills/work-governance/scripts/private_work_state.py"
+python3 "$H" current --project REPO
+python3 "$H" create --project REPO --goal "CSV export" --scope "export command" --next-action "Implement accepted empty-input behavior" --decision-ref "docs/specs/export.md"
+python3 "$H" show RECORD_ID --project REPO
+python3 "$H" list --project REPO
+python3 "$H" update RECORD_ID --project REPO --expected-revision 1 --next-action "Verify accepted CSV behavior"
+```
+
+Windows PowerShell:
+
+```powershell
+$H = "$HOME\.omp\agent\skills\work-governance\scripts\private_work_state.py"
+python $H current --project REPO
+python $H create --project REPO --goal "CSV export" --scope "export command" --next-action "Implement accepted empty-input behavior" --decision-ref "docs/specs/export.md"
+python $H show RECORD_ID --project REPO
+python $H list --project REPO
+python $H update RECORD_ID --project REPO --expected-revision 1 --next-action "Verify accepted CSV behavior"
+```
+
+Use the revision actually returned by the last read, not a guessed `1` on later
+updates. All commands accept `--project`/`--state-root`; create/current require a
+project. Others require one of those explicit options: no implicit cwd.
+Omitting both returns exit 2, `Default recovery storage requires --project`.
+When both are supplied, both are validated. Absent-store reads create no
+directory, lock, or ignore entry. Mutations require a safe dedicated ignored and
+untracked root; helpers never auto-ignore, force, or choose a fallback.
+
+An empty/unmatched memory index is not proof that no convention exists. Seed
+from current authority without scanning task history; inspect preview before apply:
 
 ```sh
 python3 "$HOME/.omp/agent/skills/project-memory/scripts/project_memory.py" seed --project REPO
 python3 "$HOME/.omp/agent/skills/project-memory/scripts/project_memory.py" seed --project REPO --apply
 ```
 
-Windows PowerShell:
-
 ```powershell
 python "$HOME\.omp\agent\skills\project-memory\scripts\project_memory.py" seed --project REPO
 python "$HOME\.omp\agent\skills\project-memory\scripts\project_memory.py" seed --project REPO --apply
 ```
 
-Replace `REPO` with the project path and inspect the seed preview before applying.
-For another platform, resolve the helper from its installed skill directory.
+## Moved projects and legacy recovery
 
-To associate a moved project's records, use the installed
-`skills/work-governance/scripts/link_identity.py` with `--kind memory`,
-`--kind work-state`, or `--kind adapter`, `--project NEW_PATH`, and
-`--previous-key OLD_KEY`. The default is a read-only preview. The old key is in
-the existing index filename, profile, or work record; the old directory need not
-still exist. Apply with `--apply --expected-key PREVIEW_PROJECT_KEY`.
+Installation never searches, copies, moves, or merges old global recovery;
+source installation does not migrate it. Recovery ignores XDG/harness-home
+overrides. An explicit `--state-root LEGACY_PATH` can inspect a diagnostic/legacy
+store under its safety contract, not import it. If needed, report the selected old
+store and use a separately authorized compact handoff for normal local continuation.
 
-The association records one bounded local alias without moving or copying record
-bodies and refuses an occupied destination. Stores are linked individually;
-there is no automatic cross-store migration. Memory linking may normalize legacy
-source pointers as specified by the retrieval policy. Normal helper commands
-resolve the association without modifying project files.
+When a checkout moves with `.agent-state`, use the installed
+`skills/work-governance/scripts/link_identity.py --kind work-state --project NEW_PATH --previous-key OLD_KEY`.
+Its default is a read-only preview; apply only with
+`--apply --expected-key PREVIEW_PROJECT_KEY`. Pass `--state-root` when deliberately
+selecting a different store. Memory and adapter linking use `--kind memory` or
+`--kind adapter` and retain their cache defaults. The old key is in the existing
+index/profile/record; the old directory need not still exist.
 
-The project adapter recognizes a single pre-remote root-commit profile after
-adding `origin`; conflicting candidates are not silently combined. Existing
-path-derived memory and recovery keys remain compatible.
+Association records a bounded same-store alias without moving/copying record
+bodies; it refuses an occupied destination. Preview and rejected work-state apply
+create nothing and preserve record/extension bytes. Stores are associated
+individually; remote similarity never merges clones. Memory association may
+normalize legacy pointers under its retrieval policy. The adapter recognizes a
+single pre-remote root-commit profile after adding `origin`; conflicting candidates
+are not silently combined. Existing path-derived keys remain compatible.

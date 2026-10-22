@@ -38,6 +38,9 @@ class ProjectAdapterTests(unittest.TestCase):
         self.root = self.base / "private-adapters"
         self.project = self.base / "project"
         self.project.mkdir()
+        subprocess.check_call(
+            ["git", "init", "-b", "main", str(self.project)], stdout=subprocess.DEVNULL
+        )
         (self.project / "AGENTS.md").write_text("Nearest project rules\n", encoding="utf-8")
         (self.project / "README.md").write_text("Private project name\n", encoding="utf-8")
         (self.project / "package.json").write_text(
@@ -143,7 +146,8 @@ class ProjectAdapterTests(unittest.TestCase):
     def test_identity_uses_a_local_hash_and_does_not_merge_remotes(self) -> None:
         other = self.base / "other"
         other.mkdir()
-        with mock.patch.object(
+        # Unit coverage: isolate non-Git discovery despite source-local TMPDIR.
+        with mock.patch.object(project_adapter._repo_identity(), "git_toplevel", return_value=None), mock.patch.object(
             project_adapter,
             "_git_text",
             side_effect=lambda _p, *args: "SSH://Secret/Repo.git" if args[0] == "config" else None,
@@ -298,12 +302,44 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual("created", json.loads(serialized)["result"]["outcome"])
         self.assertNotIn(str(self.project), serialized)
 
-    def test_state_root_inside_project_git_or_reparse_point_is_rejected(self) -> None:
-        (self.project / ".git").mkdir()
-        with self.assertRaisesRegex(project_adapter.AdapterError, "outside the project"):
-            project_adapter.validate_state_root(self.project / ".adapter", self.project)
-        with self.assertRaisesRegex(project_adapter.AdapterError, "Git repository"):
-            project_adapter.validate_state_root(self.project / ".adapter")
+    def test_module_cannot_store_profiles_in_target_checkout_or_its_ancestor(self) -> None:
+        module = self.project / "services" / "api"
+        module.mkdir(parents=True)
+        (self.project / ".gitignore").write_text("/.tmp/\n", encoding="utf-8")
+        for root in (self.project, self.project / ".tmp" / "profiles", module / ".adapter", self.base):
+            with self.subTest(root=root):
+                with self.assertRaisesRegex(project_adapter.AdapterError, "outside the project"):
+                    project_adapter.validate_state_root(root, module)
+        self.assertFalse((self.project / ".tmp").exists())
+
+    def test_unrelated_checkout_cache_requires_ignored_untracked_boundary(self) -> None:
+        checkout = self.base / "cache-checkout"
+        subprocess.check_call(["git", "init", str(checkout)], stdout=subprocess.DEVNULL)
+        cache = checkout / ".cache"
+        with self.assertRaises(project_adapter.AdapterError):
+            project_adapter.validate_state_root(cache, self.project)
+        self.assertFalse(cache.exists())
+        (checkout / ".gitignore").write_text("/.cache/\n", encoding="utf-8")
+        self.assertEqual(cache, project_adapter.validate_state_root(cache, self.project))
+        self.assertEqual("no_adapter", project_adapter.show(cache, self.project)["outcome"])
+        self.assertFalse(cache.exists())
+        cache.mkdir()
+        tracked = cache / "private.json"
+        tracked.write_bytes(b"private")
+        subprocess.check_call(["git", "-C", str(checkout), "add", "-f", str(tracked)])
+        tracked.unlink()
+        with self.assertRaises(project_adapter.AdapterError):
+            project_adapter.validate_state_root(cache, self.project)
+        self.assertFalse(tracked.exists())
+
+    def test_malformed_cache_checkout_is_not_treated_as_non_git(self) -> None:
+        checkout = self.base / "broken-checkout"
+        (checkout / ".git").mkdir(parents=True)
+        with self.assertRaises(project_adapter.AdapterError):
+            project_adapter.validate_state_root(checkout / "profiles", self.project)
+        self.assertFalse((checkout / "profiles").exists())
+
+    def test_state_root_reparse_point_or_reparse_ancestor_is_rejected(self) -> None:
 
         target = self.base / "redirected"
         target.mkdir()

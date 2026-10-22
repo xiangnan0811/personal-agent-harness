@@ -79,3 +79,9 @@ as exceptions, never passes. READY is not authorization to commit or push.
 Return to the authorized caller. Immediately before committing, recheck the
 actual index against the candidate; staging or hooks that change it require
 affected revalidation. The gate is guidance, not verified Git/CI enforcement.
+
+## Requested PR presentation
+
+When asked to draft or improve a PR body, read
+[pull-request presentation](references/pull-request.md). Drafting does not
+authorize publication and does not replace this candidate gate.

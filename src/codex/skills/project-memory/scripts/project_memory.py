@@ -178,17 +178,13 @@ def validate_state_root(state_root: Path, project: Path | None = None) -> Path:
     if root.exists() and not root.is_dir():
         raise MemoryIndexError(f"State root is not a normal directory: {root}")
     if project is not None:
-        project_root = _resolved(project)
-        if not project_root.is_dir():
-            raise MemoryIndexError(f"Project path is not a directory: {project_root}")
+        project_root = inspect_workspace(project).git_root
         if _is_within(root, project_root):
             raise MemoryIndexError("Project-memory state must be outside the project repository")
-    existing = root
-    while not existing.exists() and existing != existing.parent:
-        existing = existing.parent
-    for ancestor in (existing, *existing.parents):
-        if (ancestor / ".git").exists():
-            raise MemoryIndexError("Project-memory state must not be inside a Git repository")
+    try:
+        _repo_identity().assert_ignored_untracked(root)
+    except _repo_identity().IdentityError as exc:
+        raise MemoryIndexError(str(exc)) from exc
     return root
 
 

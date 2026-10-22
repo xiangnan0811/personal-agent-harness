@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import importlib.util
 import json
+import subprocess
 import tempfile
 import unittest
 from pathlib import Path
@@ -34,6 +35,9 @@ class IdentityTests(unittest.TestCase):
         self.old.mkdir()
         self.new.mkdir()
         for project in (self.old, self.new):
+            subprocess.check_call(
+                ["git", "init", "-b", "main", str(project)], stdout=subprocess.DEVNULL
+            )
             (project / "CONTRACT.md").write_text("Current contract")
         self.root = self.base / "store"
 
@@ -79,6 +83,87 @@ class IdentityTests(unittest.TestCase):
         # this checkout is the workspace that recorded it.
         self.assertFalse(resolved["workspace_match"])
         self.assertEqual(record["id"], state.current_record(self.root, self.new, record_id=record["id"])["id"])
+
+    def test_work_state_preview_and_rejected_apply_preserve_every_byte(self):
+        record = state.create_record(
+            self.root, project=self.old, goal="finish", scope="test", next_action="verify"
+        )
+        extension = self.root / "extensions" / f"{record['id']}.json"
+        stale = json.loads(extension.read_text(encoding="utf-8"))
+        stale.pop("core_digest", None)
+        stale["updated_at"] = "2000-01-01T00:00:00+00:00"
+        stale["status"] = "blocked"
+        extension.write_text(json.dumps(stale), encoding="utf-8")
+
+        def snapshot():
+            return {
+                path.relative_to(self.root).as_posix(): path.read_bytes() if path.is_file() else None
+                for path in self.root.rglob("*")
+            }
+
+        before = snapshot()
+        previous = state.project_key(self.old)
+        preview = linker.link("work-state", self.new, previous, state_root=self.root)
+        self.assertEqual("preview", preview["outcome"])
+        self.assertEqual(before, snapshot())
+        with self.assertRaisesRegex(ValueError, "expected-key"):
+            linker.link(
+                "work-state", self.new, previous, state_root=self.root, apply=True,
+                expected_key="0" * 24,
+            )
+        self.assertEqual(before, snapshot())
+
+        result = linker.link(
+            "work-state", self.new, previous, state_root=self.root, apply=True,
+            expected_key=preview["project_key"],
+        )
+        self.assertFalse(result["records_moved"])
+        after = snapshot()
+        for path, content in before.items():
+            self.assertEqual(content, after[path], path)
+        self.assertEqual(
+            {".store.lock", "identity-links.json"}, set(after) - set(before)
+        )
+
+    def test_rejected_work_state_merge_preserves_stale_records(self):
+        source = state.create_record(
+            self.root, project=self.old, goal="source", scope="test", next_action="verify"
+        )
+        state.create_record(
+            self.root, project=self.new, goal="destination", scope="test", next_action="verify"
+        )
+        core = self.root / "records" / f"{source['id']}.json"
+        old_helper = json.loads(core.read_text(encoding="utf-8"))
+        old_helper["next_action"] = "old helper changed this"
+        old_helper["updated_at"] = "2026-10-01T00:00:00Z"
+        core.write_text(json.dumps(old_helper), encoding="utf-8")
+        before = {
+            path.relative_to(self.root).as_posix(): path.read_bytes() if path.is_file() else None
+            for path in self.root.rglob("*")
+        }
+        with self.assertRaisesRegex(ValueError, "Destination"):
+            linker.link(
+                "work-state", self.new, state.project_key(self.old), state_root=self.root,
+                apply=True, expected_key=state.project_key(self.new),
+            )
+        after = {
+            path.relative_to(self.root).as_posix(): path.read_bytes() if path.is_file() else None
+            for path in self.root.rglob("*")
+        }
+        self.assertEqual(before, after)
+
+    def test_work_state_link_uses_project_local_default_only(self):
+        (self.new / ".gitignore").write_text("/.agent-state/\n", encoding="utf-8")
+        root = state.default_state_root(self.new)
+        record = state.create_record(
+            root, project=self.old, goal="relocated", scope="test", next_action="verify"
+        )
+        preview = linker.link("work-state", self.new, state.project_key(self.old))
+        linker.link(
+            "work-state", self.new, state.project_key(self.old), apply=True,
+            expected_key=preview["project_key"],
+        )
+        self.assertEqual(record["id"], state.current_record(root, self.new, record_id=record["id"])["id"])
 
     def test_adapter_move_keeps_existing_profile(self):
         created = adapter.discover(self.root, self.old)["profile"]

@@ -1,0 +1,6 @@
+interface:
+  display_name: "Setup Project"
+  short_description: "Inspect and set up project workflow"
+  default_prompt: "Use $setup-project for this explicitly requested setup: inspect current authority and tool capabilities, propose concrete changes, apply only authorized setup and reinspect without duplicating authority."
+policy:
+  allow_implicit_invocation: false

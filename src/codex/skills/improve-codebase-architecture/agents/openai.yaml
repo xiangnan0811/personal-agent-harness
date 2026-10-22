@@ -1,0 +1,6 @@
+interface:
+  display_name: "Improve Codebase Architecture"
+  short_description: "Survey focused architecture improvements"
+  default_prompt: "Use $improve-codebase-architecture for this explicit read-only survey: inspect the named scope or observed hotspots, cite real friction and consequences, and compare focused improvements in readable text without refactoring or glossary writes."
+policy:
+  allow_implicit_invocation: false

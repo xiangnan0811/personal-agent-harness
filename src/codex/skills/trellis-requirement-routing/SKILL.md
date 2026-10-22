@@ -23,7 +23,8 @@ This is a temporary adapter, not the general workflow authority.
 Do not duplicate the generic routing rules here. This adapter can be removed
 after the last Trellis project has migrated.
 
-Migration-only inventories, decision packets, and compatibility reports stay
-outside the project or are discarded; they are not ordinary project knowledge.
+Read-only migration inventories and compatibility reports stay in conversation.
+Authorized materialization uses project-local development scratch, not durable
+project authority or global temporary storage; recovery remains separate.
 Once replacement checks pass, remove this temporary adapter and use the normal
 work-governance route.

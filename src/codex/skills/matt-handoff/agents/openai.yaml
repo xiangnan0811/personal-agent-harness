@@ -1,0 +1,6 @@
+interface:
+  display_name: "Matt Handoff"
+  short_description: "Export project-local continuation"
+  default_prompt: "Use $matt-handoff for this explicit request: safely export compact continuation and candidate evidence to dedicated project-local recovery, return the exact path and resume instruction, and do not clear or launch sessions."
+policy:
+  allow_implicit_invocation: false

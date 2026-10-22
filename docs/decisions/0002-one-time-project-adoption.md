@@ -1,7 +1,20 @@
 # One-Time Project Adoption
 
-- Status: accepted
+- Status: accepted; interview/adoption-artifact-location clauses partially superseded
 - Scope: migration of an existing project workflow into the personal harness
+
+## Current supersession
+
+The [cross-tool contract](../contracts/cross-tool-adapter.md#8-one-time-project-adoption)
+now keeps read-only inspection results in conversation; separately authorized
+inventory, decision-packet and report materialization uses project-local scratch.
+Dedicated project-local recovery/handoffs remain separate and may survive scratch
+cleanup. This supersedes the outside-project/discard-before-resume clause below,
+not the inspection, authorization or durable-authority boundaries. Ordinary
+clarification handles missing material choices; a deep grill requires explicit
+request, even when the skill is available. Already agreed choices need no second
+approval. The historical clauses are retained for rationale.
+
 
 ## Context
 
@@ -16,9 +29,10 @@ or become public repository material.
 
 - The first migration session is read-only and establishes the evidence needed
   for the project adoption decision.
-- Material choices are presented to the user before migration edits. A
-  decision-interview skill is optional; ordinary user interaction is sufficient
-  when it is unavailable.
+- **Historical, clarified by current contract:** material choices are presented
+  before migration edits; a decision-interview skill was optional and ordinary
+  interaction sufficient when unavailable. Today ordinary clarification suffices
+  regardless of skill availability; grilling is explicitly requested only.
 - Each project declares its authority repository, code targets, required and
   optional platforms, and cross-platform inheritance boundary.
 - Inspect and reuse the existing documentation/specification system. Root
@@ -45,9 +59,9 @@ or become public repository material.
   only when needed by the actual runtime; adding one can suppress native fallback.
   Inspect existing entrypoints before adaptation or removal. Reuse normal loading
   acceptance without a universal tool version or an extra migration gate.
-- Migration-only inventories, decision packets, compatibility notes, recovery
-  state, and reports stay outside the project or are discarded before normal
-  development resumes.
+- **Historical, superseded for artifact placement/lifecycle:** migration-only
+  inventories, decision packets, compatibility notes, recovery state and reports
+  stayed outside the project or were discarded before normal development resumed.
 - The completed project retains only durable contracts, lasting decisions, and
   platform adapters needed for ordinary development. Temporary compatibility
   adapters are removed after replacement checks pass.

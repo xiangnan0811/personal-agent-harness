@@ -342,6 +342,9 @@ class InstallerTests(unittest.TestCase):
             portable_repo,
             ignore=shutil.ignore_patterns(".git", ".tmp", "__pycache__", "*.pyc", "*.pyo"),
         )
+        portable_skill = portable_repo / "src/codex/skills/work-governance/SKILL.md"
+        portable_payload = portable_skill.read_bytes() + b"\n<!-- Portable source fixture. -->\n"
+        portable_skill.write_bytes(portable_payload)
         installer = portable_repo / "scripts" / "install_codex.py"
         planned = subprocess.run(
             [sys.executable, str(installer), "plan", "--codex-home", str(home)],
@@ -369,7 +372,14 @@ class InstallerTests(unittest.TestCase):
         self.assertEqual(0, applied.returncode, applied.stderr)
         state = json.loads((home / install_codex.STATE_NAME).read_text(encoding="utf-8"))
         self.assertEqual(str(portable_repo.resolve()), state["source_repo"])
-        self.assertNotIn(str(ROOT.resolve()), json.dumps(state))
+        self.assertNotEqual(str(ROOT.resolve()), state["source_repo"])
+        self.assertNotEqual(
+            (ROOT / "src/codex/skills/work-governance/SKILL.md").read_bytes(),
+            portable_payload,
+        )
+        self.assertEqual(
+            portable_payload, (home / "skills/work-governance/SKILL.md").read_bytes(),
+        )
 
     def test_invalid_installation_state_is_reported_without_a_traceback(self) -> None:
         temporary, home = self.make_home()
@@ -518,6 +528,83 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((home / "skills" / "project-adapter").exists())
         self.assertFalse((home / "skills" / "bounded-subagent-orchestration").exists())
         self.assertFalse((home / "skills" / "independent-review").exists())
+
+    def test_selection_helpers_preserve_catalog_and_validate_policy(self) -> None:
+        manifest = install_codex._load_manifest(ROOT)
+        original = json.loads(json.dumps(manifest))
+        requested = ["grill-with-docs", "bounded-subagent-orchestration", "grill-with-docs"]
+        resolved = install_codex.resolve_skipped_skills(manifest, None, requested, platform="codex")
+        self.assertEqual(["bounded-subagent-orchestration", "grill-with-docs"], resolved)
+        selected = install_codex.select_skill_manifest(manifest, resolved)
+        self.assertEqual(
+            {item["target"] for item in manifest["managed_directories"]} -
+            {f"skills/{name}" for name in resolved},
+            {item["target"] for item in selected["managed_directories"]},
+        )
+        selected["managed_blocks"].clear()
+        selected["managed_directories"][0]["source"] = "changed"
+        self.assertEqual(original, manifest)
+        for name in ("unknown-skill", "handoff", "implement", "../grill-with-docs",
+                     "skills/grill-with-docs", "", "Grill-with-docs", "nul", *install_codex.REQUIRED_SKILLS):
+            with self.subTest(name=name), self.assertRaises(install_codex.InstallError):
+                install_codex.resolve_skipped_skills(manifest, None, [name], platform="codex")
+
+    def test_selection_history_is_nonmutating_and_not_translated(self) -> None:
+        manifest = install_codex._load_manifest(ROOT)
+        v2 = {"schema_version": 2,
+              "skipped_skills": ["handoff", "implement", "retired-method", "grill-with-docs"]}
+        before = json.loads(json.dumps(v2))
+        self.assertEqual(["grill-with-docs"], install_codex.resolve_skipped_skills(manifest, v2, None, platform="omp"))
+        self.assertEqual([], install_codex.resolve_skipped_skills(manifest, v2, [], platform="omp"))
+        self.assertEqual(before, v2)
+        with self.assertRaisesRegex(install_codex.InstallError, "Unknown"):
+            install_codex.resolve_skipped_skills(manifest, v2, ["retired-method"], platform="codex")
+
+    def test_cli_selection_round_trip_and_rejections(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        command = [sys.executable, "-B", str(ROOT / "scripts/install_codex.py")]
+
+        def run(action: str, *options: str) -> subprocess.CompletedProcess[str]:
+            return subprocess.run(
+                [*command, action, "--codex-home", str(home), *options],
+                capture_output=True, text=True, check=False,
+            )
+
+        for action, options in (
+            ("plan", ("--all-skills", "--skip-skill", "grill-with-docs")),
+            ("rollback", ("--skip-skill", "grill-with-docs")),
+            ("recover", ("--all-skills",)),
+            ("plan", ("--skip-skill", "work-governance")),
+            ("plan", ("--skip-skill", "unknown-skill")),
+            ("plan", ("--skip-skill", "handoff")),
+            ("plan", ("--skip-skill", "implement")),
+        ):
+            with self.subTest(action=action, options=options):
+                refused = run(action, *options)
+                self.assertEqual(2, refused.returncode, refused.stderr)
+                self.assertEqual([], list(home.iterdir()))
+        planned = run("plan", "--skip-skill", "grill-with-docs", "--skip-skill", "grill-with-docs")
+        self.assertEqual(0, planned.returncode, planned.stderr)
+        self.assertIn("Skipped skills: grill-with-docs", planned.stdout)
+        plan_id = re.search(r"^Plan ID: (\w+)$", planned.stdout, re.MULTILINE)
+        self.assertIsNotNone(plan_id)
+        changed = run("apply", "--expected-plan", plan_id.group(1), "--all-skills")
+        self.assertEqual(2, changed.returncode)
+        self.assertIn("Plan changed", changed.stderr)
+        self.assertEqual([], list(home.iterdir()))
+        applied = run("apply", "--expected-plan", plan_id.group(1), "--skip-skill", "grill-with-docs")
+        self.assertEqual(0, applied.returncode, applied.stderr)
+        self.assertFalse((home / "skills/grill-with-docs").exists())
+        persisted = run("plan")
+        self.assertEqual(0, persisted.returncode, persisted.stderr)
+        self.assertIn("Skipped skills: grill-with-docs", persisted.stdout)
+        self.assertTrue(all(
+            line.startswith("- unchanged") for line in persisted.stdout.splitlines() if line.startswith("- ")
+        ), persisted.stdout)
+        restored = run("rollback")
+        self.assertEqual(0, restored.returncode, restored.stderr)
+        self.assertFalse((home / install_codex.STATE_NAME).exists())
 
 
 if __name__ == "__main__":

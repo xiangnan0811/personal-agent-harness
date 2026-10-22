@@ -6,13 +6,14 @@ new non-trivial investigations. Direct specialist requests and assigned child
 roles use their own skill without restarting routing.
 Current instructions and nearer project contracts govern.
 
-Use the current tool's native review workflow.
-Deliver the minimal complete implementation under current contracts; new mechanisms
-need a current purpose. Apply work-governance's completion reference.
+Use native review policy and work-governance's completion reference.
+Deliver the minimal complete implementation; new mechanisms need a current purpose.
+After agreed direction and authorization, continue through coding, repairs,
+verification and applicable review. Reports are not approval gates.
 
 A read-only request stays read-only; routing does not expand write
 authorization. Do not create tasks, plans, journals, or framework directories
-merely to classify work. Keep recovery state private.
+merely to classify work. Keep recovery separate from disposable scratch.
 
 Keep development scratch project-local, including command-state files; read references/development-scratch.md
 in work-governance before creating or cleaning artifacts.

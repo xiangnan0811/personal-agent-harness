@@ -1,35 +1,11 @@
 # Personal agent harness
 
-Current instructions and nearer project rules govern; do not import another
-platform's runtime configuration. This is the OMP-owned user trigger.
+Follow current project instructions and `RULES.md` for OMP orchestration, review triggers, and readiness. Do not inherit other platforms' runtime configuration.
 
-Deliver the minimal complete implementation under current contracts; new mechanisms
-need a current purpose. Apply work-governance's completion reference.
+For implementation, load `work-governance` before edits unless already routed; use it also for substantial investigations. Direct specialist assignments use their own workflow. Follow work-governance's completion reference; after agreed direction and authorization, continue through implementation, repairs, verification and review without routine approval pauses.
 
-For an implementation request, load `work-governance` before editing, even for
-small changes. Skip only if routed earlier in this session. Use it also for
-new non-trivial investigations. Direct specialist requests and assigned child
-roles use their own skill without restarting routing.
+Use `project-adapter` when authority/checks are unknown, `project-memory` for unavailable prior decisions, and `grill-with-docs` only for explicit grill/stress-test requests. Ordinary clarification uses conversation/native questions; carry settled decisions forward. Use `pre-commit-review` before authorized commits; READY is not commit permission.
 
-Use `project-adapter` for unknown authority/checks, `project-memory` for
-unavailable prior decisions, and `grill-with-docs` for unresolved user choices
-or explicit interviews. On commit requests or before authorized commits, use
-`pre-commit-review` and reuse valid evidence. READY is not authorization.
+Follow current OMP native review policy with `independent-review` for scope, candidate coverage and evidence. Keep required passes independent, reconcile findings, verify repairs and report actual coverage; this entrypoint adds no review lanes or provider requirements.
 
-Use the current tool's native review workflow. OMP requires independent GPT
-and Grok reviews for non-trivial implementation, security/compatibility or
-governance/loading changes. Use `independent-review` on the same candidate
-without sharing initial findings. Verify actual provider/model identities;
-renaming a GPT agent does not satisfy Grok independence. Recheck findings and
-repair impact; disclose missing required reviewers.
-
-A read-only request stays read-only. Do not create tasks, plans, journals, or
-framework directories merely to classify work. Keep recovery state private.
-Verify actual outcomes and synchronize affected specs.
-
-Keep development scratch project-local, including command-state files; read references/development-scratch.md
-in work-governance before creating or cleaning artifacts.
-
-For installation diagnostics, native commands or worktrees, read
-`references/platform-adapters.md` in `work-governance`. Other procedures load
-only for their operation.
+Read-only requests remain read-only. Do not create journals/plans/framework directories merely to classify work. Verify outcomes and synchronize affected specs. Keep scratch project-local and recovery separate; consult `references/development-scratch.md` in `work-governance` before creating or cleaning scratch. For installation diagnostics, native commands or worktrees, consult `references/platform-adapters.md`. Load other procedures only when relevant.

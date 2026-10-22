@@ -31,10 +31,11 @@ commands; history and summaries are supporting evidence only.
   compatibility, configuration drift, and material test gaps.
 - Check duplicate guarantees, silent correction, speculative compatibility,
   unnecessary state and abstractions against completion's engineering judgment.
-- Report findings first in severity order. Each finding includes a precise file
-  and line, current trigger, actual impact, reproducible evidence and ownership,
-  and concise remediation. Label uncertain hypotheses and optional suggestions
-  separately; do not present them as blocking defects.
+- Report findings first in severity order. Lead each with a concrete triggering
+  scenario and user-visible consequence, then give reproducible evidence, precise
+  file/line, responsibility and concise remediation. Distinguish verified defects,
+  uncertain hypotheses and optional improvements; do not present the latter two
+  as blocking defects.
 - Do not manufacture findings, scores, or generic advice. State clearly when no
   actionable issue is found.
 - Distinguish verified local evidence from unavailable external systems,

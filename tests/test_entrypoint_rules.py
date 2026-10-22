@@ -1,4 +1,4 @@
-"""Platform entrypoints must carry the shared behavioral rules in the same words."""
+"""Adapter payload isolation; native behavior requires observed session evidence."""
 from __future__ import annotations
 
 import importlib.util
@@ -16,53 +16,6 @@ verify_static = importlib.util.module_from_spec(SPEC)
 sys.modules[SPEC.name] = verify_static
 SPEC.loader.exec_module(verify_static)
 
-
-class EntrypointRuleTests(unittest.TestCase):
-    def texts(self) -> dict[str, str]:
-        return {name: path.read_text(encoding="utf-8") for name, path in verify_static.ENTRYPOINTS.items()}
-
-    def test_all_platforms_declare_every_shared_rule(self) -> None:
-        self.assertGreaterEqual(len(verify_static.SHARED_ENTRYPOINT_RULES), 5)
-        self.assertEqual({}, verify_static.entrypoint_rule_drift(self.texts()))
-
-    def test_shared_rules_survive_line_rewrapping(self) -> None:
-        rewrapped = {
-            name: text.replace(" ", "\n", 3) for name, text in self.texts().items()
-        }
-        self.assertEqual({}, verify_static.entrypoint_rule_drift(rewrapped))
-
-    def test_missing_rule_is_reported_per_platform(self) -> None:
-        texts = self.texts()
-        rule = verify_static.SHARED_ENTRYPOINT_RULES[0]
-        texts["grok"] = verify_static.normalized(texts["grok"]).replace(rule, "")
-
-        drift = verify_static.entrypoint_rule_drift(texts)
-        self.assertEqual(["grok"], list(drift))
-        self.assertEqual([rule], drift["grok"])
-
-    def test_rephrased_rule_is_detected(self) -> None:
-        texts = self.texts()
-        texts["omp"] = texts["omp"].replace("Keep recovery state private", "Keep recovery state local")
-
-        drift = verify_static.entrypoint_rule_drift(texts)
-        self.assertIn("omp", drift)
-        self.assertIn("Keep recovery state private", drift["omp"])
-
-    def test_current_purpose_principle_cannot_be_dropped(self) -> None:
-        rule = next(rule for rule in verify_static.SHARED_ENTRYPOINT_RULES
-                    if rule.startswith("Deliver the minimal complete implementation"))
-        for platform in verify_static.ENTRYPOINTS:
-            with self.subTest(platform=platform):
-                texts = self.texts()
-                texts[platform] = verify_static.normalized(texts[platform]).replace(rule, "")
-                self.assertEqual({platform: [rule]}, verify_static.entrypoint_rule_drift(texts))
-
-    def test_platform_specific_entrypoints_are_preserved(self) -> None:
-        texts = self.texts()
-        self.assertIn("This is the OMP-owned user trigger.", texts["omp"])
-        self.assertIn("references/platform-adapters.md", texts["grok"])
-        self.assertIn("references/platform-adapters.md", texts["omp"])
-        self.assertIn("$work-governance", texts["codex"])
 
 
 class PlatformReviewIsolationTests(unittest.TestCase):
@@ -94,7 +47,21 @@ class PlatformReviewIsolationTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 self.assertTrue(verify_static.platform_review_rule_violations(ROOT, platform, manifest))
 
-    def test_actual_installations_preserve_native_workflows_and_payload_isolation(self) -> None:
+    def test_native_policy_pointer_is_still_platform_owned(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / verify_static.OMP_REVIEW_SOURCE
+            source.parent.mkdir(parents=True)
+            source.write_text("Consult the host policy; no provider requirements here.", encoding="utf-8")
+            manifest = {"managed_blocks": [{"source": verify_static.OMP_REVIEW_SOURCE,
+                                            "target": "AGENTS.md"}]}
+            self.assertEqual([], verify_static.platform_review_rule_violations(root, "omp", manifest))
+            for platform in ("codex", "grok"):
+                self.assertTrue(verify_static.platform_review_rule_violations(root, platform, manifest))
+            manifest["managed_blocks"][0]["target"] = "OTHER.md"
+            self.assertTrue(verify_static.platform_review_rule_violations(root, "omp", manifest))
+
+    def test_actual_installations_preserve_platform_payload_isolation(self) -> None:
         # Real installers run only inside disposable fixtures, never tool homes.
         for platform in ("codex", "grok", "omp"):
             with self.subTest(platform=platform), tempfile.TemporaryDirectory() as temporary:
@@ -109,26 +76,16 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                 module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
                 for path in home.rglob("*.md"):
                     text = verify_static.normalized(path.read_text(encoding="utf-8"))
-                    if platform == "omp" and path == home / "AGENTS.md":
-                        self.assertIn("independent GPT and Grok reviews", text)
-                        self.assertIn("same candidate without sharing initial findings", text)
-                    else:
-                        self.assertIsNone(verify_static.PLATFORM_REVIEW_TERMS.search(text), str(path))
-                entrypoint = home / ("rules/personal-agent-harness.md" if platform == "grok" else "AGENTS.md")
-                self.assertEqual({}, verify_static.entrypoint_rule_drift(
-                    {platform: entrypoint.read_text(encoding="utf-8")}))
-                for relative in ("work-governance/references/completion.md",
-                                 "independent-review/SKILL.md", "pre-commit-review/SKILL.md"):
-                    self.assertEqual((ROOT / "src/codex/skills" / relative).read_bytes(),
-                                     (home / "skills" / relative).read_bytes())
-
-    def test_source_changes_do_not_authorize_consumer_mutations(self) -> None:
-        work = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("Source edits do not authorize consumer upgrades or changes", work)
-        adoption = (ROOT / "src/codex/skills/project-adapter/references/adoption.md").read_text(encoding="utf-8")
-        self.assertIn("each target operation needs explicit authorization", adoption)
-        upgrade = (ROOT / "src/codex/skills/work-governance/references/upgrade-selection.md").read_text(encoding="utf-8")
-        self.assertIn("only when separately authorized for that project", upgrade)
+                    # Native-policy routing must not reintroduce a mandatory
+                    # provider pair, even in the OMP-owned entrypoint.
+                    self.assertIsNone(verify_static.PLATFORM_REVIEW_TERMS.search(text), str(path))
+                self.assertFalse((home / "config.toml").exists())
+                self.assertFalse((home / "config.yml").exists())
+                for skill in (home / "skills").iterdir():
+                    descriptor = skill / "agents"
+                    self.assertEqual(platform == "codex" and
+                                     (ROOT / "src/codex/skills" / skill.name / "agents").is_dir(),
+                                     descriptor.exists(), str(skill))
 
 
 if __name__ == "__main__":

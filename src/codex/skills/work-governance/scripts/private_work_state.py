@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Maintain minimal private recovery state outside project repositories."""
+"""Maintain minimal untracked, project-local private recovery state."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ RETENTION_DAYS = 7
 MAX_RECORDS = 200
 MAX_RECORD_BYTES = 32 * 1024
 MAX_STORE_BYTES = 2 * 1024 * 1024
-STATE_DIR_NAME = "private-work-state"
+STATE_DIR_NAME = ".agent-state"
 ACTIVE_STATUSES = {"active", "blocked"}
 TERMINAL_STATUSES = {"completed", "cancelled"}
 ALL_STATUSES = {*ACTIVE_STATUSES, *TERMINAL_STATUSES}
@@ -91,14 +91,8 @@ def parse_time(value: str) -> datetime:
     return parsed.astimezone(UTC)
 
 
-def default_state_root() -> Path:
-    harness_home = os.environ.get("PERSONAL_AGENT_HARNESS_HOME")
-    if harness_home:
-        return Path(harness_home).expanduser() / STATE_DIR_NAME
-    xdg_state_home = os.environ.get("XDG_STATE_HOME")
-    if xdg_state_home:
-        return Path(xdg_state_home).expanduser() / "personal-agent-harness" / STATE_DIR_NAME
-    return Path.home() / ".local" / "state" / "personal-agent-harness" / STATE_DIR_NAME
+def default_state_root(project: Path) -> Path:
+    return inspect_workspace(project).git_root / STATE_DIR_NAME
 
 
 def _resolved(path: Path) -> Path:
@@ -153,22 +147,42 @@ def validate_state_root(state_root: Path, project: Path | None = None) -> Path:
     root = _resolved(lexical_root)
     if root.exists() and not root.is_dir():
         raise StateError(f"State root is not a normal directory: {root}")
+    try:
+        containing = _repo_identity().git_toplevel(root)
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
+    if containing is not None:
+        if root == containing or _is_within(root, containing / ".git"):
+            raise StateError("State root must not be the checkout root or its Git metadata")
+        inspect_workspace(containing)
     if project is not None:
+        _assert_no_reparse_points(project, "project path")
+        identity = inspect_workspace(project)
         project_root = _resolved(project)
-        if not project_root.is_dir():
-            raise StateError(f"Project path is not a directory: {project_root}")
-        if _is_within(root, project_root):
-            raise StateError("Private state root must be outside the project repository")
-    existing = root
-    while not existing.exists() and existing != existing.parent:
-        existing = existing.parent
-    for ancestor in (existing, *existing.parents):
-        if (ancestor / ".git").exists():
-            raise StateError("Private state root must not be inside a Git repository")
+        if root == identity.git_root or _is_within(root, identity.git_root / ".git"):
+            raise StateError("State root must not be the checkout root or its Git metadata")
+        if _is_within(project_root, root):
+            raise StateError("State root must not be an ancestor of the project")
     return root
 
 
+def assert_writable_state_root(root: Path, project: Path | None = None) -> None:
+    validated = validate_state_root(root, project)
+    try:
+        _repo_identity().assert_ignored_untracked(validated)
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
+
+
+def _readable_state_root(root: Path, project: Path | None = None) -> Path:
+    validated = validate_state_root(root, project)
+    if validated.exists():
+        assert_writable_state_root(validated, project)
+    return validated
+
+
 def inspect_workspace(project: Path):
+    _assert_no_reparse_points(project, "project path")
     resolved = _resolved(project)
     if not resolved.is_dir():
         raise StateError(f"Project path is not a directory: {resolved}")
@@ -232,6 +246,8 @@ def _secure_directory(path: Path) -> None:
 @contextmanager
 def state_lock(root: Path) -> Iterator[None]:
     """Serialize CLI operations without leaving a stale lock after a crash."""
+    root = validate_state_root(root)
+    assert_writable_state_root(root)
     _secure_directory(root)
     with _repo_identity().process_lock(
         root,
@@ -472,6 +488,8 @@ def _finish_pending_writes(root: Path) -> None:
 
 
 def _write_full_record(root: Path, record: dict[str, Any]) -> None:
+    root = validate_state_root(root)
+    assert_writable_state_root(root)
     record = _validate_record(record)
     core = _schema1_projection(record)
     extra = {
@@ -631,7 +649,7 @@ def load_record(root: Path, record_id: str, *, persist: bool = True) -> dict[str
     from a possibly equal timestamp. `persist=False` keeps a read-only caller
     from writing the legacy reconciliation.
     """
-    _assert_no_reparse_points(root, "private state root")
+    root = _readable_state_root(root)
     previous: str | None = None
     for attempt in range(READ_ATTEMPTS):
         in_flight = bool(_unfinished_writes(root))
@@ -663,7 +681,7 @@ def load_record(root: Path, record_id: str, *, persist: bool = True) -> dict[str
 
 
 def list_records(root: Path, project: Path | None = None, *, persist: bool = True) -> list[dict[str, Any]]:
-    _assert_no_reparse_points(root, "private state root")
+    root = _readable_state_root(root, project)
     records = _records_dir(root)
     if not records.exists():
         return []
@@ -685,6 +703,8 @@ def list_records(root: Path, project: Path | None = None, *, persist: bool = Tru
 
 
 def prune_completed(root: Path, *, now: datetime | None = None) -> list[str]:
+    root = validate_state_root(root)
+    assert_writable_state_root(root)
     threshold = (now or utc_now()).astimezone(UTC) - timedelta(days=RETENTION_DAYS)
     removed: list[str] = []
     for record in list_records(root):
@@ -712,6 +732,8 @@ def create_record(
     blockers: Iterable[str] | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
+    root = validate_state_root(root, project)
+    assert_writable_state_root(root, project)
     timestamp = (now or utc_now()).astimezone(UTC)
     normalized_goal = _validate_text("goal", goal, limit=FIELD_LIMITS["goal"])
     normalized_scope = _validate_text("scope", scope, limit=FIELD_LIMITS["scope"])
@@ -774,6 +796,8 @@ def update_record(
     expected_revision: int | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
+    root = validate_state_root(root)
+    assert_writable_state_root(root)
     record = load_record(root, record_id).copy()
     if record["status"] in TERMINAL_STATUSES:
         raise StateError("Completed private state is immutable" if record["status"] == "completed" else "Cancelled private state is immutable")
@@ -833,6 +857,8 @@ def complete_record(
     expected_revision: int | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
+    root = validate_state_root(root)
+    assert_writable_state_root(root)
     record = load_record(root, record_id).copy()
     if record["status"] == "completed":
         return record
@@ -873,6 +899,8 @@ def cancel_record(
     expected_revision: int | None = None,
     now: datetime | None = None,
 ) -> dict[str, Any]:
+    root = validate_state_root(root)
+    assert_writable_state_root(root)
     record = load_record(root, record_id).copy()
     if record["status"] == "cancelled":
         return record
@@ -1055,8 +1083,9 @@ def current_record(root: Path, project: Path, *, record_id: str | None = None, g
     return None
 
 
-def _add_common_options(parser: argparse.ArgumentParser) -> None:
-    parser.add_argument("--state-root", type=Path, default=default_state_root())
+def _add_common_options(parser: argparse.ArgumentParser, *, require_project: bool = False) -> None:
+    parser.add_argument("--state-root", type=Path, default=None)
+    parser.add_argument("--project", type=Path, required=require_project)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -1064,8 +1093,7 @@ def build_parser() -> argparse.ArgumentParser:
     subparsers = parser.add_subparsers(dest="command", required=True)
 
     create = subparsers.add_parser("create", help="Create one minimal recovery record")
-    _add_common_options(create)
-    create.add_argument("--project", type=Path, required=True)
+    _add_common_options(create, require_project=True)
     create.add_argument("--goal", required=True)
     create.add_argument("--scope", required=True)
     create.add_argument("--next-action", required=True)
@@ -1078,14 +1106,12 @@ def build_parser() -> argparse.ArgumentParser:
     show.add_argument("id")
 
     current = subparsers.add_parser("current", help="Resolve the active recovery record for a workspace")
-    _add_common_options(current)
-    current.add_argument("--project", type=Path, required=True)
+    _add_common_options(current, require_project=True)
     current.add_argument("--id")
     current.add_argument("--goal")
 
     listing = subparsers.add_parser("list", help="List compact state summaries")
     _add_common_options(listing)
-    listing.add_argument("--project", type=Path)
 
     update = subparsers.add_parser("update", help="Replace selected fields on an active record")
     _add_common_options(update)
@@ -1119,10 +1145,14 @@ def build_parser() -> argparse.ArgumentParser:
 
 
 def main(argv: list[str] | None = None) -> int:
-    args = build_parser().parse_args(argv)
-    project = getattr(args, "project", None)
+    parser = build_parser()
+    args = parser.parse_args(argv)
+    project = args.project
+    if project is None and args.state_root is None:
+        parser.error("Default recovery storage requires --project")
     try:
-        root = validate_state_root(args.state_root, project)
+        selected_root = args.state_root if args.state_root is not None else default_state_root(project)
+        root = _readable_state_root(selected_root, project)
         read_only = args.command in READ_ONLY_COMMANDS
         if read_only and _unfinished_writes(root):
             raise StateError(

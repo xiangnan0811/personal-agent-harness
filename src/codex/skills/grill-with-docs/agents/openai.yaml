@@ -1,7 +1,7 @@
 interface:
   display_name: "Grill with Docs"
-  short_description: "Resolve only genuine user-owned decisions"
-  default_prompt: "Use $grill-with-docs to investigate this request and ask only for unresolved user-owned decisions."
+  short_description: "Explicit batch design interview"
+  default_prompt: "Use $grill-with-docs for this explicitly requested batch interview: research first, explain examples and consequences, group eligible related decisions, and summarize direction, major details and acceptance without authorizing writes."
 policy:
-  allow_implicit_invocation: true
+  allow_implicit_invocation: false
 

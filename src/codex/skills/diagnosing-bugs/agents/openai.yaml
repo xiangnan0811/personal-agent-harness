@@ -1,0 +1,6 @@
+interface:
+  display_name: "Diagnosing Bugs"
+  short_description: "Probe and fix the responsible cause"
+  default_prompt: "Use $diagnosing-bugs when relevant: accept supplied failure evidence, define an exact-symptom signal, run discriminating probes, repair the cause and verify the original scenario without reconfirmation-only runs."
+policy:
+  allow_implicit_invocation: true
