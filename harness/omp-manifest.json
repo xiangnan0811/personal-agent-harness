@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.9",
+  "harness_version": "0.9.10",
   "platform": "omp",
   "managed_directories": [
     {

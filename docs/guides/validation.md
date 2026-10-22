@@ -87,8 +87,9 @@ installer source.
 ## Instruction budgets
 
 `context_budget.py` reports exact selected file lists, UTF-8 bytes, and word
-counts for modeled routes on all three adapters, counting unique files. Agreed
-source caps are:
+counts for modeled routes on all three adapters, counting unique files. Byte
+totals preserve on-disk line endings, including CRLF; word counts use decoded
+UTF-8 text. Agreed source caps are:
 
 | Surface | Maximum words |
 | --- | ---: |

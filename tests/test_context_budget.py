@@ -167,6 +167,17 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertEqual(words(ROOT / path), measured["words"])
         self.assertEqual(len((ROOT / path).read_bytes()), measured["bytes"])
 
+    def test_measure_preserves_utf8_and_line_ending_bytes(self) -> None:
+        module = load_budget()
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            (root / "lf.md").write_bytes(b"one\ntwo \xc3\xa9\n")
+            (root / "crlf.md").write_bytes(b"one\r\ntwo \xc3\xa9\r\n")
+            measured = module.measure(root, ["lf.md", "crlf.md", "crlf.md"])
+            self.assertEqual(2, measured["file_count"])
+            self.assertEqual(6, measured["words"])
+            self.assertEqual(24, measured["bytes"])
+
     def test_catalog_exposure_counts_only_frontmatter(self) -> None:
         module = load_budget()
         with tempfile.TemporaryDirectory() as temporary:

@@ -103,10 +103,10 @@ ASSUMPTIONS = {
 
 def measure(root: Path, paths: list[str]) -> dict:
     paths = list(dict.fromkeys(paths))
-    texts = [(root / path).read_text(encoding="utf-8") for path in paths]
+    contents = [(root / path).read_bytes() for path in paths]
     return {"files": paths, "file_count": len(paths),
-            "words": sum(len(text.split()) for text in texts),
-            "bytes": sum(len(text.encode("utf-8")) for text in texts)}
+            "words": sum(len(content.decode("utf-8").split()) for content in contents),
+            "bytes": sum(len(content) for content in contents)}
 
 
 def build_report(root: Path = ROOT) -> dict:
