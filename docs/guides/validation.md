@@ -103,7 +103,7 @@ UTF-8 text. Agreed source caps are:
 the full source catalog is conservative even if a host hides explicit-only
 descriptions. Explicit-grill, specification, ticketing, implementation-from-spec,
 whole-graph implementation, handoff, retro, setup, diagnosis, test-first,
-architecture, and prototype routes remain visible with their wrapper/reference
+architecture, prototype, and harness-upgrade routes remain visible with their wrapper/reference
 lists and assumptions. Their totals are reported, not squeezed into the known
 direct route cap. The
 [bounded instruction loading contract](../contracts/cross-tool-adapter.md#bounded-instruction-loading)
@@ -138,6 +138,15 @@ Observe task completeness, necessary protections, excess mechanisms, error
 semantics and whether review reintroduces complexity; do not grade only diff size.
 Use disposable projects and the tool's native workflow, without copying business
 code or data. Preserve platform-specific review requirements in their own adapter.
+
+The `project-upgrade-*` cases cover indirect/conditional instructions, inherited
+versus independent policy, invocation-root retention, home-only/source-only scope,
+incomplete reference traversal and partial failure. Run these with anonymous
+projects, including a second reconciliation with no further edits. Observe the
+actual paths read and edited; a root-only search or successful installer is not
+semantic project acceptance. Installer CLI tests verify the reminder, parseable
+JSON, installed procedure closure and untouched project files; scenario delivery
+and deterministic tests do not prove model compliance or native loading.
 
 Installer fixtures test payload/reference closure and ownership in disposable
 Codex/Grok/OMP homes, including all optional skills excluded. They do not establish

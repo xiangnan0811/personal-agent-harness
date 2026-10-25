@@ -63,8 +63,10 @@ Installed references resolve from the loaded skill directory.
 - [Private work state](../src/codex/skills/work-governance/references/private-state.md),
   [project profiles](../src/codex/skills/project-adapter/references/private-profile.md),
   and [memory retrieval](../src/codex/skills/project-memory/references/retrieval-policy.md).
-- [Upgrade selection](../src/codex/skills/work-governance/references/upgrade-selection.md)
-  and [platform adapters](../src/codex/skills/work-governance/references/platform-adapters.md).
+- [Installation/upgrade](../src/codex/skills/work-governance/references/upgrade-selection.md)
+  and [project reconciliation](../src/codex/skills/work-governance/references/project-upgrade.md):
+  selected source, referenced project rules, preserved decisions and separate verification.
+- [Platform adapters](../src/codex/skills/work-governance/references/platform-adapters.md).
 - [Project adoption](../src/codex/skills/project-adapter/references/adoption.md),
   [repository-local worktrees](../src/codex/skills/work-governance/references/repository-worktrees.md),
   and [development scratch](../src/codex/skills/work-governance/references/development-scratch.md).

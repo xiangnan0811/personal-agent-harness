@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.10**. The 20-entry catalog is available
+This checkout is source version **0.9.11**. The 20-entry catalog is available
 to the three existing installers; selected installations can contain fewer skills.
 Project setup procedures cover OMP, Codex, Claude Code, DSH, and AGY without new
 global installers for the latter three. Grok's existing installer is retained.
@@ -27,6 +27,41 @@ Authorized local source changes are an overlay, not a released version.
 The complete manifest and Semantic Version are validated before managed sources
 are inspected. Applying an older candidate over a newer installed release is
 refused. Use the recorded rollback command to restore the preceding installation.
+
+## Include the invoking project
+
+An AI-assisted installation/upgrade requested in a consumer project includes
+reconciling that project's existing PAH-derived instructions, unless you request
+only the tool-home update. Capture the consumer checkout before changing cwd to
+this source. Read the selected source's
+[installation/upgrade procedure](../../src/codex/skills/work-governance/references/upgrade-selection.md),
+even if the running session already loaded an older installed copy.
+
+The agent follows the
+[project reconciliation procedure](../../src/codex/skills/work-governance/references/project-upgrade.md):
+inspect root, inherited, native and nested instruction sources; follow their
+instruction-bearing links/includes and conditional references; compare meaning
+with the selected PAH source; repair obsolete inherited rules at their owning
+sections. This includes workflow, command/provider, approval, review, storage and
+verification conventions. Preserve deliberate project decisions and unrelated
+local edits, and resolve material ambiguous conflicts before changing them.
+Keep short entrypoints and existing on-demand documentation structure.
+
+The Python installers still manage only their explicit tool homes. Successful
+`plan` and `apply` print a project-reconciliation reminder and the selected source
+procedure path to **stderr**; apply's JSON stdout remains parseable. The reminder
+does not establish project inspection or authorize edits. The executing agent
+performs that semantic work, also when all managed home actions are unchanged.
+Claude Code, DSH and other hosts use the same project procedure with their actual
+delivery/loading capabilities; no new global installer is implied.
+
+Report tool-home verification, project changes or inspected no-op, unresolved
+references/conflicts, and fresh-session loading evidence separately. Explicit
+home-only work can finish while project reconciliation remains excluded. A source
+checkout change never authorizes an installation into another project or home.
+Retain a scoped pre-edit project baseline: installer rollback restores home
+payloads only. If either stage fails, report partial status and reconcile the
+project with the version actually installed; do not reset unrelated project edits.
 
 ## Inspect and apply
 

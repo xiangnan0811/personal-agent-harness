@@ -936,6 +936,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result = recover(args.omp_home) if args.command == "recover" else rollback(args.omp_home)
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.command in {"plan", "apply"}:
+            ic.print_project_reconciliation_notice(REPO_ROOT)
         return 0
     except (InstallError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

@@ -27,7 +27,9 @@ Verify actual outcomes and synchronize affected specs.
 Keep development scratch project-local, including command-state files; read references/development-scratch.md
 in work-governance before creating or cleaning artifacts.
 
-For upgrades, recovery, worktrees, installation diagnostics or native command
+For harness install/upgrade, read `references/upgrade-selection.md` in
+`work-governance`; reconcile the invoking project's instruction sources too.
+For recovery, worktrees, installation diagnostics or native command
 selection, read the corresponding references in the installed `work-governance`
 skill, without loading its router. `references/platform-adapters.md` contains
 Grok discovery and native-command limits; read it before those operations.

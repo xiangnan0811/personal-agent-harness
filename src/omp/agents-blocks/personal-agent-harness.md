@@ -8,4 +8,6 @@ Use `project-adapter` when authority/checks are unknown, `project-memory` for un
 
 Follow current OMP native review policy with `independent-review` for scope, candidate coverage and evidence. Keep required passes independent, reconcile findings, verify repairs and report actual coverage; this entrypoint adds no review lanes or provider requirements.
 
+For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
+
 Read-only requests remain read-only. Do not create journals/plans/framework directories merely to classify work. Verify outcomes and synchronize affected specs. Keep scratch project-local and recovery separate; consult `references/development-scratch.md` in `work-governance` before creating or cleaning scratch. For installation diagnostics, native commands or worktrees, consult `references/platform-adapters.md`. Load other procedures only when relevant.

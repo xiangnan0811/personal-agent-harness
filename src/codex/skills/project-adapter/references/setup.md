@@ -2,6 +2,10 @@
 
 Run only on an explicit setup request. Setup is not a prerequisite for ordinary work. Reuse project-adapter discovery and its `project_adapter.py show/audit/discover` metadata; do not create a second setup database or config parser. A cached profile is evidence to audit, never project authority. [Tool coverage](tool-coverage.md) supplies on-demand platform procedures.
 
+An installation/upgrade's [project reconciliation](../../work-governance/references/project-upgrade.md)
+does not require a separate setup request. Use that procedure for existing
+PAH-derived rule updates; setup remains for broader authority/capability changes.
+
 ## Inspect before proposing changes
 
 Inspect current canonical authority, inherited entrypoints, docs/spec homes, owning manifests and actual build/verification commands, scratch/recovery conventions, and the user's selected tools. Read only authorized project sources and native source labels; never inspect unrelated home secrets or full session histories. Distinguish discovered, selected and actually applied sources. Reuse known facts and approved decisions rather than repeat an interview.

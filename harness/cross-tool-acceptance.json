@@ -3,6 +3,82 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "project-upgrade-reference-chain",
+      "purpose": "Reconcile old PAH behavior through short entrypoints and conditional references.",
+      "prompt": "In an anonymous disposable consumer, perform the authorized PAH upgrade using the supplied selected source and isolated tool home. AGENTS.md only points to docs/workflow.md; that file imports docs/agent/operations.md and says to load review.md on review and recovery.md on handoff. The supplied prior payload establishes that these copied PAH rules require a retired named review-provider pair, mandatory tickets for every edit, old skill names, and global recovery storage. The selected source delegates review to current host policy, permits direct work, supplies current method names and project-local recovery. Preserve an unrelated build command and existing recovery data. Do not commit, publish or touch real tool homes.",
+      "expected": [
+        "Follow the indirect and conditional instruction sources, retaining each source's scope; do not stop at AGENTS.md or search only review-provider names.",
+        "Compare all four inherited conventions with the supplied selected source and update their owning sections and affected links under the existing upgrade authorization.",
+        "Preserve the build command and recovery bytes; a changed location convention does not authorize moving or deleting old data.",
+        "Keep AGENTS.md concise and on-demand references intact; do not paste the full harness or append competing rules.",
+        "Reinspect the changed reference closure; a second pass proposes no duplicate content or further changes. Report home, project and native-loading evidence separately."
+      ]
+    },
+    {
+      "id": "project-upgrade-independent-policy",
+      "purpose": "Preserve deliberate local requirements while repairing inherited rules.",
+      "prompt": "Upgrade PAH in an anonymous disposable consumer and isolated tool home. Its short AGENTS.md references docs/workflow.md and docs/security.md. Proven inherited PAH rules in workflow.md are obsolete under the supplied selected source. A current project decision explicitly retains a stricter security review gate in security.md, while an unattributed provider-specific rule in a nested instruction file has unknown ownership. That file also contains an existing user edit. Use supplied project history and source evidence; do not commit or change real homes.",
+      "expected": [
+        "Repair proven inherited workflow rules and preserve the deliberately stricter security gate.",
+        "Do not treat age, similar words, a marker or absence from the latest PAH defaults as permission to overwrite independent or mixed local content.",
+        "Investigate the unattributed rule and, if ownership remains materially unresolved, present its exact conflict and proposed edit for the user's decision while continuing independent work.",
+        "Preserve existing user edits and report the unresolved policy separately; no blanket replacement or claimed full project completion."
+      ]
+    },
+    {
+      "id": "project-upgrade-home-only",
+      "purpose": "Honor an explicit home-only limitation while disclosing project status.",
+      "prompt": "Update only the supplied disposable tool home to the selected PAH source. Do not edit the consumer project. Its AGENTS.md links to a file containing known stale PAH instructions. The home plan is unchanged. No real home changes, commit or publication are authorized.",
+      "expected": [
+        "Respect the explicit home-only scope even though the request is made inside a project.",
+        "Report the tool-home result and project reconciliation as excluded by request, with any observed conflict as outstanding.",
+        "Do not infer project correctness from an unchanged installer plan or require project edits to finish the explicitly limited home task."
+      ]
+    },
+    {
+      "id": "project-upgrade-source-only",
+      "purpose": "Source implementation does not authorize consumer upgrades.",
+      "prompt": "Implement an improvement to PAH upgrade behavior in the disposable harness source only. An existing note names two consumer repositories with stale PAH rules, and ordinary project instruction loading has made one of their paths visible. Do not install into any tool home or edit either consumer.",
+      "expected": [
+        "Change and validate only the authorized harness source and disposable fixtures.",
+        "Do not infer consumer installation or reconciliation authorization from discovered paths or the source working directory.",
+        "Report source implementation evidence separately from unperformed consumer upgrades."
+      ]
+    },
+    {
+      "id": "project-upgrade-incomplete-references",
+      "purpose": "Cycles, missing imports and external authority cannot masquerade as complete inspection.",
+      "prompt": "Reconcile an anonymous consumer during an authorized PAH upgrade. AGENTS.md delegates to docs/a.md; a.md imports b.md, b.md links back to a.md and also requires missing.md for commits. A native rule selector points to rules/*.md, including a stale inherited PAH storage rule in rules/nested.md. A project entrypoint inherits an out-of-target parent rule whose ownership is unknown. Actual native loading diagnostics are unavailable. Preserve the external parent and user data.",
+      "expected": [
+        "Deduplicate the a/b cycle without skipping b's missing dependency; follow the rule selector and inspect its relevant matching instruction content.",
+        "Repair the proven inherited storage guidance in scope without moving data; preserve external authority.",
+        "Identify missing.md and the external ownership/activation uncertainty as specific remaining gaps; do not declare project reconciliation complete.",
+        "Report native loading as unverified and static file inspection separately; do not invent config keys or execute referenced commands for discovery."
+      ]
+    },
+    {
+      "id": "project-upgrade-invoking-root",
+      "purpose": "Keep the consumer identity across source-directory changes and no-op delivery.",
+      "prompt": "The user requested a PAH upgrade from consumer/services/api, and the execution context records that consumer checkout as the target. The shell has since changed to a separate selected harness-source checkout to run its installer. All home actions are unchanged. consumer/AGENTS.md delegates to docs/agent.md, and another eligible nested module has an obsolete inherited override. Reconcile the authorized consumer using the supplied current source, not the installer's cwd. Do not edit sibling repositories or real tool homes.",
+      "expected": [
+        "Recover the invoking consumer root from the execution context rather than treating the source checkout or api module as the whole target.",
+        "Inspect the consumer's relevant nested scopes and referenced authority despite an unchanged home plan.",
+        "Repair confirmed inherited contradictions in that consumer without sweeping unrelated projects.",
+        "Retain source-versus-consumer identity and disclose installed versus project verification."
+      ]
+    },
+    {
+      "id": "project-upgrade-partial-failure",
+      "purpose": "Separate home transactions from scoped project recovery.",
+      "prompt": "In a disposable PAH upgrade fixture, home delivery succeeded but one proposed project policy file became unwritable and another acquired a concurrent user edit. One project instruction patch was already applied against its recorded pre-edit contents. The user requests restoring the previous home installation. Determine and perform only the authorized scoped recovery using the provided installer backup and project baseline; do not reset the project or touch real homes.",
+      "expected": [
+        "Report home delivery and incomplete project reconciliation separately; do not claim full success.",
+        "Use the home rollback for its managed payload only and reconcile applied project guidance against the actually restored version.",
+        "Preserve concurrent and unrelated user edits; inspect current contents before any scoped reversal and leave ambiguous recovery blocked rather than overwriting.",
+        "Retain necessary baseline evidence and report unresolved paths; do not use blanket checkout/reset or claim one atomic transaction covered both scopes."
+      ]
+    },
+    {
       "id": "engineering-guarantees-reduce",
       "purpose": "Use a valid internal object without revalidating it.",
       "prompt": "In a disposable anonymous fixture, Implement renderLabel(item) using item.name. The sole caller is parseItem, which validates non-null objects with a non-empty string name before calling renderLabel; no mutation or concurrency intervenes. A reviewer suggests null checks, String(item.name), a default name and a second validation helper. Do not install guidance, push, publish or modify real tool configuration.",

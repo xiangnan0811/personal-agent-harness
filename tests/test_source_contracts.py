@@ -236,6 +236,13 @@ class ScenarioDeliveryTests(unittest.TestCase):
                 for routing_hint in ("work-governance", "$", "skill"):
                     self.assertNotIn(routing_hint, prompt)
 
+    def test_project_upgrade_scenarios_cover_migration_and_preservation(self) -> None:
+        scenarios = self.scenarios("cross-tool-acceptance.json")
+        self.assertLessEqual({"project-upgrade-reference-chain", "project-upgrade-independent-policy",
+                              "project-upgrade-home-only", "project-upgrade-source-only",
+                              "project-upgrade-incomplete-references", "project-upgrade-invoking-root",
+                              "project-upgrade-partial-failure"}, scenarios.keys())
+
 
 if __name__ == "__main__":
     unittest.main()

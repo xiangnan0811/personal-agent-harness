@@ -102,7 +102,10 @@ Changes to the harness source authorize only that source checkout. The user
 decides adoption and upgrade timing for each consumer project and platform.
 Installation, upgrades and edits in consumer repositories require separate
 explicit authorization for those targets; discovering a consumer is not
-authorization to change it.
+authorization to change it. A requested installation/upgrade in an identified
+consumer project includes reconciliation of its proven PAH-derived guidance,
+unless the user restricts the request to the tool home. Independent project
+decisions and other consumers remain outside that implied repair scope.
 
 ### Repository-local worktrees
 
@@ -484,6 +487,31 @@ inspect the installation plan, retain rollback, and verify both installed
 content and project adaptation. Explicitly authorized local source changes may
 be applied as a disclosed overlay on the released baseline. This is agent
 guidance, not an automatic updater or installer version-selection option.
+
+Installation and upgrade must account for the invoking consumer project even
+when the tool-home plan is unchanged. Capture that target before changing to the
+source checkout and read the selected source's upgrade procedure, since installed
+guidance may be stale. The canonical on-demand
+[project reconciliation procedure](../../src/codex/skills/work-governance/references/project-upgrade.md)
+owns instruction-source traversal, provenance, minimal edits and verification.
+Follow active and conditional authority references through inherited/root/tool
+entrypoints, nested scopes and included rules/configuration; a short entrypoint
+or keyword search alone is insufficient. Inspect all relevant PAH behavior,
+including workflow routing, approval, review, names/providers, storage and checks.
+Update proven inherited rules at their owning sources; preserve independent
+project choices and resolve material ambiguity before changing that policy.
+Keep entrypoints concise and reuse existing on-demand authority.
+
+Home-only/read-only requests do not permit project edits. Source-only changes do
+not permit consumer upgrades; ancestor/external references do not grant writes
+outside the target. Missing references, uncertain activation and inaccessible
+sources remain coverage gaps. Report home installation, project reconciliation
+and native loading separately; do not equate installer success with project
+completion. Reconciliation is idempotent and preserves existing local changes.
+Home rollback and scoped project recovery are separate; never claim an atomic
+transaction across them. The three installers emit a source-procedure pointer
+on stderr after successful plan/apply commands (including no-op apply), preserving
+apply's JSON stdout. They do not scan or rewrite the invoking project themselves.
 
 Tool upgrades trigger revalidation of the affected adapter when they can change
 instruction loading, native tools, permissions, child dispatch, memory, model

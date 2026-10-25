@@ -23,5 +23,6 @@ never load an entire collection. Use `$pre-commit-review` on a commit request
 or before an authorized commit; reuse valid candidate evidence. READY is not
 authorization. Verify actual outcomes and synchronize affected specs.
 
-Load upgrade, worktree, recovery, and platform details from `work-governance`
-only for the corresponding operation.
+For harness install/upgrade, read `references/upgrade-selection.md` in
+`work-governance`; reconcile the invoking project's instruction sources too.
+Load worktree, recovery and platform details only for their operations.

@@ -80,10 +80,16 @@ Grok installer and adapter are retained.
 
 ## Quick install
 
-This source targets **`0.9.10`**, matching all three installer manifests. Verify
+This source targets **`0.9.11`**, matching all three installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
+
+AI-assisted installation/upgrade in a consumer project also reconciles its
+PAH-derived project rules and on-demand references, unless you request home-only
+work. Preserve the invoking project before changing to this source checkout.
+Follow the [project-aware upgrade procedure](src/codex/skills/work-governance/references/upgrade-selection.md);
+an unchanged home plan does not prove that project rules are current.
 
 Run from the selected source checkout. Inspect `plan`, then replace `PLAN_ID`
 with its returned id for `apply`. The explicitly selected target home must

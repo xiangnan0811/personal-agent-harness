@@ -1554,6 +1554,17 @@ def _print_plan(plan: dict[str, Any]) -> None:
         print(f"- {action['status']:9} {action['kind']:9} {action['target']}{suffix}")
 
 
+def print_project_reconciliation_notice(repo_root: Path) -> None:
+    """Keep CLI home success distinct from the agent's consumer-project work."""
+    procedure = repo_root / "src/codex/skills/work-governance/references/upgrade-selection.md"
+    print(
+        "Tool-home operation only; project reconciliation was not performed. "
+        "For the invoking consumer project, follow the selected source procedure: "
+        f"{procedure.resolve()}",
+        file=sys.stderr,
+    )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("plan", "apply", "rollback", "recover"))
@@ -1587,6 +1598,8 @@ def main(argv: list[str] | None = None) -> int:
         else:
             result = recover(args.codex_home) if args.command == "recover" else rollback(args.codex_home)
             print(json.dumps(result, ensure_ascii=False, indent=2))
+        if args.command in {"plan", "apply"}:
+            print_project_reconciliation_notice(REPO_ROOT)
         return 0
     except (InstallError, OSError, ValueError, KeyError, TypeError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)

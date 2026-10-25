@@ -56,7 +56,7 @@ work stays outside scope.
 Read only for the requested operation:
 
 - Development scratch: [placement and cleanup](references/development-scratch.md).
-- Upgrade: [selection](references/upgrade-selection.md).
+- Install/upgrade: [source selection and project reconciliation](references/upgrade-selection.md).
 - Worktree: [location and isolation](references/repository-worktrees.md).
 - Platform diagnostics/commands: [adapter notes](references/platform-adapters.md).
 - Requested workflow selection: [method index](references/workflows.md); not a

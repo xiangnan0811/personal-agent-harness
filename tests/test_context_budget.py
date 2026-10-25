@@ -167,6 +167,17 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertEqual(words(ROOT / path), measured["words"])
         self.assertEqual(len((ROOT / path).read_bytes()), measured["bytes"])
 
+    def test_upgrade_reconciliation_is_measured_only_on_its_operation(self) -> None:
+        module = load_budget()
+        reference = module.SKILLS + "work-governance/references/project-upgrade.md"
+        for platform in module.build_report(ROOT)["platforms"].values():
+            route = platform["routes"]["harness_upgrade"]
+            self.assertIn(reference, route["files"])
+            self.assertIn(module.SKILLS + "work-governance/references/upgrade-selection.md", route["files"])
+            self.assertEqual(sum(words(ROOT / p) for p in route["files"]), route["words"])
+            self.assertNotIn(reference, platform["routes"]["known_implementation"]["files"])
+            self.assertTrue(route["assumptions"])
+
     def test_measure_preserves_utf8_and_line_ending_bytes(self) -> None:
         module = load_budget()
         with tempfile.TemporaryDirectory() as temporary:
