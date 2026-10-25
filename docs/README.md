@@ -31,10 +31,16 @@ requirements, and quick installation.
   methods share existing authority rather than creating a second specification
   or changelog system.
 
-The [20-skill catalog](../README.md#what-it-provides) includes optional explicit
+The [46-skill catalog](../README.md#what-it-provides) includes optional explicit
 commands and model-eligible methods. Scratch is disposable project-local process
 output; `.agent-state/` is separate project-local continuation; memory/profile
 caches retain global defaults. See installation for selection and storage details.
+
+The [complete Matt catalog](../src/codex/skills/work-governance/references/matt-catalog.md)
+maps all 38 upstream skills, including experimental and frozen methods, to their
+local entrypoints and offline resources. The
+[compatibility rules](../src/codex/skills/work-governance/references/matt-compatibility.md)
+preserve native command names, current authority and task authorization.
 
 ## Shared contract and acceptance cases
 

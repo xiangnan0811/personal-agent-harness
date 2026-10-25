@@ -5,6 +5,10 @@ description: "Use public-behavior tests and useful vertical red/green cycles; ho
 
 # TDD
 
+Read [compatibility](../work-governance/references/matt-compatibility.md), then the
+[complete pinned method](../work-governance/references/matt-skills/skills/engineering/tdd/METHOD.md)
+and only its needed resources. Local rules below take precedence where they differ.
+
 Follow the [testing method](../work-governance/references/testing.md).
 Reuse project conventions, choose independent expected values and test useful
 public behavior rather than mock echoes, internal wiring or source wording.

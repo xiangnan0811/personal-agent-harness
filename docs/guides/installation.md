@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.11**. The 20-entry catalog is available
+This checkout is source version **0.9.12**. The 46-entry catalog is available
 to the three existing installers; selected installations can contain fewer skills.
 Project setup procedures cover OMP, Codex, Claude Code, DSH, and AGY without new
 global installers for the latter three. Grok's existing installer is retained.
@@ -160,6 +160,14 @@ worktrees under `~/.omp/wt` do not meet the repository-local `.worktrees/<safe-n
 location policy. Tool-specific review orchestration stays in the OMP adapter.
 
 ## Select skills without replacing native providers
+
+The default catalog includes all 38 pinned Matt skills through 46 total harness
+entrypoints. See the [full name/status map](../../src/codex/skills/work-governance/references/matt-catalog.md).
+Experimental and frozen skills are included; their platform/dependency requirements
+still apply. Existing exclusions persist on upgrade. To restore every optional
+entrypoint, use `--all-skills` on both plan and apply. Skipping an entrypoint removes
+its discoverable wrapper; offline shared method resources remain available under
+the required reference owner so other methods do not lose their dependencies.
 
 Use repeatable `--skip-skill NAME` on **plan/apply only**, or mutually exclusive
 `--all-skills` to explicitly select the whole catalog. Rollback/recover reject

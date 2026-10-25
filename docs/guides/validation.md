@@ -76,6 +76,13 @@ Native fixed-output limitations must be identified precisely in run evidence.
 invocation metadata, manifest-derived source skill ownership, and installed
 Markdown references, not exact prose sentences. `sync_manifests.py --check`
 compares available catalogs with canonical Codex; `--write` synchronizes them.
+The static gate also verifies the complete Matt snapshot's original blob hashes,
+all skill entrypoint mappings, license and resource closure. Snapshot documents
+contain valid backlinks and output examples; these use a separate validator while
+the harness's instruction links retain their acyclic closure check. Optional
+entrypoint exclusion preserves the required owner's offline resources.
+Scoped Git attributes preserve snapshot LF bytes even with Windows autocrlf;
+the verifier does not normalize altered bytes to disguise content drift.
 Equal catalogs do not imply equal effective selections (users can exclude optional skills).
 
 The installers share one platform-neutral primitive layer. Grok and OMP load

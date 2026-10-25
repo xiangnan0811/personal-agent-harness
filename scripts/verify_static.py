@@ -112,6 +112,8 @@ def validate_skill_catalog(root: Path, manifest: dict) -> dict[str, str]:
 
 
 def main() -> int:
+    from verify_matt_catalog import validate_repository
+    validate_repository(ROOT)
     manifest = json.loads(read(MANIFEST))
     if manifest.get("schema_version") != 1:
         fail("Unsupported manifest schema")

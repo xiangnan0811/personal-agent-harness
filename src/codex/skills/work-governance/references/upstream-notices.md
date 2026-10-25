@@ -1,10 +1,12 @@
 # Upstream notices and adaptation record
 
-These engineering methods selectively adapt [mattpocock/skills](https://github.com/mattpocock/skills/tree/5beb35b040e3de97e54fa9e386d7e42d15c295c2), pinned at commit `5beb35b040e3de97e54fa9e386d7e42d15c295c2`. The sources below and their license were actually read at that revision. Installed methods have no live upstream dependency, update mechanism or requirement to fetch these sources. This notice does not choose a license for the whole harness repository.
+This harness includes all 38 skills from [mattpocock/skills](https://github.com/mattpocock/skills/tree/5beb35b040e3de97e54fa9e386d7e42d15c295c2), pinned at commit `5beb35b040e3de97e54fa9e386d7e42d15c295c2`, with complete methods, supporting files and original attribution. See the [complete catalog](matt-catalog.md). Entrypoints load the compatibility rules before their selected method; this license notice does not load an execution workflow. Entry filenames and their Markdown links are mechanically adjusted to avoid nested native discovery; original host descriptors are retained as archival UPSTREAM-OPENAI.yaml files. The snapshot inventory verifies original Git blob hashes after reversing link adjustment. Installed methods have no live upstream dependency, update mechanism or requirement to fetch these sources. This notice does not choose a license for the whole harness repository.
 
-## Source-to-method map
+## Earlier engineering adaptation map
 
-All upstream paths in this table are relative to that pinned repository, not installed filesystem dependencies.
+This records the earlier selective integration and the engineering adaptations still
+retained. The complete catalog supersedes its coverage limits. All upstream paths
+below are relative to the pinned repository, not installed filesystem dependencies.
 
 | Local method / destination | Upstream paths read | Recorded adaptation |
 | --- | --- | --- |
@@ -27,7 +29,10 @@ All upstream paths in this table are relative to that pinned repository, not ins
 | Large-work discovery | `skills/engineering/wayfinder/SKILL.md` | Only decision dependencies and genuinely unknown in-scope areas, not a separate issue-map lifecycle. |
 | Harness authoring | `skills/productivity/writing-for-agents/SKILL.md`; `skills/productivity/writing-for-agents/SKILL-MECHANICS.md` | Progressive disclosure, single ownership and checkable completion; explicit/model metadata differences remain host-specific, not a zero-context-cost guarantee. |
 
-No in-progress or frozen miscellaneous payloads are imported. Teaching, questionnaire, credential wizard and dedicated re-explanation commands are outside this engineering-workflow scope; ordinary plain-language explanations remain available.
+In-progress, frozen miscellaneous, teaching, questionnaire, wizard and re-explanation
+methods are now included. Inclusion does not authorize their configuration writes,
+external actions or background execution. The compatibility reference records
+those boundaries without removing their full method text or supporting resources.
 
 ## Pull-request attribution
 

@@ -22,6 +22,13 @@ is authorized, use the [execution contract](execution.md) and finish under the
 
 ## User-requested methods
 
+The [complete Matt catalog](matt-catalog.md) also exposes every upstream skill,
+including productivity, experimental and frozen methods. `ask-matt` reads relevant
+methods to recommend a route; `wayfinder` maps the whole destination, decision
+dependencies, unknowns and ready frontier before selecting work. These are optional
+entrypoints, not a second mandatory router. Use matt-compatibility.md when consuming
+their complete pinned methods.
+
 Invoke explicit methods through the host's supported command/skill mechanism,
 or read the installed method reference by path when native discovery is absent.
 Manual file consumption is not evidence of native discovery. No method assumes

@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 # Implement Spec
 
+Read [compatibility](../work-governance/references/matt-compatibility.md), then the
+[complete pinned method](../work-governance/references/matt-skills/skills/engineering/implement-spec/METHOD.md)
+and only its needed resources. Local rules below take precedence where they differ.
+
 Read the approved spec and ticket index, or derive the whole required graph from
 existing authority. Follow [ticket graph rules](../work-governance/references/ticket-slicing.md),
 the [execution contract](../work-governance/references/execution.md) and

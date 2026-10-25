@@ -12,7 +12,8 @@ from pathlib import Path
 
 PATTERNS = {
     "email": re.compile(r"\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b", re.I),
-    "personal_path": re.compile(r"(?:[A-Z]:[\\/]Users[\\/][^\s\"'<>]+|/(?:home|Users)/[^\s\"'<>]+)", re.I),
+    # Interpolated API routes such as /users/${id} contain no personal username.
+    "personal_path": re.compile(r"(?:[A-Z]:[\\/]Users[\\/][^\s\"'<>]+|/(?:home|Users)/(?!\$\{)[^\s\"'<>]+)", re.I),
     "credential": re.compile(r"-----BEGIN (?:RSA |EC |OPENSSH )?PRIVATE KEY-----|\b(?:ghp_|github_pat_|sk-proj-)[A-Za-z0-9_-]{20,}"),
     "credential_assignment": re.compile(r'''(?i)\b(?:api[_-]?key|password|access[_-]?token)\s*[=:]\s*["'][^"'\s]{8,}["']'''),
 }

@@ -6,6 +6,10 @@ disable-model-invocation: true
 
 # Matt Implement
 
+Read [compatibility](../work-governance/references/matt-compatibility.md), then the
+[complete pinned method](../work-governance/references/matt-skills/skills/engineering/implement/METHOD.md)
+and only its needed resources. Local rules below take precedence where they differ.
+
 Read the requested spec/ticket or carry the approved conversation. Validate current
 workspace/candidate facts and authorization without reopening settled choices.
 Follow the [execution contract](../work-governance/references/execution.md) and

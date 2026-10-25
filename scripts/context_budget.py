@@ -116,14 +116,30 @@ def measure(root: Path, paths: list[str]) -> dict:
 
 
 def build_report(root: Path = ROOT) -> dict:
+    snapshot = root / SKILLS / "work-governance/references/matt-skills/catalog.json"
+    matt = json.loads(snapshot.read_text(encoding="utf-8"))["skills"] if snapshot.exists() else []
+    methods = {item["entrypoint"]: "work-governance/references/matt-skills/" + item["method"]
+               for item in matt}
+    routes_to_measure = dict(ROUTES)
+    for name in ("ask-matt", "wayfinder", "teach", "triage", "wizard"):
+        if name in methods:
+            routes_to_measure[name] = [name + "/SKILL.md"]
     platforms = {}
     for platform, entrypoints in ENTRYPOINTS.items():
         routes = {}
-        for name, relatives in ROUTES.items():
+        for name, original_relatives in routes_to_measure.items():
+            relatives = list(original_relatives)
+            for path in original_relatives:
+                method = methods.get(path.split("/")[0]) if path.endswith("/SKILL.md") else None
+                if method:
+                    relatives += ["work-governance/references/matt-compatibility.md", method]
             result = measure(root, entrypoints + [SKILLS + path for path in relatives])
             available = ([SKILLS + "work-governance/references/completion.md"]
                          if name in {"repair_review_reuse", "commit_reuse"} else [])
-            result.update(assumptions=ASSUMPTIONS[name],
+            assumption = ASSUMPTIONS.get(name, "Selected Matt method with its complete pinned body and compatibility rules.")
+            if relatives != list(original_relatives):
+                assumption += " Includes mandatory Matt method reads; conditional resources and further selected skills are additional."
+            result.update(assumptions=assumption,
                           already_available_files=available,
                           selected_plus_available_words=measure(root, result["files"] + available)["words"])
             routes[name] = result

@@ -28,8 +28,19 @@ def load_budget():
 
 class ContextBudgetTests(unittest.TestCase):
     def assert_installed_references(self, skills_root: Path) -> None:
+        # Immutable upstream documents contain examples and bidirectional reference
+        # links. Verify their blob inventory and real resources separately; keep
+        # the harness instruction graph's acyclic closure requirement unchanged.
+        spec = importlib.util.spec_from_file_location("reference_matt_validator", ROOT / "scripts/verify_matt_catalog.py")
+        validator = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(validator)
+        snapshot = skills_root / validator.SNAPSHOT
+        if snapshot.exists():
+            validator.validate_snapshot(snapshot)
         graph = {}
         for source in skills_root.rglob("*.md"):
+            if source.is_relative_to(snapshot):
+                continue
             targets = []
             for link in re.findall(r"\]\(([^)]+)\)", source.read_text(encoding="utf-8")):
                 # Web citations are not files delivered by the installer.

@@ -523,11 +523,30 @@ layer, but it is not the authority for the project's durable contracts.
 
 ### Selected skill delivery
 
-The three manifests declare the same available twenty-skill catalog, not identical
+The three manifests declare the same available 46-skill catalog, not identical
 effective selections. Required unskippable reference owners are `work-governance`,
 `project-adapter`, `project-memory`, `independent-review` and `pre-commit-review`.
 Other skills may be excluded by explicit user/native-equivalence selection.
-Shared references remain under required owners, with closed acyclic installed links.
+Shared harness references remain under required owners, with closed acyclic installed
+links. The complete pinned Matt snapshot also stays under a required owner so
+optional entrypoint exclusion cannot strand a resource. Its original reference
+backlinks and output examples are validated separately from the harness load graph.
+
+All 38 upstream skills are included: engineering, productivity, in-progress and
+frozen miscellaneous categories. Each has a callable entrypoint and the complete
+pinned method, scripts and templates. Experimental/frozen status is disclosed;
+availability does not certify platform execution or upstream maintenance. The
+[catalog](../../src/codex/skills/work-governance/references/matt-catalog.md) owns the
+source/name map and the
+[compatibility reference](../../src/codex/skills/work-governance/references/matt-compatibility.md)
+owns adaptations. No automatic setup, interview, remote tracker writes, publication,
+session reset, worker launch or configuration changes arise merely from loading a
+method. Existing task authorization and native policy govern these actions.
+
+Snapshot entrypoints are renamed to METHOD.md and their Markdown links adjusted
+to prevent nested unadapted skill discovery. Original host descriptors are archival;
+local entrypoints carry the effective metadata. Checks verify all pinned blob hashes,
+entrypoint coverage and resource closure offline. No automatic upstream updater.
 
 Installer `plan/apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`; rollback/recover reject selection flags. Supplied names replace the

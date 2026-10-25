@@ -60,7 +60,9 @@ class SkillCoexistenceTests(unittest.TestCase):
                     self.assertIn(f"skills/{renamed}", targets)
                 installer.apply_plan(home, plan["plan_id"], repo_root=ROOT)
                 state = installer._load_state(home)
-                self.assertEqual(20, len(state["directories"]))
+                manifest = json.loads((ROOT / "harness/manifest.json").read_text(encoding="utf-8"))
+                self.assertEqual({item["target"] for item in manifest["managed_directories"]},
+                                 set(state["directories"]))
                 self.assertEqual([], state["skipped_skills"])
                 for old, renamed in RENAMED.items():
                     self.assertNotIn(f"skills/{old}", state["directories"])

@@ -10,6 +10,12 @@ SPEC.loader.exec_module(checker)
 
 
 class PublicCheckTests(unittest.TestCase):
+    def test_interpolated_api_routes_do_not_hide_real_personal_paths(self):
+        route = "fetch(`/users/${id}`)"
+        personal = "/" + "Users/fixture/private.txt"
+        self.assertEqual([], checker.inspect_text(route))
+        self.assertEqual([(1, "personal_path")], checker.inspect_text(route + " " + personal))
+
     def test_detection_redacts_values(self):
         email = "person" + "@" + "example.invalid"
         path = "C:" + "/Users/" + "example/private"

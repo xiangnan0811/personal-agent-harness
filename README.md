@@ -12,10 +12,15 @@ install guidance, change personal configuration, or authorize commits or release
 
 ## What it provides
 
-The shared catalog contains **20 skills**. Five reference owners are required by
+The shared catalog contains **46 skills**, covering **all 38 skills** in the pinned
+Matt Pocock repository, including productivity, experimental and frozen methods.
+See the [complete Matt catalog](src/codex/skills/work-governance/references/matt-catalog.md)
+for every name, source and status. Five reference owners are required by
 all installers; other entries can be omitted after explicit user selection or
 verified native-equivalence selection. Availability in the catalog does not mean
 that every skill is installed or loaded on every task.
+
+The original harness methods remain available alongside the complete Matt catalog:
 
 | Skill | Purpose |
 | --- | --- |
@@ -39,6 +44,14 @@ that every skill is installed or loaded on every task.
 | `codebase-design` | Deep interfaces, real callers, locality, and proportionate complexity. |
 | `improve-codebase-architecture` | Read-only assessment of concrete architecture friction. |
 | `prototype` | Disposable runnable experiment answering one stated design question. |
+
+`ask-matt` helps choose a method; `wayfinder` maintains the whole map of large
+uncertain work, its decisions, dependencies and ready frontier. Other additions
+include `research`, `triage`, `domain-modeling`, `teach`, `wizard`, writing methods
+and the remaining upstream skills. Full methods and supporting resources ship
+offline and load on demand, under the [compatibility rules](src/codex/skills/work-governance/references/matt-compatibility.md).
+Previously this project selectively absorbed engineering ideas and omitted
+standalone entrypoints and non-engineering categories; that scope is superseded.
 
 User-command methods are explicit-only. Diagnosis, testing, and design methods
 may be selected when relevant; host metadata and native invocation differ.
@@ -80,7 +93,7 @@ Grok installer and adapter are retained.
 
 ## Quick install
 
-This source targets **`0.9.11`**, matching all three installer manifests. Verify
+This source targets **`0.9.12`**, matching all three installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
