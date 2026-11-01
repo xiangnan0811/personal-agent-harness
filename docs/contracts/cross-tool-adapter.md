@@ -230,15 +230,19 @@ complete implementation under current contracts; new mechanisms need a current
 purpose. The [completion reference](../../src/codex/skills/work-governance/references/completion.md#engineering-judgment)
 is the single maintained engineering procedure for implementation, review and
 commit. It covers guarantee provenance, direct solutions, necessary protections,
-error responsibilities, impact and cost judgment, and stopping after sufficient
-verification. Apply it during ordinary work without extra reports, scoring,
-approval gates or proof artifacts. Complete affected responsibilities and retain
-existing protection obligations; diff size alone is not an acceptance criterion.
+project conventions and reuse, proportionate risk and known/unknown outcomes,
+early representative feedback, error ownership, impact and cost judgment, and
+stopping after sufficient verification. Apply it during ordinary work without extra
+reports, scoring, approval gates or proof artifacts. Complete affected responsibilities
+and retain existing protection obligations; diff size alone is not an acceptance criterion.
 
 The paired acceptance cases cover internal guarantees versus external validation,
 defaults and degradation, compatibility, retries and races, hashes and artifacts,
-review advice, implementation scope, and verification stopping. They distinguish
-unneeded mechanisms from current obligations using small anonymous materials.
+review advice, implementation scope, verification stopping, and reuse versus
+adapting an unsuitable component. A mixed-outcome case exercises known and unknown
+results and distinguishes independent work from work affected by uncertainty.
+They distinguish unneeded mechanisms from current obligations using small anonymous
+materials.
 Static delivery checks establish rule and case coverage, not improved model behavior.
 
 ### Explicit interviews and autonomous implementation

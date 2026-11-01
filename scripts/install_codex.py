@@ -14,6 +14,7 @@ import shutil
 import stat
 import sys
 import tempfile
+import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -75,7 +76,13 @@ def _json_bytes(value: Any) -> bytes:
 
 
 def _lexical_absolute(path: Path) -> Path:
-    return Path(os.path.abspath(os.fspath(path.expanduser())))
+    absolute = os.path.abspath(os.fspath(path.expanduser()))
+    if os.name == "nt" and not absolute.startswith("\\\\?\\"):
+        if absolute.startswith("\\\\"):
+            absolute = "\\\\?\\UNC\\" + absolute[2:]
+        else:
+            absolute = "\\\\?\\" + absolute
+    return Path(absolute)
 
 
 def _is_reparse_point(path: Path) -> bool:
@@ -396,15 +403,16 @@ def validate_install_layout(
 
 
 def _load_manifest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
-    return _validate_manifest(_read_json(repo_root / "harness" / "manifest.json"))
+    return _validate_manifest(_read_json(_lexical_absolute(repo_root) / "harness" / "manifest.json"))
 
 
 def _safe_source(repo_root: Path, relative: str) -> Path:
     _validate_relative_path(relative, "source path")
-    path = repo_root / relative
+    root = _lexical_absolute(repo_root)
+    path = root / relative
     _assert_no_reparse_points(path, "managed source")
     try:
-        path.resolve(strict=True).relative_to(repo_root.resolve(strict=True))
+        path.resolve(strict=True).relative_to(root.resolve(strict=True))
     except (OSError, ValueError) as exc:
         raise InstallError(f"Missing or external managed source: {relative}") from exc
     return path
@@ -777,7 +785,7 @@ def recorded_unmanaged_stash(
 ) -> Path | None:
     recorded = (stashes or {}).get(relative)
     if isinstance(recorded, str) and recorded:
-        path = Path(recorded)
+        path = _lexical_absolute(Path(recorded))
         if path.exists():
             return path
     if backup is None:
@@ -840,6 +848,19 @@ def pending_unmanaged_stash(backup: Path) -> bool:
     return any(path.is_file() for path in root.rglob("*"))
 
 
+def _replace_directory(source: Path, target: Path) -> None:
+    # Windows can briefly deny a directory rename while a child file is open.
+    for delay in (0.05, 0.1, 0.2, 0.4):
+        try:
+            os.replace(source, target)
+            return
+        except PermissionError as exc:
+            if getattr(exc, "winerror", None) != 5:
+                raise
+            time.sleep(delay)
+    os.replace(source, target)
+
+
 def _copy_directory_atomic(
     source: Path,
     target: Path,
@@ -870,14 +891,14 @@ def _copy_directory_atomic(
         if target.exists():
             if not target.is_dir():
                 raise InstallError(f"Managed target is not a directory: {target}")
-            os.replace(target, parked)
-        os.replace(temporary, target)
+            _replace_directory(target, parked)
+        _replace_directory(temporary, target)
         if parked.exists():
             preserve_unmanaged_entries(parked, target, preserve_names)
             shutil.rmtree(parked)
     except BaseException:
         if parked.exists() and not target.exists():
-            os.replace(parked, target)
+            _replace_directory(parked, target)
         raise
     finally:
         if temporary.exists():
@@ -1288,7 +1309,7 @@ def recover(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
         # All content and backup checks precede writes. Preserve outside-block edits.
         for parked in parked_paths:
             retained = Path(tempfile.mkdtemp(prefix="interrupted-", dir=backup))
-            os.replace(parked, retained / parked.name)
+            _replace_directory(parked, retained / parked.name)
         _restore_backup(home, backup, repo_root)
         _finish_transaction(home)
         return {"recovered_from": str(backup), "previous_version": (metadata["previous_state"] or {}).get("harness_version")}
@@ -1364,7 +1385,7 @@ def _apply_plan(
                 _assert_no_reparse_points(parked, "previous directory")
                 if parked.exists():
                     raise InstallError("Previous directory requires recovery")
-                os.replace(target, parked)
+                _replace_directory(target, parked)
                 shutil.rmtree(parked)
                 continue
             source = _safe_source(repo_root, item["source"])

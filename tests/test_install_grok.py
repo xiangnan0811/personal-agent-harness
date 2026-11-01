@@ -10,6 +10,8 @@ from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from windows_test_support import TemporaryDirectory
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("install_grok", ROOT / "scripts" / "install_grok.py")
@@ -21,7 +23,7 @@ SPEC.loader.exec_module(install_grok)
 
 class InstallGrokTests(unittest.TestCase):
     def test_missing_home_reports_grok_and_is_not_created(self) -> None:
-        temporary = tempfile.TemporaryDirectory()
+        temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         home = Path(temporary.name) / "missing-home"
         error = io.StringIO()
@@ -33,7 +35,7 @@ class InstallGrokTests(unittest.TestCase):
         self.assertFalse(home.exists())
 
     def make_home(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
-        temporary = tempfile.TemporaryDirectory()
+        temporary = TemporaryDirectory()
         home = Path(temporary.name) / ".grok"
         home.mkdir()
         (home / "config.toml").write_text("keep = true\n", encoding="utf-8")
@@ -397,7 +399,7 @@ class InstallGrokTests(unittest.TestCase):
         )
 
     def test_missing_shared_base_is_reported_clearly(self) -> None:
-        temporary = tempfile.TemporaryDirectory()
+        temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         with self.assertRaisesRegex(RuntimeError, "Shared installer base is missing"):
             install_grok._load_codex_installer(Path(temporary.name))

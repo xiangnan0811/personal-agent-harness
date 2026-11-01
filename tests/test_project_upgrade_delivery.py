@@ -5,9 +5,10 @@ import json
 import re
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
+
+from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -17,7 +18,7 @@ PROCEDURE = Path("src/codex/skills/work-governance/references/upgrade-selection.
 class ProjectUpgradeDeliveryTests(unittest.TestCase):
     def test_cli_points_to_selected_source_without_claiming_or_mutating_project(self) -> None:
         for platform in ("codex", "grok", "omp"):
-            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as temporary:
+            with self.subTest(platform=platform), TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 home = root / "home"
                 home.mkdir()

@@ -11,6 +11,8 @@ import tempfile
 import unittest
 from pathlib import Path
 
+from windows_test_support import TemporaryDirectory
+
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("install_codex", ROOT / "scripts" / "install_codex.py")
@@ -22,7 +24,7 @@ SPEC.loader.exec_module(install_codex)
 
 class InstallerTests(unittest.TestCase):
     def make_home(self) -> tuple[tempfile.TemporaryDirectory[str], Path]:
-        temporary = tempfile.TemporaryDirectory()
+        temporary = TemporaryDirectory()
         home = Path(temporary.name) / ".codex"
         home.mkdir()
         return temporary, home

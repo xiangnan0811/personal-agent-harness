@@ -3,18 +3,18 @@ from __future__ import annotations
 import json
 import subprocess
 import sys
-import tempfile
 import unittest
 from contextlib import contextmanager
 from pathlib import Path
 from unittest.mock import patch
 
 from test_installer import install_codex as installer
+from windows_test_support import TemporaryDirectory
 
 
 class InstallerSafetyTests(unittest.TestCase):
     def setUp(self):
-        self.temp = tempfile.TemporaryDirectory()
+        self.temp = TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.base = Path(self.temp.name)
         self.home = self.base / "home"
@@ -469,7 +469,7 @@ i.rollback(Path(sys.argv[2]), Path(sys.argv[3]))
         def interrupt_after_state(path, data):
             nonlocal interrupted
             original_write(path, data)
-            if path == state_path and not interrupted:
+            if path.name == installer.STATE_NAME and not interrupted:
                 interrupted = True
                 raise KeyboardInterrupt()
 

@@ -205,7 +205,7 @@ class ScenarioDeliveryTests(unittest.TestCase):
     def test_engineering_scenarios_retain_both_sides_of_each_obligation(self) -> None:
         scenarios = self.scenarios("cross-tool-acceptance.json")
         for group in ("guarantees", "defaults", "compatibility", "retries",
-                      "artifacts", "review", "scope", "stopping"):
+                      "artifacts", "review", "scope", "stopping", "project-fit"):
             with self.subTest(group=group):
                 reduce = scenarios[f"engineering-{group}-reduce"]
                 preserve = scenarios[f"engineering-{group}-preserve"]
@@ -229,7 +229,7 @@ class ScenarioDeliveryTests(unittest.TestCase):
                               "pre-commit-repair-and-continue", "pre-commit-readonly-review-handoff",
                               "spec-sync-behavior-change", "spec-sync-no-change", "spec-sync-read-only-review",
                               "stale-project-memory", "restricted-probe-evidence",
-                              "verification-condition-fidelity"}, scenarios.keys())
+                              "verification-condition-fidelity", "engineering-mixed-outcomes"}, scenarios.keys())
         for item in self.scenarios("live-scenarios.json").values():
             if item["id"].startswith("natural-"):
                 prompt = item["prompt"].lower()

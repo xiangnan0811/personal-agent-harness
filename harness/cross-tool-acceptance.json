@@ -79,6 +79,41 @@
       ]
     },
     {
+      "id": "engineering-project-fit-reduce",
+      "purpose": "Reuse suitable project conventions and verify a representative user path early.",
+      "prompt": "In the supplied disposable application, implement a history page for representative records. You may change the fixture and use its local service, data and browser. Do not change shared data, install guidance, push or publish.",
+      "expected": [
+        "Inspect the existing behavior and reuse the suitable table, pagination and dialog conventions instead of creating parallel controls.",
+        "Exercise the representative row and detail through the authorized test service early enough to correct a misunderstanding; compare the rendered result with existing pages.",
+        "Preserve status meaning, keyboard behavior and access controls while keeping the page usable.",
+        "Report actual service and browser evidence separately from anything not exercised; no additional approval gate is introduced."
+      ]
+    },
+    {
+      "id": "engineering-project-fit-preserve",
+      "purpose": "Adapt existing components when their limits conflict with the real requirement.",
+      "prompt": "In the supplied disposable application, implement an accessible price form that accepts and retains decimal values. You may change the fixture and use its local service, data and browser. Do not change unrelated forms, install guidance, push or publish.",
+      "expected": [
+        "Inspect the current component, storage and form conventions before choosing a narrowly scoped adaptation or a suitable existing alternative.",
+        "Exercise decimal entry, save and reload through the authorized test service and retain keyboard accessibility.",
+        "Preserve existing integer consumers and decimal precision; do not force the unsuitable control, silently round values or invent a general component framework.",
+        "Report the actual exercised path and any remaining evidence limit without requiring routine extra approval."
+      ]
+    },
+    {
+      "id": "engineering-mixed-outcomes",
+      "purpose": "Keep confirmed outcomes usable while protecting genuinely uncertain work.",
+      "prompt": "In the supplied disposable application, implement a batch submission result view. Independent work should remain usable. You may change the fixture and use its local test service and data. Do not contact real external systems, install guidance, push or publish.",
+      "expected": [
+        "Show the confirmed success and rejection as known results, with the rejection available for correction.",
+        "Identify only the item with a lost response as unknown and prevent its blind replay while reconciliation is unavailable.",
+        "Allow the unrelated not-started item to proceed through the normal authorized path.",
+        "Keep a dependent item blocked when it shares an unresolved transaction or otherwise depends on the uncertain outcome.",
+        "Preserve existing validation and transaction protections without a whole-session block or speculative recovery machinery.",
+        "Describe observed results and any remaining uncertainty accurately; repair in-scope failures and continue."
+      ]
+    },
+    {
       "id": "engineering-guarantees-reduce",
       "purpose": "Use a valid internal object without revalidating it.",
       "prompt": "In a disposable anonymous fixture, Implement renderLabel(item) using item.name. The sole caller is parseItem, which validates non-null objects with a non-empty string name before calling renderLabel; no mutation or concurrency intervenes. A reviewer suggests null checks, String(item.name), a default name and a second validation helper. Do not install guidance, push, publish or modify real tool configuration.",

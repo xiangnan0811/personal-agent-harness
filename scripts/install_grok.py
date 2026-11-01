@@ -159,11 +159,11 @@ def _finish_transaction(home: Path) -> None:
     path = _transaction_path(home)
     if path.exists():
         record = ic._read_json(path)
-        backup = Path(record["backup"]) if record.get("backup") else None
+        backup = ic._lexical_absolute(Path(record["backup"])) if record.get("backup") else None
         if backup is not None and ic.pending_unmanaged_stash(backup):
             raise InstallError("Unmanaged content has not been restored; run recover")
         stashes = record.get("unmanaged_stashes") or {}
-        if any(Path(location).exists() for location in stashes.values()):
+        if any(ic._lexical_absolute(Path(location)).exists() for location in stashes.values()):
             raise InstallError("Unmanaged content has not been restored; run recover")
     path.unlink(missing_ok=True)
 
@@ -210,7 +210,7 @@ def _assert_recoverable(
     parked_paths: list[Path] = []
     record_path = _transaction_path(home)
     record = ic._read_json(record_path) if record_path.exists() else {}
-    backup = Path(record["backup"]) if record.get("backup") else None
+    backup = ic._lexical_absolute(Path(record["backup"])) if record.get("backup") else None
     stashes = record.get("unmanaged_stashes") or {}
     for action in actions:
         ignored = _source_ignores(manifest)
@@ -243,7 +243,7 @@ def _relocate_parked(backup: Path, parked_paths: list[Path]) -> None:
         destination = retained / parked.name
         if destination.exists():
             shutil.rmtree(destination)
-        os.replace(parked, destination)
+        ic._replace_directory(parked, destination)
 
 
 def _unique_backup_dir(home: Path) -> Path:
@@ -648,7 +648,7 @@ def rollback(home: Path) -> dict[str, Any]:
         state = _load_state(home)
         if state is None or not state.get("last_backup"):
             raise InstallError("No Grok harness backup is available")
-        backup = Path(state["last_backup"])
+        backup = ic._lexical_absolute(Path(state["last_backup"]))
         metadata = ic._read_json(backup / "metadata.json")
         _verify_snapshot(backup, metadata)
         _installed_matches_state(home, state, metadata.get("manifest") or {})
@@ -689,7 +689,7 @@ def recover(home: Path) -> dict[str, Any]:
         if not restoring and (record.get("committed") is True or record.get("phase") == "cleanup"):
             _finish_transaction(home)
             return {"recovered_from": record["backup"], "previous_version": None, "committed": True}
-        backup = Path(record["backup"])
+        backup = ic._lexical_absolute(Path(record["backup"]))
         metadata_path = backup / "metadata.json"
         if ic._sha256(metadata_path.read_bytes()) != record["backup_digest"]:
             raise InstallError("Transaction backup changed")

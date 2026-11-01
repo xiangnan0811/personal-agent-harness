@@ -4,10 +4,11 @@ import copy
 import importlib.util
 import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -30,7 +31,7 @@ INSTALLERS = {platform: load_installer(platform) for platform in ("codex", "omp"
 
 class SkillCoexistenceTests(unittest.TestCase):
     def make_home(self) -> Path:
-        temporary = tempfile.TemporaryDirectory()
+        temporary = TemporaryDirectory()
         self.addCleanup(temporary.cleanup)
         home = Path(temporary.name) / "home"
         home.mkdir()
