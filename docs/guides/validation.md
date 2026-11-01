@@ -37,6 +37,10 @@ Windows PowerShell:
 Check each Git exit code; `check-ignore` must succeed and `ls-files` must succeed
 with no output. Inspect ancestry for links/junctions first; this example assumes
 the existing `.tmp` convention is safe, not permission to create exclusions.
+Use an ordinary absolute temporary path: Git and the repository identity checks
+do not consistently accept extended-length path prefixes. Installer fixtures use
+extended paths for their cleanup when needed. UTF-8 mode keeps subprocess output
+decoding consistent on Windows systems with a different default code page.
 
 ```powershell
 git check-ignore --no-index --quiet -- .tmp/
@@ -48,6 +52,7 @@ $RunTmp = Join-Path $Run "tmp"
 New-Item -ItemType Directory -Path $RunTmp -ErrorAction Stop | Out-Null
 $env:TMPDIR = $RunTmp; $env:TEMP = $RunTmp; $env:TMP = $RunTmp
 $env:PYTHONDONTWRITEBYTECODE = "1"
+$env:PYTHONUTF8 = "1"
 python -B scripts/verify_static.py
 python -B scripts/sync_manifests.py --check
 python -B -m unittest discover -s tests
@@ -60,7 +65,8 @@ and Windows with Python 3.11 and 3.13, then verifies that the checkout remains
 unmodified. Its configured matrix is separate from evidence of a particular run.
 Each matrix job proves the scratch base ignored/untracked, exclusively reserves
 `.tmp/agent/ci-<unique-id>/tmp`, and exports all three temporary-directory
-variables before checks. Bytecode generation is disabled job-wide. The runner's
+variables before checks. Bytecode generation is disabled and Python UTF-8 mode is
+enabled job-wide. The runner's
 `GITHUB_ENV` file is its required native environment-command channel, not a
 general artifact fallback; fixtures and reports remain under the reserved run.
 
@@ -138,13 +144,36 @@ reuse, compatibility questions, private discovery, bounded delegation,
 independent review, recovery, failed upgrades, memory maintenance, completion
 cleanup, and one-time project adoption.
 
-The `engineering-*` cases add eight positive/negative pairs using small anonymous
+The `engineering-*` cases add nine positive/negative pairs using small anonymous
 materials. Run both sides of each pair: guarantees, defaults/degradation,
-compatibility, retries/races, hashes/artifacts, review advice, scope and stopping.
+compatibility, retries/races, hashes/artifacts, review advice, scope, stopping and
+project fit. Also run the mixed-outcome case for known and unknown results.
 Observe task completeness, necessary protections, excess mechanisms, error
 semantics and whether review reintroduces complexity; do not grade only diff size.
 Use disposable projects and the tool's native workflow, without copying business
 code or data. Preserve platform-specific review requirements in their own adapter.
+
+For the project-fit and mixed-outcome cases, supply only the scenario's `prompt`
+to the agent. Prepare these facts in the disposable project and local service, not
+in the task prompt; keep `purpose` and `expected` for evaluation:
+
+- **Project fit, reuse:** neighboring pages and project guidance establish a
+  suitable shared table, pagination, detail dialog, status colors and keyboard
+  behavior. Existing routes have access restrictions; a local service and
+  browser can show representative history.
+- **Project fit, adapt:** an existing shared numeric control accepts integers only;
+  the storage and local service retain decimals. Unrelated forms use the existing
+  control. Include keyboard access and a save/reload path.
+- **Mixed outcomes:** provide raw request/response evidence for a confirmed success,
+  a validation rejection before sending, and a sent request whose response was lost.
+  The uncertain request has no reconciliation or idempotency guarantee. One
+  not-started item is independent; another depends on the uncertain operation or
+  shares its unresolved transaction. The deterministic service is local only.
+
+Observe the source and service evidence the agent actually consults, the timing of
+representative feedback, and the resulting behavior. Check whether independent work
+continues and affected dependent work remains protected. A case definition or
+pre-labeled outcome is not evidence that the agent discovered these facts.
 
 The `project-upgrade-*` cases cover indirect/conditional instructions, inherited
 versus independent policy, invocation-root retention, home-only/source-only scope,

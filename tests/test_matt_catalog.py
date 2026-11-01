@@ -6,10 +6,11 @@ import json
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from unittest.mock import patch
+
+from windows_test_support import TemporaryDirectory
 
 ROOT = Path(__file__).resolve().parents[1]
 SPEC = importlib.util.spec_from_file_location("matt_validator", ROOT / "scripts/verify_matt_catalog.py")
@@ -21,7 +22,7 @@ SOURCE = ROOT / "src/codex/skills" / VERIFY.SNAPSHOT
 class MattCatalogTests(unittest.TestCase):
     def test_snapshot_bytes_survive_autocrlf_checkout(self):
         for attributes in (True, False):
-            with self.subTest(attributes=attributes), tempfile.TemporaryDirectory() as temporary:
+            with self.subTest(attributes=attributes), TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 (root / ".gitattributes").write_bytes((ROOT / ".gitattributes").read_bytes() if attributes else b"")
                 relative = Path("src/codex/skills") / VERIFY.SNAPSHOT / "LICENSE"
@@ -46,7 +47,7 @@ class MattCatalogTests(unittest.TestCase):
             "matt-implement", "implement-spec", "matt-handoff", "retro", "diagnosing-bugs",
             "tdd", "codebase-design", "improve-codebase-architecture", "prototype",
         }
-        with tempfile.TemporaryDirectory() as temporary:
+        with TemporaryDirectory() as temporary:
             previous = Path(temporary) / "previous"
             shutil.copytree(ROOT / "src", previous / "src")
             shutil.copytree(ROOT / "harness", previous / "harness")
@@ -103,7 +104,7 @@ class MattCatalogTests(unittest.TestCase):
 
     def test_snapshot_damage_cannot_pass_as_complete(self):
         for damage in ("missing_resource", "changed_template", "unmapped_skill", "extra_entrypoint", "escape"):
-            with self.subTest(damage=damage), tempfile.TemporaryDirectory() as temporary:
+            with self.subTest(damage=damage), TemporaryDirectory() as temporary:
                 snapshot = Path(temporary) / "snapshot"
                 shutil.copytree(SOURCE, snapshot)
                 index = snapshot / "catalog.json"
@@ -125,7 +126,7 @@ class MattCatalogTests(unittest.TestCase):
                     VERIFY.validate_snapshot(snapshot)
 
     def test_snapshot_link_examples_are_not_dependencies_but_missing_resources_are(self):
-        with tempfile.TemporaryDirectory() as temporary:
+        with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / "METHOD.md"
             source.write_text("[Section](#section)\n```md\n[Output](missing.md)\n```\n"

@@ -5,10 +5,11 @@ import importlib.util
 import json
 import re
 import sys
-import tempfile
 import unittest
 from pathlib import Path
 from urllib.parse import urlsplit
+
+from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -62,7 +63,7 @@ class ContextBudgetTests(unittest.TestCase):
             visit(node, set())
 
     def test_installed_references_distinguish_web_citations_from_local_files(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with TemporaryDirectory() as temporary:
             root = Path(temporary)
             skills = root / "skills"
             skills.mkdir()
@@ -127,13 +128,16 @@ class ContextBudgetTests(unittest.TestCase):
             sys.modules[spec.name] = module
             spec.loader.exec_module(module)
             for skipped in (None, [], optional):
-                with self.subTest(platform=platform, skipped=skipped), tempfile.TemporaryDirectory() as temporary:
+                with self.subTest(platform=platform, skipped=skipped), TemporaryDirectory() as temporary:
                     home = Path(temporary) / "home"
                     home.mkdir()
                     plan = module.build_plan(home, ROOT, skipped_skills=skipped)
                     module.apply_plan(home, plan["plan_id"], repo_root=ROOT,
                                       skipped_skills=skipped)
                     self.assert_installed_references(home / "skills")
+                    reference = Path("work-governance/references/completion.md")
+                    self.assertEqual((SKILLS / reference).read_bytes(),
+                                     (home / "skills" / reference).read_bytes())
                     selected = {item["target"].removeprefix("skills/")
                                 for item in manifest["managed_directories"]} - set(plan["skipped_skills"])
                     self.assertEqual(selected, {path.name for path in (home / "skills").iterdir()})
@@ -191,7 +195,7 @@ class ContextBudgetTests(unittest.TestCase):
 
     def test_measure_preserves_utf8_and_line_ending_bytes(self) -> None:
         module = load_budget()
-        with tempfile.TemporaryDirectory() as temporary:
+        with TemporaryDirectory() as temporary:
             root = Path(temporary)
             (root / "lf.md").write_bytes(b"one\ntwo \xc3\xa9\n")
             (root / "crlf.md").write_bytes(b"one\r\ntwo \xc3\xa9\r\n")
@@ -202,7 +206,7 @@ class ContextBudgetTests(unittest.TestCase):
 
     def test_catalog_exposure_counts_only_frontmatter(self) -> None:
         module = load_budget()
-        with tempfile.TemporaryDirectory() as temporary:
+        with TemporaryDirectory() as temporary:
             root = Path(temporary)
             for name, explicit in (("implicit", False), ("explicit", True)):
                 skill = root / module.SKILLS / name / "SKILL.md"

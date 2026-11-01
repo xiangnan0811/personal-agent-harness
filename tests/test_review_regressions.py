@@ -6,11 +6,12 @@ import os
 import shutil
 import subprocess
 import sys
-import tempfile
 import unittest
 from datetime import UTC, datetime
 from pathlib import Path
 from unittest import mock
+
+from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -35,7 +36,7 @@ install_omp = load("reg_omp", ROOT / "scripts/install_omp.py")
 
 class ReviewRegressionTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory()
+        self.temporary = TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.base = Path(self.temporary.name)
         self.now = datetime(2026, 9, 13, 12, 0, tzinfo=UTC)
@@ -1024,7 +1025,7 @@ class ReviewRegressionTests(unittest.TestCase):
         agents = (home / "AGENTS.md").read_text(encoding="utf-8")
         self.assertNotIn("personal-harness:begin", agents)
 
-    def test_preserve_unmanaged_rejects_symlink_agents(self) -> None:
+    def test_preserve_unmanaged_rejects_linked_agents(self) -> None:
         target = self.base / "skill"
         outside = self.base / "outside"
         dest = self.base / "dest"
@@ -1032,7 +1033,19 @@ class ReviewRegressionTests(unittest.TestCase):
         outside.mkdir()
         dest.mkdir()
         (outside / "secret.txt").write_text("secret\n", encoding="utf-8")
-        (target / "agents").symlink_to(outside)
+        link = target / "agents"
+        if os.name == "nt":
+            result = subprocess.run(
+                ["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(outside)],
+                capture_output=True,
+                text=True,
+                check=False,
+            )
+            if result.returncode:
+                self.skipTest(f"Cannot create a junction: {result.stderr or result.stdout}")
+            self.addCleanup(link.rmdir)
+        else:
+            link.symlink_to(outside, target_is_directory=True)
         with self.assertRaisesRegex(install_grok.InstallError, "reparse-point"):
             install_grok.ic.preserve_unmanaged_entries(target, dest, {"agents"})
         self.assertFalse((dest / "agents").exists())

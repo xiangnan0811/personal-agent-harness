@@ -2,11 +2,12 @@ from __future__ import annotations
 
 import importlib.util
 import subprocess
-import tempfile
 import unittest
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 from unittest import mock
+
+from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -36,7 +37,7 @@ installer = load_module("v03_installer", ROOT / "scripts" / "install_codex.py")
 
 class V03BehaviorTests(unittest.TestCase):
     def setUp(self) -> None:
-        self.temporary = tempfile.TemporaryDirectory()
+        self.temporary = TemporaryDirectory()
         self.addCleanup(self.temporary.cleanup)
         self.base = Path(self.temporary.name)
         self.project = self.base / "project"

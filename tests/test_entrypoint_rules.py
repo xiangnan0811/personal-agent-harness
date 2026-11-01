@@ -4,9 +4,10 @@ from __future__ import annotations
 import importlib.util
 import json
 import sys
-import tempfile
 import unittest
 from pathlib import Path
+
+from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -27,7 +28,7 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                 self.assertEqual([], verify_static.platform_review_rule_violations(ROOT, platform, manifest))
 
     def test_shared_references_reject_requirements_and_exemption_mentions(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with TemporaryDirectory() as temporary:
             root = Path(temporary)
             reference = root / "shared/references/review.md"
             reference.parent.mkdir(parents=True)
@@ -48,7 +49,7 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                 self.assertTrue(verify_static.platform_review_rule_violations(ROOT, platform, manifest))
 
     def test_native_policy_pointer_is_still_platform_owned(self) -> None:
-        with tempfile.TemporaryDirectory() as temporary:
+        with TemporaryDirectory() as temporary:
             root = Path(temporary)
             source = root / verify_static.OMP_REVIEW_SOURCE
             source.parent.mkdir(parents=True)
@@ -64,7 +65,7 @@ class PlatformReviewIsolationTests(unittest.TestCase):
     def test_actual_installations_preserve_platform_payload_isolation(self) -> None:
         # Real installers run only inside disposable fixtures, never tool homes.
         for platform in ("codex", "grok", "omp"):
-            with self.subTest(platform=platform), tempfile.TemporaryDirectory() as temporary:
+            with self.subTest(platform=platform), TemporaryDirectory() as temporary:
                 spec = importlib.util.spec_from_file_location(
                     f"review_install_{platform}", ROOT / f"scripts/install_{platform}.py")
                 module = importlib.util.module_from_spec(spec)

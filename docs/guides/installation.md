@@ -254,6 +254,14 @@ with `--omp-home`. On Windows use `python` and the matching PowerShell home path
 
 ### Backup protection and compatibility
 
+On Windows, the installers use extended-length paths for managed source, target,
+and backup operations; ordinary drive and UNC paths are accepted as input. Plan
+output and newly recorded backup paths can include the `\\?\` prefix. Older
+unprefixed backup and transaction paths remain readable. This does not change the
+system's long-path setting or prove that a coding tool can load every long path.
+When a directory rename receives Windows access-denied error 5, the installers
+retry briefly before reporting failure and retaining the existing recovery rules.
+
 Installer protection differs across platforms:
 
 - All installers recognize installation-state schemas 1 and 2. Schema 2 includes
