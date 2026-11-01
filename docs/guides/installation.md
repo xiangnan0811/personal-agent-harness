@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.12**. The 46-entry catalog is available
+This checkout is source version **0.9.13**. The 46-entry catalog is available
 to the three existing installers; selected installations can contain fewer skills.
 Project setup procedures cover OMP, Codex, Claude Code, DSH, and AGY without new
 global installers for the latter three. Grok's existing installer is retained.
