@@ -170,6 +170,7 @@ class LongPathInstallationTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "Windows legacy backup path")
     def test_grok_and_omp_restore_long_backups_recorded_without_prefix(self) -> None:
+        from test_install_agy import install_agy
         from test_install_grok import install_grok
         from test_install_omp import install_omp
 
@@ -178,7 +179,7 @@ class LongPathInstallationTests(unittest.TestCase):
             "directories/skills/work-governance/references/matt-skills/"
             "skills/engineering/diagnosing-bugs/scripts/hitl-loop.template.sh"
         )
-        for name, module in (("grok", install_grok), ("omp", install_omp)):
+        for name, module in (("grok", install_grok), ("omp", install_omp), ("agy", install_agy)):
             with self.subTest(platform=name), TemporaryDirectory() as temporary:
                 home = Path(temporary) / ("parent-" + "p" * 48) / name
                 home.mkdir(parents=True)
@@ -204,11 +205,12 @@ class LongPathInstallationTests(unittest.TestCase):
 
     @unittest.skipUnless(os.name == "nt", "Windows legacy transaction paths")
     def test_grok_and_omp_recover_unprefixed_long_transaction_and_stash_paths(self) -> None:
+        from test_install_agy import install_agy
         from test_install_grok import install_grok
         from test_install_omp import install_omp
 
         source = Path(__file__).resolve().parents[1]
-        for name, module in (("grok", install_grok), ("omp", install_omp)):
+        for name, module in (("grok", install_grok), ("omp", install_omp), ("agy", install_agy)):
             with self.subTest(platform=name), TemporaryDirectory() as temporary:
                 home = Path(temporary) / ("p" * 100) / ("q" * 100) / ("r" * 80) / name
                 extended_path(home).mkdir(parents=True)

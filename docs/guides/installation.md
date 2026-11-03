@@ -7,10 +7,10 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.13**. The 46-entry catalog is available
-to the three existing installers; selected installations can contain fewer skills.
+This checkout is source version **0.9.14**. The 46-entry catalog is available
+to all four installers; selected installations can contain fewer skills.
 Project setup procedures cover OMP, Codex, Claude Code, DSH, and AGY without new
-global installers for the latter three. Grok's existing installer is retained.
+global installers for Claude Code or DSH. Grok and AGY installers are provided.
 Neither source editing nor setup inspection authorizes personal-home changes.
 
 ## Select a release
@@ -159,6 +159,36 @@ Otherwise use `independent-review`, `pre-commit-review`, and Git. Isolated task
 worktrees under `~/.omp/wt` do not meet the repository-local `.worktrees/<safe-name>`
 location policy. Tool-specific review orchestration stays in the OMP adapter.
 
+### AGY
+
+AGY global customization lives under `~/.gemini/config` (`AGENTS.md` and
+`skills/<name>/SKILL.md`), while CLI runtime settings live in
+`~/.gemini/antigravity-cli/settings.json`. The installer copies shared skills
+and inserts one marked block into `~/.gemini/config/AGENTS.md`. It does not edit
+`settings.json`, `mcp_config.json`, `hooks.json`, `plugins.json`, or `skills.json`,
+and preserves built-in AGY skills and slash commands.
+
+Linux/macOS:
+
+```sh
+python3 scripts/install_agy.py plan --agy-home "$HOME/.gemini/config"
+python3 scripts/install_agy.py apply --agy-home "$HOME/.gemini/config" --expected-plan PLAN_ID
+```
+
+Windows PowerShell:
+
+```powershell
+python scripts/install_agy.py plan --agy-home "$HOME\.gemini\config"
+python scripts/install_agy.py apply --agy-home "$HOME\.gemini\config" --expected-plan PLAN_ID
+```
+
+Native `--mode plan` / `/plan` artifacts follow AGY conventions while other
+tools' plan-mode artifacts remain strictly read-only; controllable build/test
+outputs, temporary reports, screenshots, and scripts still use project-local
+`.tmp/agent/<unique-work-id>/`. Temporary subagent workspaces (`invoke_subagent`
+with `Workspace: "branch"` or `"share"`) do not substitute for the
+repository-local `.worktrees/<safe-name>` policy.
+
 ## Select skills without replacing native providers
 
 The default catalog includes all 38 pinned Matt skills through 46 total harness
@@ -179,7 +209,7 @@ selection flags because they restore recorded state, not today's defaults.
 - Required shared-reference owners cannot be skipped: `work-governance`,
   `project-adapter`, `project-memory`, `independent-review`, `pre-commit-review`.
   Unknown, invalid, or path-like names are errors.
-- Without saved selection, all three installers include all skills, including
+- Without saved selection, all four installers include all skills, including
   on schema-1 upgrades. Harness `matt-handoff` and `matt-implement` are distinct
   from native `/handoff` and bundled `/implement`; both providers can remain
   available without aliases or replacement. Inspect any other provider overlaps
@@ -243,14 +273,15 @@ An unchanged apply does not replace the last useful rollback point. Restoration
 also guards retired targets: a replacement file, link, or directory, even an empty
 one, makes rollback refuse rather than overwrite a newly installed provider.
 Interrupted-rollback recovery enforces these occupancy/edit guards too. OMP
-restores managed blocks without changing unrelated text.
+and AGY restore managed blocks without changing unrelated text.
 
 ```sh
 python3 scripts/install_codex.py rollback --codex-home "$HOME/.codex"
 ```
 
-For Grok or OMP, use `install_grok.py` with `--grok-home` or `install_omp.py`
-with `--omp-home`. On Windows use `python` and the matching PowerShell home path.
+For Grok, OMP, or AGY, use `install_grok.py` with `--grok-home`, `install_omp.py`
+with `--omp-home`, or `install_agy.py` with `--agy-home`. On Windows use `python`
+and the matching PowerShell home path.
 
 ### Backup protection and compatibility
 
@@ -270,7 +301,7 @@ Installer protection differs across platforms:
   for each supported state schema.
 - Codex records a schema 3 backup with an `integrity.json` sidecar binding
   metadata, actions, and content digests.
-- Grok/OMP backups carry a format marker and an `integrity.json` sidecar binding
+- Grok/OMP/AGY backups carry a format marker and an `integrity.json` sidecar binding
   metadata and content digests.
 - Standalone rollback and recovery require the sidecar for current-format
   backups. A missing or damaged sidecar fails closed. Only backups written
@@ -302,7 +333,7 @@ Setup never installs dependencies, runs migrations, or changes global settings.
 
 For each selected tool, distinguish discovered from applied sources, native
 providers from harness methods, and observed from unavailable capabilities.
-OMP/Codex use existing interfaces; inspect existing Claude loading before adding
+OMP/Codex/AGY use existing interfaces; inspect existing Claude loading before adding
 an entrypoint. DSH requires the actual profile's discovery evidence; AGY requires
 available plugin/skill source labels, not assumed OMP/Claude layout. Follow the
 [tool coverage procedure](../../src/codex/skills/project-adapter/references/tool-coverage.md).
@@ -315,7 +346,7 @@ Keep these storage roles separate:
 | Role | Location and lifecycle |
 | --- | --- |
 | Durable authority/specs | Existing project documentation; agreed behavior, not process chronology. |
-| Disposable scratch | Unique work directory under selected project-local `.tmp`, `tmp`, `.temp`, or `temp`; plans, tickets, reports, prototypes and controllable test/build outputs. |
+| Disposable scratch | Unique work directory under selected project-local `.tmp`, `tmp`, `.temp`, or `temp`; tickets, reports, screenshots, scripts, prototypes, controllable test/build outputs, and ad-hoc plans outside native plan mode. Native plan-mode artifacts follow each tool's native conventions and remain strictly read-only to other tools. |
 | Recovery | `<current-checkout-root>/.agent-state/`; ignored, untracked, separate from scratch, shared by module invocations but not by different worktrees. Non-Git projects use the explicit project directory. |
 | Explicit handoff | `<recovery-root>/handoffs/<unique-work-id>.md`; exclusive creation, at most 32 KiB, no transcript/secrets or forced JSON task record. |
 | Memory/profile caches | Existing global private defaults; bounded pointer/profile metadata, never project authority or a task log. |
@@ -335,7 +366,7 @@ not change. Canonical contracts:
 ## Project-aware helper examples
 
 Resolve helpers from the installed skill root, not from a target project's cwd.
-The examples use an already installed OMP layout; substitute the actual Codex/Grok
+The examples use an already installed OMP layout; substitute the actual Codex/Grok/AGY
 skill directory for those tools. Replace `REPO` and `RECORD_ID` with actual values.
 First inspect `current`; create recovery only when continuation actually needs it.
 

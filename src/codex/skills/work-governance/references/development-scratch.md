@@ -7,10 +7,19 @@ a read-only project or permission to delete existing artifacts.
 
 ## Scope and placement
 
-All controllable temporary plans, process notes, reports, tickets, scripts,
-command logs, downloads, screenshots, disposable fixtures and build/test outputs
-belong here. PID files and command continuation files stay in the work directory
-or conversation, never fixed system-temp helper files.
+All controllable temporary process notes, reports, tickets, scripts,
+command logs, downloads, screenshots, disposable fixtures, build/test outputs,
+and ad-hoc temporary plans outside native plan mode belong here. PID files and
+command continuation files stay in the work directory or conversation, never
+fixed system-temp helper files.
+Plan files produced by a tool's native plan/planning mode (across AGY, OMP,
+Codex, Claude Code, Grok, and other hosts) follow that tool's native placement
+and workflow conventions and are not required to live in the project-local
+temporary directory; all other controllable temporary artifacts (temporary
+builds, reports, screenshots, scripts, fixtures, and logs) must still use the
+project-local temporary directory. Tools may inspect another tool's native
+plan-mode artifacts read-only when relevant, but must never modify, overwrite,
+or delete another tool's plan-mode artifacts.
 Formal deliverables and current contracts are not temporary merely because
 generated. Explicit recovery handoffs and `.agent-state/` records are separate
 continuation state, not disposable scratch. Project-memory/profile caches retain
@@ -79,10 +88,11 @@ materialization uses this scratch convention, not an external/global substitute.
   resolved or handoff ends, clean artifacts that are no longer needed. An abrupt
   termination may prevent reporting; the next authorized session checks remnants.
 - The user may clean manually. With applicable cleanup authorization, any tool
-  may clean another tool's artifacts after establishing that they are no longer
-  needed and have no active users. Age, a directory name or an absent local PID
-  alone is insufficient evidence. Unknown ownership, recovery value or usage
-  means retain and report, not delete.
+  may clean another tool's disposable scratch artifacts after establishing that
+  they are no longer needed and have no active users; never modify or delete
+  another tool's native plan-mode artifacts. Age, a directory name or an absent
+  local PID alone is insufficient evidence. Unknown ownership, recovery value or
+  usage means retain and report, not delete.
 - Inventory the exact cleanup target, check for tracked files, active users and
   symlink/junction escapes immediately before deletion. Delete only confirmed
   disposable contents; preserve unrelated files and do not sweep a mixed base.

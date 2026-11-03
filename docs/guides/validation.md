@@ -91,7 +91,7 @@ Scoped Git attributes preserve snapshot LF bytes even with Windows autocrlf;
 the verifier does not normalize altered bytes to disguise content drift.
 Equal catalogs do not imply equal effective selections (users can exclude optional skills).
 
-The installers share one platform-neutral primitive layer. Grok and OMP load
+The installers share one platform-neutral primitive layer. Grok, OMP, and AGY load
 `scripts/install_codex.py` through `BASE_MODULE_NAME`; this is a deliberate,
 tested dependency for paths, locking, atomic writes, and backups. A missing or
 renamed base is reported explicitly. Keep that dependency when distributing
@@ -100,7 +100,7 @@ installer source.
 ## Instruction budgets
 
 `context_budget.py` reports exact selected file lists, UTF-8 bytes, and word
-counts for modeled routes on all three adapters, counting unique files. Byte
+counts for modeled routes on all four adapters, counting unique files. Byte
 totals preserve on-disk line endings, including CRLF; word counts use decoded
 UTF-8 text. Agreed source caps are:
 
@@ -133,7 +133,7 @@ comparison.
 ## Native acceptance and evidence limits
 
 Static checks and helper tests do not establish fresh-session compliance in
-Codex, Grok, or OMP. Native acceptance checks actual tool events and loaded
+Codex, Grok, OMP, or AGY. Native acceptance checks actual tool events and loaded
 sources against claimed verification, rather than relying on a successful exit
 or the agent's final report alone. Report unavailable platforms and missing
 evidence explicitly.
@@ -185,7 +185,7 @@ JSON, installed procedure closure and untouched project files; scenario delivery
 and deterministic tests do not prove model compliance or native loading.
 
 Installer fixtures test payload/reference closure and ownership in disposable
-Codex/Grok/OMP homes, including all optional skills excluded. They do not establish
+Codex/Grok/OMP/AGY homes, including all optional skills excluded. They do not establish
 native behavior improvement. Candidate review must include base-to-HEAD and
 relevant staged, unstaged, and untracked files, not an empty HEAD-only diff.
 Review findings lead with a triggering scenario and user-visible consequence,
@@ -194,7 +194,7 @@ and optional improvements. Native review routing follows the host's current
 policy rather than a hardcoded dual-model requirement in generic methods.
 
 Five-tool project setup covers OMP, Codex, Claude Code, DSH, and AGY; installer
-delivery remains Codex/Grok/OMP. Claude/DSH/AGY procedures or manual method reads
+delivery covers Codex/Grok/OMP/AGY. Claude/DSH procedures or manual method reads
 are not claims of native discovery, installation, or ordinary-session acceptance.
 
 Check effective loading separately, including Grok user rules versus always-applied
@@ -231,7 +231,7 @@ reserved run only:
   source ignored scratch can succeed; ignored siblings inside the target cannot.
 - Identity-link preview and rejected apply preserve exact stale core/extension
   bytes and create nothing; authorized association stays locked and same-store.
-- Plan/apply/unchanged-plan/rollback through all three CLIs in fixture homes.
+- Plan/apply/unchanged-plan/rollback through all four CLIs in fixture homes.
   Test persisted selection, changed-selection plan rejection, required/unknown
   exclusion refusal, schema-1 to schema-2 state-only upgrade and original-schema
   rollback. Default installation includes `matt-handoff`/`matt-implement` while
@@ -240,7 +240,7 @@ reserved run only:
   inclusion follows ordinary adoption conflicts.
 - Managed omission requires authorized retirement and preserves edited content
   as a conflict. Restore removed content/state normally, then test occupied-target
-  rollback refusal and interrupted-rollback recovery for OMP/Grok, including an
+  rollback refusal and interrupted-rollback recovery for OMP/Grok/AGY, including an
   empty replacement directory. Corrupt selection fails without writes; valid
   historical retired exclusions resolve away. Inspect installed references for
   selected payloads, including the required-only set.

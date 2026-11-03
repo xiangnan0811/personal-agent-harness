@@ -20,6 +20,7 @@ ENTRYPOINTS = {
               "src/codex/agents-blocks/grill-with-docs.md"],
     "grok": ["src/grok/rules/personal-agent-harness.md"],
     "omp": ["src/omp/agents-blocks/personal-agent-harness.md"],
+    "agy": ["src/agy/agents-blocks/personal-agent-harness.md"],
 }
 ROUTES = {
     "known_implementation": ["work-governance/SKILL.md",

@@ -1,4 +1,4 @@
-"""Manifest synchronization: one canonical skill list, three platform manifests."""
+"""Manifest synchronization: one canonical skill list, four platform manifests."""
 from __future__ import annotations
 
 import importlib.util
@@ -69,12 +69,12 @@ class ManifestSyncTests(unittest.TestCase):
     def test_write_preserves_platform_specific_fields(self) -> None:
         temporary, root = self.make_root()
         self.addCleanup(temporary.cleanup)
-        before = json.loads((root / "harness" / "grok-manifest.json").read_text(encoding="utf-8"))
-
-        sync_manifests.write(root)
-
-        after = json.loads((root / "harness" / "grok-manifest.json").read_text(encoding="utf-8"))
-        self.assertEqual(before, after)
+        for name in ("grok-manifest.json", "omp-manifest.json", "agy-manifest.json"):
+            with self.subTest(manifest=name):
+                before = json.loads((root / "harness" / name).read_text(encoding="utf-8"))
+                sync_manifests.write(root)
+                after = json.loads((root / "harness" / name).read_text(encoding="utf-8"))
+                self.assertEqual(before, after)
 
     def test_missing_manifest_is_reported_without_traceback(self) -> None:
         temporary, root = self.make_root()

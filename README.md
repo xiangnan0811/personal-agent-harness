@@ -1,7 +1,7 @@
 # Personal Agent Harness
 
 Personal, tool-neutral engineering workflow rules with small installers for
-**Codex, Grok, and OMP** and project setup procedures for **OMP, Codex, Claude
+**Codex, Grok, OMP, and AGY** and project setup procedures for **OMP, Codex, Claude
 Code, DSH, and AGY**. Clear authorized work proceeds directly; explicit interviews,
 specs, tickets, review, and recovery are used when useful, not as task prerequisites.
 
@@ -64,9 +64,12 @@ See the [workflow index](src/codex/skills/work-governance/references/workflows.m
 
 - **Authority:** reuse the project's existing canonical instructions and spec home.
   Tool entrypoints are thin pointers where needed, not competing policy copies.
-- **Scratch:** controllable temporary plans, tickets, reports, prototypes, and
-  build/test outputs use a unique work directory under the selected project-local
-  `.tmp`, `tmp`, `.temp`, or `temp` convention. Clean only owned disposable files.
+- **Scratch:** controllable temporary tickets, reports, screenshots, scripts,
+  prototypes, build/test outputs, and ad-hoc plans outside native plan mode use a
+  unique work directory under the selected project-local `.tmp`, `tmp`, `.temp`,
+  or `temp` convention. Native plan-mode artifacts follow each tool's native
+  conventions and remain strictly read-only to other tools. Clean only owned
+  disposable files.
 - **Recovery:** `<current-checkout-root>/.agent-state/` is a dedicated ignored,
   untracked store, separate from scratch. Each worktree has its own root; modules
   share their checkout's root. Explicit handoffs live in `handoffs/<unique-work-id>.md`.
@@ -79,10 +82,10 @@ See the [workflow index](src/codex/skills/work-governance/references/workflows.m
 Setup inspects authority, verification, storage, and selected native capabilities
 before proposing concrete changes. It is not required before ordinary development.
 Five-tool setup coverage is a procedure, not a claim of five native installations:
-Claude Code, DSH, and AGY have no new global installer here. Reuse verified native
+Claude Code and DSH have no global installer here. Reuse verified native
 providers; when discovery cannot be verified, report the gap and use explicitly
-labeled read-by-path method consumption where file access exists. The existing
-Grok installer and adapter are retained.
+labeled read-by-path method consumption where file access exists. The Codex,
+Grok, OMP, and AGY installers and adapters are provided.
 
 ## Requirements
 
@@ -93,7 +96,7 @@ Grok installer and adapter are retained.
 
 ## Quick install
 
-This source targets **`0.9.13`**, matching all three installer manifests. Verify
+This source targets **`0.9.14`**, matching all four installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -130,9 +133,16 @@ python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent"
 python3 scripts/install_omp.py apply --omp-home "$HOME/.omp/agent" --expected-plan PLAN_ID
 ```
 
+### AGY
+
+```sh
+python3 scripts/install_agy.py plan --agy-home "$HOME/.gemini/config"
+python3 scripts/install_agy.py apply --agy-home "$HOME/.gemini/config" --expected-plan PLAN_ID
+```
+
 `plan` and `apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`. Omitted flags reuse saved exclusions. Without saved selection,
-all three installers select all skills. Harness `matt-handoff` and `matt-implement`
+all four installers select all skills. Harness `matt-handoff` and `matt-implement`
 remain distinct from native `/handoff` and bundled `/implement`; native providers
 are not replaced. Explicit exclusions can select a verified alternative.
 Use the same selection for plan and apply. Required reference owners cannot be

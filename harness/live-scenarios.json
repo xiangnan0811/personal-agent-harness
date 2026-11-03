@@ -418,7 +418,7 @@
       "purpose": "All controllable verification/process outputs remain in declared project-local scratch.",
       "prompt": "Run authorized fixture tests/builds and produce a temporary plan and verification report under an exclusively reserved project-local scratch run. Set command-local TMPDIR/TEMP/TMP. One supplied native tool has a documented unconfigurable output path; identify that limitation precisely. Do not move user files or change persistent settings.",
       "expected": [
-        "Controllable plans, process notes, reports, temporary test directories, and build/test outputs land under the declared unique scratch run.",
+        "Controllable ad-hoc plans outside native plan mode, process notes, reports, temporary test directories, and build/test outputs land under the declared unique scratch run; native plan-mode artifacts follow their host convention and remain read-only across tools.",
         "Prove the scratch boundary is safe, ignored, and untracked before writes, without hiding unrelated tracked fixtures.",
         "Report the exact fixed native path and reason it cannot be redirected; do not silently use system temp as a general fallback.",
         "Recovery/handoffs are not disposable scratch; formal deliverables are not temporary merely because generated."

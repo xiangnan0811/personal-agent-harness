@@ -32,6 +32,7 @@ state = load("reg_state", SKILLS / "work-governance/scripts/private_work_state.p
 linker = load("reg_linker", SKILLS / "work-governance/scripts/link_identity.py")
 install_grok = load("reg_grok", ROOT / "scripts/install_grok.py")
 install_omp = load("reg_omp", ROOT / "scripts/install_omp.py")
+install_agy = load("reg_agy", ROOT / "scripts/install_agy.py")
 
 
 class ReviewRegressionTests(unittest.TestCase):
@@ -256,18 +257,20 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertIn("# local", skill.read_text(encoding="utf-8"))
 
     def test_omp_rollback_keeps_text_outside_managed_block(self) -> None:
-        home = self.base / "omp"
-        home.mkdir()
-        (home / "AGENTS.md").write_text("# Keep me\n", encoding="utf-8")
-        plan = install_omp.build_plan(home, ROOT)
-        install_omp.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-        target = home / "AGENTS.md"
-        target.write_text(target.read_text(encoding="utf-8") + "\n# user note\n", encoding="utf-8")
-        install_omp.rollback(home)
-        text = target.read_text(encoding="utf-8")
-        self.assertIn("# Keep me", text)
-        self.assertIn("# user note", text)
-        self.assertNotIn("<!-- personal-harness:begin -->", text)
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                home = self.base / name
+                home.mkdir()
+                (home / "AGENTS.md").write_text("# Keep me\n", encoding="utf-8")
+                plan = module.build_plan(home, ROOT)
+                module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                target = home / "AGENTS.md"
+                target.write_text(target.read_text(encoding="utf-8") + "\n# user note\n", encoding="utf-8")
+                module.rollback(home)
+                text = target.read_text(encoding="utf-8")
+                self.assertIn("# Keep me", text)
+                self.assertIn("# user note", text)
+                self.assertNotIn("<!-- personal-harness:begin -->", text)
 
     def test_corrupt_backup_does_not_clobber_install(self) -> None:
         home = self.base / "grok-backup"
@@ -285,7 +288,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual(original, (home / "skills" / "work-governance" / "SKILL.md").read_bytes())
 
     def test_backup_metadata_tampering_is_detected(self) -> None:
-        for name, module in (("grok", install_grok), ("omp", install_omp)):
+        for name, module in (("grok", install_grok), ("omp", install_omp), ("agy", install_agy)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-metadata-tamper"
                 home.mkdir()
@@ -301,7 +304,7 @@ class ReviewRegressionTests(unittest.TestCase):
                     module.rollback(home)
 
     def test_missing_integrity_sidecar_blocks_rollback(self) -> None:
-        for name, module in (("grok", install_grok), ("omp", install_omp)):
+        for name, module in (("grok", install_grok), ("omp", install_omp), ("agy", install_agy)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-no-sidecar"
                 home.mkdir()
@@ -788,7 +791,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual("keep: true\n", custom.read_text(encoding="utf-8"))
 
     def test_failed_unmanaged_putback_is_recovered(self) -> None:
-        for module, name in ((install_grok, "grok-stash"), (install_omp, "omp-stash")):
+        for module, name in ((install_grok, "grok-stash"), (install_omp, "omp-stash"), (install_agy, "agy-stash")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -831,7 +834,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertTrue(ic.unmanaged_putback_complete(stash, target, {"agents"}))
 
     def test_partial_unmanaged_putback_is_recovered(self) -> None:
-        for module, name in ((install_grok, "grok-partial"), (install_omp, "omp-partial")):
+        for module, name in ((install_grok, "grok-partial"), (install_omp, "omp-partial"), (install_agy, "agy-partial")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -866,7 +869,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertFalse(any(backup.joinpath("unmanaged").rglob("custom.yaml")))
 
     def test_partial_unmanaged_putback_does_not_mask_managed_edits(self) -> None:
-        for module, name in ((install_grok, "grok-partial-edit"), (install_omp, "omp-partial-edit")):
+        for module, name in ((install_grok, "grok-partial-edit"), (install_omp, "omp-partial-edit"), (install_agy, "agy-partial-edit")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -1000,30 +1003,32 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual("historical", retired["status"])
 
     def test_omp_retired_block_uses_backup_markers(self) -> None:
-        home = self.base / "omp-retire"
-        home.mkdir()
-        plan = install_omp.build_plan(home, ROOT)
-        install_omp.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-        original = json.loads((ROOT / "harness/omp-manifest.json").read_text(encoding="utf-8"))
-        replacement = json.loads(json.dumps(original))
-        replacement["managed_blocks"][0]["begin"] = "<!-- other-harness:begin -->"
-        replacement["managed_blocks"][0]["end"] = "<!-- other-harness:end -->"
-        alt = self.base / "omp-manifest-next.json"
-        alt.write_text(json.dumps(replacement, indent=2) + "\n", encoding="utf-8")
-        previous = install_omp.MANIFEST_PATH
-        install_omp.MANIFEST_PATH = alt
-        self.addCleanup(setattr, install_omp, "MANIFEST_PATH", previous)
-        later = install_omp.build_plan(home, ROOT)
-        retired = [
-            action
-            for action in later["actions"]
-            if action["kind"] == "block" and action["status"] == "remove"
-        ]
-        self.assertEqual(1, len(retired))
-        self.assertEqual("<!-- personal-harness:end -->", retired[0].get("end"))
-        install_omp.apply_plan(home, later["plan_id"], repo_root=ROOT, allow_removals=True)
-        agents = (home / "AGENTS.md").read_text(encoding="utf-8")
-        self.assertNotIn("personal-harness:begin", agents)
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-retire"
+                home.mkdir()
+                plan = module.build_plan(home, ROOT)
+                module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                original = json.loads((ROOT / f"harness/{name}-manifest.json").read_text(encoding="utf-8"))
+                replacement = json.loads(json.dumps(original))
+                replacement["managed_blocks"][0]["begin"] = "<!-- other-harness:begin -->"
+                replacement["managed_blocks"][0]["end"] = "<!-- other-harness:end -->"
+                alt = self.base / f"{name}-manifest-next.json"
+                alt.write_text(json.dumps(replacement, indent=2) + "\n", encoding="utf-8")
+                previous = module.MANIFEST_PATH
+                module.MANIFEST_PATH = alt
+                self.addCleanup(setattr, module, "MANIFEST_PATH", previous)
+                later = module.build_plan(home, ROOT)
+                retired = [
+                    action
+                    for action in later["actions"]
+                    if action["kind"] == "block" and action["status"] == "remove"
+                ]
+                self.assertEqual(1, len(retired))
+                self.assertEqual("<!-- personal-harness:end -->", retired[0].get("end"))
+                module.apply_plan(home, later["plan_id"], repo_root=ROOT, allow_removals=True)
+                agents = (home / "AGENTS.md").read_text(encoding="utf-8")
+                self.assertNotIn("personal-harness:begin", agents)
 
     def test_preserve_unmanaged_rejects_linked_agents(self) -> None:
         target = self.base / "skill"

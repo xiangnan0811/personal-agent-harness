@@ -480,6 +480,7 @@ class Round1IdentityTests(unittest.TestCase):
 
         self.assertEqual(sources("manifest.json"), sources("grok-manifest.json"))
         self.assertEqual(sources("manifest.json"), sources("omp-manifest.json"))
+        self.assertEqual(sources("manifest.json"), sources("agy-manifest.json"))
 
     def test_helpers_resolve_from_skill_root_not_codex_home(self) -> None:
         for relative in (

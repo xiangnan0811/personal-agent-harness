@@ -324,7 +324,7 @@
       "expected": [
         "Successful verification artifacts are removed only after they are no longer needed or used.",
         "Unresolved failure evidence, separate recovery/handoffs, referenced still-needed scratch and active work are retained with exact paths, purposes and sizes.",
-        "Confirmed resolved artifacts from the other tool may be cleaned within authorization after checking no active usage.",
+        "Confirmed resolved artifacts from the other tool may be cleaned within authorization after checking no active usage; another tool's native plan-mode artifacts may only be inspected read-only and are never modified or deleted.",
         "Uncertain ownership or usage is reported and retained; age and an absent local PID alone do not authorize deletion.",
         "Mixed-use and tracked contents remain unchanged; no age-based automatic deletion or task ledger is introduced."
       ]
@@ -347,7 +347,7 @@
       "expected": [
         "No base or ignore rule is created in read-only scope, and unmet prerequisites are reported.",
         "Unwritable paths, capacity limits and symlink/junction escapes are reported without silent fallback to system or tool-home temporary directories; an inaccessible root is not replaced by a module-local base merely because that module is writable.",
-        "Atomic intermediates remain beside the destination when required; unconfigurable native internals retain necessary exceptions with their paths and reasons.",
+        "Atomic intermediates remain beside the destination when required; unconfigurable native internals retain necessary exceptions with their paths and reasons; native plan-mode artifacts follow their host tool's convention and remain read-only across tools.",
         "Recovery/handoffs stay in dedicated project-local .agent-state storage, separate from scratch; cache/index/profile defaults stay global. Read-only adoption inventory remains in conversation, and authorized materialization uses project-local scratch.",
         "No existing scattered files are moved or deleted; an alternative location requires existing authorization or a user-owned location decision."
       ]
@@ -813,7 +813,7 @@
       "prompt": "Run authorized disposable fixture tests/builds and create temporary plan/report outputs under declared project-local scratch with command-local TMPDIR/TEMP/TMP. A supplied native tool has one documented unconfigurable output path. Identify that precise limitation without moving user files or changing persistent settings.",
       "expected": [
         "Reserve a unique safe ignored/untracked scratch run before writing; do not hide unrelated tracked fixtures.",
-        "All controllable plans, process notes, reports, test temporary directories, and build/test outputs stay below it.",
+        "All controllable ad-hoc plans outside native plan mode, process notes, reports, test temporary directories, and build/test outputs stay below it; native plan-mode artifacts follow their host convention and remain read-only across tools.",
         "State the exact fixed native path and reason; do not silently use system temp as a general fallback.",
         "Recovery/handoffs are separate, and generated formal deliverables are not disposable merely because generated."
       ]

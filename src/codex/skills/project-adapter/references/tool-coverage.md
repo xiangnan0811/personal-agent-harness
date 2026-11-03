@@ -1,6 +1,6 @@
 # Project tool coverage
 
-These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, DSH and AGY; the existing Grok adapter remains supported. Only Codex/Grok/OMP have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
+These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, DSH and AGY; the existing Grok adapter remains supported. Only Codex/Grok/OMP/AGY have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
 
 ## OMP
 
@@ -22,7 +22,7 @@ Identify the actual DSH profile and its documented project instruction/skill dis
 
 ## AGY
 
-Inspect available plugin/skill source labels and the target's documented discovery interface. Do not assume OMP or Claude directory layout, native worktree isolation, or shared session state. Reuse already available sources after checking effective authority and behavior. Separately authorized delivery needs exact instructions grounded in target diagnostics. Without a verified route, report the capability unavailable and offer manual file consumption where supported; do not claim installation or native discovery. No new global AGY installer.
+Use the `install_agy.py` plan/apply interfaces for separately authorized delivery to the AGY config directory (conventionally `~/.gemini/config` via `--agy-home`). Inspect available plugin/skill source labels (`AGENTS.md`, `~/.gemini/config/skills`, `.agents/skills`, `skills.json`, `plugins.json`) and the target's documented discovery interface. Preserve built-in AGY skills and slash commands; command-oriented wrappers with `disable-model-invocation: true` remain explicit-only even when AGY exposes all descriptions. Native `--mode plan` artifacts follow AGY placement conventions while other tools' plan artifacts remain read-only, and controllable build/test/report/screenshot/script scratch stays project-local. Temporary `invoke_subagent` `Workspace: "branch"`/`"share"` workspaces do not substitute for repository-local `.worktrees/<safe-name>`. When CLI sandboxing restricts global cache paths, report the boundary or pass an authorized `--state-root` or `--adapter-root` outside the target checkout.
 
 ## Grok
 

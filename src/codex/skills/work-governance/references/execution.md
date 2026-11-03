@@ -77,8 +77,11 @@ a request for a demonstration does not require accepting that recommendation.
 
 ## Materialization boundaries
 
-Read-only work keeps its results in conversation. Authorized temporary plans,
-process notes and reports follow [development scratch](development-scratch.md).
+Read-only work keeps its results in conversation. Native plan-mode artifacts
+follow their host tool's native placement convention and remain strictly
+read-only to other tools; all other authorized temporary plans, process notes,
+reports, scripts, screenshots, and build/test outputs follow
+[development scratch](development-scratch.md).
 Recovery and explicit handoffs follow [private state](private-state.md), not
 scratch; do not create a task record just to export a handoff. Existing durable
 contracts are not disposable process artifacts. Source work never authorizes

@@ -33,7 +33,7 @@ def _load_codex_installer(base_dir: Path | None = None):
     if not path.is_file():
         raise RuntimeError(
             f"Shared installer base is missing: {path}. "
-            f"The Grok and OMP adapters require scripts/{BASE_MODULE_NAME}."
+            f"The Grok, OMP, and AGY adapters require scripts/{BASE_MODULE_NAME}."
         )
     spec = importlib.util.spec_from_file_location("install_codex", path)
     assert spec and spec.loader

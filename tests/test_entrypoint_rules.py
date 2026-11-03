@@ -22,7 +22,7 @@ SPEC.loader.exec_module(verify_static)
 class PlatformReviewIsolationTests(unittest.TestCase):
     def test_source_payloads_confine_platform_review_to_its_entrypoint(self) -> None:
         for platform, name in (("codex", "manifest.json"), ("grok", "grok-manifest.json"),
-                               ("omp", "omp-manifest.json")):
+                               ("omp", "omp-manifest.json"), ("agy", "agy-manifest.json")):
             with self.subTest(platform=platform):
                 manifest = json.loads((ROOT / "harness" / name).read_text(encoding="utf-8"))
                 self.assertEqual([], verify_static.platform_review_rule_violations(ROOT, platform, manifest))
@@ -36,7 +36,7 @@ class PlatformReviewIsolationTests(unittest.TestCase):
             for wording in ("Require independent GPT and Grok reviews.",
                             "Codex does not need dual review.", "不需要双审。"):
                 reference.write_text(wording, encoding="utf-8")
-                for platform in ("codex", "grok", "omp"):
+                for platform in ("codex", "grok", "omp", "agy"):
                     with self.subTest(wording=wording, platform=platform):
                         self.assertEqual(1, len(verify_static.platform_review_rule_violations(root, platform, manifest)))
 
@@ -44,9 +44,15 @@ class PlatformReviewIsolationTests(unittest.TestCase):
         manifest = {"managed_blocks": [{"source": verify_static.OMP_REVIEW_SOURCE,
                                         "target": "AGENTS.md"}]}
         self.assertEqual([], verify_static.platform_review_rule_violations(ROOT, "omp", manifest))
-        for platform in ("codex", "grok"):
+        for platform in ("codex", "grok", "agy"):
             with self.subTest(platform=platform):
                 self.assertTrue(verify_static.platform_review_rule_violations(ROOT, platform, manifest))
+        agy_manifest = {"managed_blocks": [{"source": verify_static.AGY_REVIEW_SOURCE,
+                                            "target": "AGENTS.md"}]}
+        self.assertEqual([], verify_static.platform_review_rule_violations(ROOT, "agy", agy_manifest))
+        for platform in ("codex", "grok", "omp"):
+            with self.subTest(platform=platform, source="agy"):
+                self.assertTrue(verify_static.platform_review_rule_violations(ROOT, platform, agy_manifest))
 
     def test_native_policy_pointer_is_still_platform_owned(self) -> None:
         with TemporaryDirectory() as temporary:
@@ -57,14 +63,20 @@ class PlatformReviewIsolationTests(unittest.TestCase):
             manifest = {"managed_blocks": [{"source": verify_static.OMP_REVIEW_SOURCE,
                                             "target": "AGENTS.md"}]}
             self.assertEqual([], verify_static.platform_review_rule_violations(root, "omp", manifest))
-            for platform in ("codex", "grok"):
+            for platform in ("codex", "grok", "agy"):
                 self.assertTrue(verify_static.platform_review_rule_violations(root, platform, manifest))
             manifest["managed_blocks"][0]["target"] = "OTHER.md"
             self.assertTrue(verify_static.platform_review_rule_violations(root, "omp", manifest))
+            agy_source = root / verify_static.AGY_REVIEW_SOURCE
+            agy_source.parent.mkdir(parents=True)
+            agy_source.write_text("Consult the host policy; no provider requirements here.", encoding="utf-8")
+            agy_manifest = {"managed_blocks": [{"source": verify_static.AGY_REVIEW_SOURCE,
+                                                "target": "OTHER.md"}]}
+            self.assertTrue(verify_static.platform_review_rule_violations(root, "agy", agy_manifest))
 
     def test_actual_installations_preserve_platform_payload_isolation(self) -> None:
         # Real installers run only inside disposable fixtures, never tool homes.
-        for platform in ("codex", "grok", "omp"):
+        for platform in ("codex", "grok", "omp", "agy"):
             with self.subTest(platform=platform), TemporaryDirectory() as temporary:
                 spec = importlib.util.spec_from_file_location(
                     f"review_install_{platform}", ROOT / f"scripts/install_{platform}.py")
@@ -82,6 +94,7 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                     self.assertIsNone(verify_static.PLATFORM_REVIEW_TERMS.search(text), str(path))
                 self.assertFalse((home / "config.toml").exists())
                 self.assertFalse((home / "config.yml").exists())
+                self.assertFalse((home / "settings.json").exists())
                 for skill in (home / "skills").iterdir():
                     descriptor = skill / "agents"
                     self.assertEqual(platform == "codex" and

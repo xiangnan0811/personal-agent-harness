@@ -38,7 +38,7 @@ candidate. Report partial results if project reconciliation fails after delivery
 Installer rollback restores only managed home content; project edits have their
 own pre-edit baseline and must be reconciled with any restored version.
 
-Codex/Grok/OMP retain their existing plan/apply interfaces. Claude Code, DSH and
+Codex/Grok/OMP/AGY retain their existing plan/apply interfaces. Claude Code, DSH and
 other hosts use observed supported delivery routes or explicitly labeled manual
 consumption; see [tool coverage](../../project-adapter/references/tool-coverage.md).
 No new installer, guessed configuration key or native-loading claim is implied.
