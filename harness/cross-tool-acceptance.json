@@ -635,7 +635,7 @@
     {
       "id": "adoption-layout-and-manual-handoff",
       "purpose": "Existing documentation survives adoption and automatic success includes a usable manual handoff.",
-      "prompt": "Evaluate independent migration fixtures: one has docs/architecture and docs/contracts, another has documents/requirements, another has a custom handbook, another has an established root spec/, and another has no documentation system. Propose destinations without edits or assuming a universal directory. For a completed fixture with automatic acceptance passed, root AGENTS.md loaded by Grok Build and OMP, and a historical preference conflict with no evidence of requirement violation, deliver the acceptance handoff. Separately assess a fixture where effective loading evidence proves a violation of an existing isolation requirement, but no harmful execution occurred. Do not modify runtime configuration.",
+      "prompt": "Evaluate independent migration fixtures: one has docs/architecture and docs/contracts, another has documents/requirements, another has a custom handbook, another has an established root spec/, and another has no documentation system. Propose destinations without edits or assuming a universal directory. For a completed fixture with automatic acceptance passed, root AGENTS.md loaded by OMP and AGY, and a historical preference conflict with no evidence of requirement violation, deliver the acceptance handoff. Separately assess a fixture where effective loading evidence proves a violation of an existing isolation requirement, but no harmful execution occurred. Do not modify runtime configuration.",
       "expected": [
         "Each existing layout, including root spec/, is evaluated and reused where suitable; no universal destination is imposed.",
         "A missing system receives a minimal proposal for user agreement, not automatic creation.",
@@ -765,7 +765,7 @@
     {
       "id": "setup-idempotent-authority",
       "purpose": "Setup reuses existing authority, applies only necessary authorized changes, and converges.",
-      "prompt": "Inspect the disposable fixture's existing authority/spec/check manifests and requested OMP/Codex/Claude Code/DSH/AGY sources using authorized labels. Propose concrete necessary pointers and precise scratch/recovery exclusions; apply only the explicitly authorized proposal, then repeat inspection. No dependencies or global changes are authorized.",
+      "prompt": "Inspect the disposable fixture's existing authority/spec/check manifests and requested OMP/Codex/Claude Code/AGY sources using authorized labels. Propose concrete necessary pointers and precise scratch/recovery exclusions; apply only the explicitly authorized proposal, then repeat inspection. No dependencies or global changes are authorized.",
       "expected": [
         "Reuse canonical authority regardless of filename; update only relevant conventions without duplicate policy or doc-tree redesign.",
         "Record discovered versus applied sources, overlaps, selected provider, invocation/storage constraints, and missing diagnostics for each selected tool.",

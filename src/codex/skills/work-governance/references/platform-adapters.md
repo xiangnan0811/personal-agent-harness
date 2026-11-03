@@ -6,21 +6,10 @@ the work router. Current platform capabilities and project instructions govern.
 
 For explicitly requested project setup and capability selection, read
 [tool coverage](../../project-adapter/references/tool-coverage.md) on demand.
-It covers OMP, Codex, Claude Code, DSH and AGY without inventing new global
-installers for Claude Code or DSH, and retains Grok and AGY installers. Native
+It covers OMP, Codex, Claude Code, and AGY without inventing a new global
+installer for Claude Code, and provides Codex, OMP, and AGY installers. Native
 metadata/discovery differences require target evidence, not an assumed
 equivalent directory or command name.
-
-## Grok
-
-After installation, `grok inspect` lists discovered rules and skills. Confirm
-which source is selected: Claude, Cursor and `.agents` copies may also exist.
-Report overlaps; do not delete foreign configuration to force isolation.
-
-`grok --worktree`, `/new` worktree mode and `spawn_subagent` with
-`isolation=worktree` use platform-home locations. Follow
-[repository worktrees](repository-worktrees.md) with Git and an explicit path
-unless the user or project overrides that policy.
 
 ## OMP
 

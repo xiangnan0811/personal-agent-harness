@@ -93,8 +93,7 @@ class ContextBudgetTests(unittest.TestCase):
     def test_always_on_platform_budgets(self) -> None:
         codex = sum(words(p) for p in (ROOT / "src/codex/agents-blocks").glob("*.md"))
         self.assertLessEqual(codex, 300)
-        for relative in ("src/grok/rules/personal-agent-harness.md",
-                         "src/omp/agents-blocks/personal-agent-harness.md",
+        for relative in ("src/omp/agents-blocks/personal-agent-harness.md",
                          "src/agy/agents-blocks/personal-agent-harness.md"):
             with self.subTest(platform=relative):
                 self.assertLessEqual(words(ROOT / relative), 300)
@@ -122,7 +121,7 @@ class ContextBudgetTests(unittest.TestCase):
                     "independent-review", "pre-commit-review"}
         optional = sorted(Path(item["target"]).name for item in manifest["managed_directories"]
                           if Path(item["target"]).name not in required)
-        for platform in ("codex", "grok", "omp", "agy"):
+        for platform in ("codex", "omp", "agy"):
             spec = importlib.util.spec_from_file_location(
                 f"context_install_{platform}", ROOT / f"scripts/install_{platform}.py")
             module = importlib.util.module_from_spec(spec)
@@ -148,7 +147,7 @@ class ContextBudgetTests(unittest.TestCase):
     def test_report_counts_extracted_rules_and_all_delivery_surfaces(self) -> None:
         module = load_budget()
         report = module.build_report(ROOT)
-        self.assertEqual({"codex", "grok", "omp", "agy"}, set(report["platforms"]))
+        self.assertEqual({"codex", "omp", "agy"}, set(report["platforms"]))
         route = report["platforms"]["codex"]["routes"]["known_implementation"]
         self.assertIn("src/codex/skills/work-governance/references/completion.md", route["files"])
         self.assertEqual(sum(words(ROOT / p) for p in route["files"]), route["words"])

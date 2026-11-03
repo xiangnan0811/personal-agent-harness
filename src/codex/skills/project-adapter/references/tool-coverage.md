@@ -1,6 +1,6 @@
 # Project tool coverage
 
-These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, DSH and AGY; the existing Grok adapter remains supported. Only Codex/Grok/OMP/AGY have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
+These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, and AGY; only Codex, OMP, and AGY have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
 
 ## OMP
 
@@ -16,17 +16,9 @@ Use existing installer plan/apply interfaces for separately authorized delivery;
 
 Inspect existing native project loading, ancestor instructions and source labels before adding an entrypoint. An existing `CLAUDE.md` can affect whether `AGENTS.md` fallback is selected. Fallback availability depends on the actual runtime/settings; never assume it or remove an entrypoint to force it. Reuse native loading of canonical authority when verified. Only a necessary authorized compatibility entrypoint should be a thin pointer. There is no new global Claude installer: reuse an available provider or establish exact host-supported delivery instructions from target diagnostics for separately authorized action.
 
-## DSH
-
-Identify the actual DSH profile and its documented project instruction/skill discovery mechanisms. Do not assume one global skill directory or equate DSH with another host. Inspect only authorized source labels, compare effective authority, supported invocation, provider overlap and storage behavior. Reuse available methods or give exact host-supported delivery instructions justified by those diagnostics. If discovery is unavailable or undocumented, mark native loading unverified/unavailable and offer explicit read-by-path shared-method use when file access exists. No invented profile/config keys or new global installer.
-
 ## AGY
 
 Use the `install_agy.py` plan/apply interfaces for separately authorized delivery to the AGY config directory (conventionally `~/.gemini/config` via `--agy-home`). Inspect available plugin/skill source labels (`AGENTS.md`, `~/.gemini/config/skills`, `.agents/skills`, `skills.json`, `plugins.json`) and the target's documented discovery interface. Preserve built-in AGY skills and slash commands; command-oriented wrappers with `disable-model-invocation: true` remain explicit-only even when AGY exposes all descriptions. Native `--mode plan` artifacts follow AGY placement conventions while other tools' plan artifacts remain read-only, and controllable build/test/report/screenshot/script scratch stays project-local. Temporary `invoke_subagent` `Workspace: "branch"`/`"share"` workspaces do not substitute for repository-local `.worktrees/<safe-name>`. When CLI sandboxing restricts global cache paths, report the boundary or pass an authorized `--state-root` or `--adapter-root` outside the target checkout.
-
-## Grok
-
-Retain the existing Grok installer. Where available, `grok inspect` identifies discovered rules/skills and their selected source; Claude, Cursor and `.agents` copies may overlap. Preserve Grok's bundled `implement`; the harness uses `matt-implement` to avoid claiming its invocation name. Inspect actual source labels rather than deleting foreign configuration. Native capabilities still require behavioral equivalence and must respect project-local artifacts and independent Git/publication authorization.
 
 ## Manual fallback and evidence
 

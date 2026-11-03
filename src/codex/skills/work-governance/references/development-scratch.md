@@ -12,8 +12,8 @@ command logs, downloads, screenshots, disposable fixtures, build/test outputs,
 and ad-hoc temporary plans outside native plan mode belong here. PID files and
 command continuation files stay in the work directory or conversation, never
 fixed system-temp helper files.
-Plan files produced by a tool's native plan/planning mode (across AGY, OMP,
-Codex, Claude Code, Grok, and other hosts) follow that tool's native placement
+Plan files produced by a tool's native plan/planning mode (across OMP, Codex,
+Claude Code, AGY, and other hosts) follow that tool's native placement
 and workflow conventions and are not required to live in the project-local
 temporary directory; all other controllable temporary artifacts (temporary
 builds, reports, screenshots, scripts, fixtures, and logs) must still use the

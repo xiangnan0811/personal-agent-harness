@@ -1,4 +1,4 @@
-"""Manifest synchronization: one canonical skill list, four platform manifests."""
+"""Manifest synchronization: one canonical skill list, three platform manifests."""
 from __future__ import annotations
 
 import importlib.util
@@ -31,14 +31,14 @@ class ManifestSyncTests(unittest.TestCase):
     def test_drift_is_detected(self) -> None:
         temporary, root = self.make_root()
         self.addCleanup(temporary.cleanup)
-        path = root / "harness" / "grok-manifest.json"
+        path = root / "harness" / "agy-manifest.json"
         data = json.loads(path.read_text(encoding="utf-8"))
         data["managed_directories"] = data["managed_directories"][:-1]
         path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
 
         drift = sync_manifests.compare(root)
-        self.assertIn("grok", drift)
-        self.assertTrue(any("missing managed directory" in item for item in drift["grok"]))
+        self.assertIn("agy", drift)
+        self.assertTrue(any("missing managed directory" in item for item in drift["agy"]))
 
     def test_unexpected_entry_is_detected(self) -> None:
         temporary, root = self.make_root()
@@ -69,7 +69,7 @@ class ManifestSyncTests(unittest.TestCase):
     def test_write_preserves_platform_specific_fields(self) -> None:
         temporary, root = self.make_root()
         self.addCleanup(temporary.cleanup)
-        for name in ("grok-manifest.json", "omp-manifest.json", "agy-manifest.json"):
+        for name in ("omp-manifest.json", "agy-manifest.json"):
             with self.subTest(manifest=name):
                 before = json.loads((root / "harness" / name).read_text(encoding="utf-8"))
                 sync_manifests.write(root)
@@ -79,7 +79,7 @@ class ManifestSyncTests(unittest.TestCase):
     def test_missing_manifest_is_reported_without_traceback(self) -> None:
         temporary, root = self.make_root()
         self.addCleanup(temporary.cleanup)
-        (root / "harness" / "grok-manifest.json").unlink()
+        (root / "harness" / "agy-manifest.json").unlink()
 
         with self.assertRaises(sync_manifests.SyncError):
             sync_manifests.compare(root)

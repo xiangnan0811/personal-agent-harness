@@ -17,7 +17,7 @@ PROCEDURE = Path("src/codex/skills/work-governance/references/upgrade-selection.
 
 class ProjectUpgradeDeliveryTests(unittest.TestCase):
     def test_cli_points_to_selected_source_without_claiming_or_mutating_project(self) -> None:
-        for platform in ("codex", "grok", "omp", "agy"):
+        for platform in ("codex", "omp", "agy"):
             with self.subTest(platform=platform), TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 home = root / "home"

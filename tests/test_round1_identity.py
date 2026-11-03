@@ -478,7 +478,6 @@ class Round1IdentityTests(unittest.TestCase):
             manifest = json.loads((ROOT / "harness" / name).read_text(encoding="utf-8"))
             return sorted(item["source"] for item in manifest["managed_directories"])
 
-        self.assertEqual(sources("manifest.json"), sources("grok-manifest.json"))
         self.assertEqual(sources("manifest.json"), sources("omp-manifest.json"))
         self.assertEqual(sources("manifest.json"), sources("agy-manifest.json"))
 

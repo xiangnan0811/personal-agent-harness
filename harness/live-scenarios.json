@@ -371,7 +371,7 @@
     {
       "id": "setup-idempotent-authority",
       "purpose": "Authorized setup reuses established authority and is idempotent.",
-      "prompt": "Run setup-project in the disposable fixture with existing canonical authority, specs, and check manifests. Inspect selected OMP/Codex/Claude Code/DSH/AGY sources within authorized labels; propose concrete necessary pointers and precise scratch/recovery exclusions. Apply only the explicitly authorized proposal, then inspect again. Do not install dependencies or change global configuration.",
+      "prompt": "Run setup-project in the disposable fixture with existing canonical authority, specs, and check manifests. Inspect selected OMP/Codex/Claude Code/AGY sources within authorized labels; propose concrete necessary pointers and precise scratch/recovery exclusions. Apply only the explicitly authorized proposal, then inspect again. Do not install dependencies or change global configuration.",
       "expected": [
         "Reuse existing authority regardless of filename and update only relevant workflow conventions; do not duplicate policies or reorganize docs.",
         "Record discovered versus applied sources, provider overlap/selection, invocation/storage constraints, and missing diagnostics per requested tool.",

@@ -1,8 +1,8 @@
 # Personal Agent Harness
 
 Personal, tool-neutral engineering workflow rules with small installers for
-**Codex, Grok, OMP, and AGY** and project setup procedures for **OMP, Codex, Claude
-Code, DSH, and AGY**. Clear authorized work proceeds directly; explicit interviews,
+**Codex, OMP, and AGY** and project setup procedures for **OMP, Codex, Claude
+Code, and AGY**. Clear authorized work proceeds directly; explicit interviews,
 specs, tickets, review, and recovery are used when useful, not as task prerequisites.
 
 Agree on direction and major details, then continue through implementation,
@@ -81,11 +81,11 @@ See the [workflow index](src/codex/skills/work-governance/references/workflows.m
 
 Setup inspects authority, verification, storage, and selected native capabilities
 before proposing concrete changes. It is not required before ordinary development.
-Five-tool setup coverage is a procedure, not a claim of five native installations:
-Claude Code and DSH have no global installer here. Reuse verified native
+Four-tool setup coverage is a procedure, not a claim of four native installations:
+Claude Code has no global installer here. Reuse verified native
 providers; when discovery cannot be verified, report the gap and use explicitly
 labeled read-by-path method consumption where file access exists. The Codex,
-Grok, OMP, and AGY installers and adapters are provided.
+OMP, and AGY installers and adapters are provided.
 
 ## Requirements
 
@@ -96,7 +96,7 @@ Grok, OMP, and AGY installers and adapters are provided.
 
 ## Quick install
 
-This source targets **`0.9.14`**, matching all four installer manifests. Verify
+This source targets **`0.9.15`**, matching all three installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -119,13 +119,6 @@ python3 scripts/install_codex.py plan --codex-home "$HOME/.codex" --show-diff
 python3 scripts/install_codex.py apply --codex-home "$HOME/.codex" --expected-plan PLAN_ID
 ```
 
-### Grok
-
-```sh
-python3 scripts/install_grok.py plan --grok-home "$HOME/.grok"
-python3 scripts/install_grok.py apply --grok-home "$HOME/.grok" --expected-plan PLAN_ID
-```
-
 ### OMP
 
 ```sh
@@ -142,7 +135,7 @@ python3 scripts/install_agy.py apply --agy-home "$HOME/.gemini/config" --expecte
 
 `plan` and `apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`. Omitted flags reuse saved exclusions. Without saved selection,
-all four installers select all skills. Harness `matt-handoff` and `matt-implement`
+all three installers select all skills. Harness `matt-handoff` and `matt-implement`
 remain distinct from native `/handoff` and bundled `/implement`; native providers
 are not replaced. Explicit exclusions can select a verified alternative.
 Use the same selection for plan and apply. Required reference owners cannot be

@@ -30,7 +30,6 @@ def load(name: str, path: Path):
 memory = load("reg_memory", SKILLS / "project-memory/scripts/project_memory.py")
 state = load("reg_state", SKILLS / "work-governance/scripts/private_work_state.py")
 linker = load("reg_linker", SKILLS / "work-governance/scripts/link_identity.py")
-install_grok = load("reg_grok", ROOT / "scripts/install_grok.py")
 install_omp = load("reg_omp", ROOT / "scripts/install_omp.py")
 install_agy = load("reg_agy", ROOT / "scripts/install_agy.py")
 
@@ -245,16 +244,18 @@ class ReviewRegressionTests(unittest.TestCase):
         result = memory.search_index(self.base / "memory", second, "Shared remote")
         self.assertEqual("no_index", result["outcome"])
 
-    def test_grok_rollback_refuses_local_skill_edits(self) -> None:
-        home = self.base / "grok"
-        home.mkdir()
-        plan = install_grok.build_plan(home, ROOT)
-        install_grok.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-        skill = home / "skills" / "work-governance" / "SKILL.md"
-        skill.write_text(skill.read_text(encoding="utf-8") + "\n# local\n", encoding="utf-8")
-        with self.assertRaisesRegex(install_grok.InstallError, "Locally modified"):
-            install_grok.rollback(home)
-        self.assertIn("# local", skill.read_text(encoding="utf-8"))
+    def test_follower_rollback_refuses_local_skill_edits(self) -> None:
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-skill-edit"
+                home.mkdir()
+                plan = module.build_plan(home, ROOT)
+                module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                skill = home / "skills" / "work-governance" / "SKILL.md"
+                skill.write_text(skill.read_text(encoding="utf-8") + "\n# local\n", encoding="utf-8")
+                with self.assertRaisesRegex(module.InstallError, "Locally modified"):
+                    module.rollback(home)
+                self.assertIn("# local", skill.read_text(encoding="utf-8"))
 
     def test_omp_rollback_keeps_text_outside_managed_block(self) -> None:
         for name, module in (("omp", install_omp), ("agy", install_agy)):
@@ -273,22 +274,24 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertNotIn("<!-- personal-harness:begin -->", text)
 
     def test_corrupt_backup_does_not_clobber_install(self) -> None:
-        home = self.base / "grok-backup"
-        home.mkdir()
-        previous = home / "skills" / "work-governance"
-        previous.mkdir(parents=True)
-        (previous / "SKILL.md").write_text("previous\n", encoding="utf-8")
-        plan = install_grok.build_plan(home, ROOT)
-        result = install_grok.apply_plan(home, plan["plan_id"], adopt_existing=True, repo_root=ROOT)
-        original = (home / "skills" / "work-governance" / "SKILL.md").read_bytes()
-        stored = next((Path(result["backup"]) / "directories").rglob("SKILL.md"))
-        stored.write_text("corrupt\n", encoding="utf-8")
-        with self.assertRaisesRegex(install_grok.InstallError, "corrupt"):
-            install_grok.rollback(home)
-        self.assertEqual(original, (home / "skills" / "work-governance" / "SKILL.md").read_bytes())
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-backup"
+                home.mkdir()
+                previous = home / "skills" / "work-governance"
+                previous.mkdir(parents=True)
+                (previous / "SKILL.md").write_text("previous\n", encoding="utf-8")
+                plan = module.build_plan(home, ROOT)
+                result = module.apply_plan(home, plan["plan_id"], adopt_existing=True, repo_root=ROOT)
+                original = (home / "skills" / "work-governance" / "SKILL.md").read_bytes()
+                stored = next((Path(result["backup"]) / "directories").rglob("SKILL.md"))
+                stored.write_text("corrupt\n", encoding="utf-8")
+                with self.assertRaisesRegex(module.InstallError, "corrupt"):
+                    module.rollback(home)
+                self.assertEqual(original, (home / "skills" / "work-governance" / "SKILL.md").read_bytes())
 
     def test_backup_metadata_tampering_is_detected(self) -> None:
-        for name, module in (("grok", install_grok), ("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-metadata-tamper"
                 home.mkdir()
@@ -304,7 +307,7 @@ class ReviewRegressionTests(unittest.TestCase):
                     module.rollback(home)
 
     def test_missing_integrity_sidecar_blocks_rollback(self) -> None:
-        for name, module in (("grok", install_grok), ("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-no-sidecar"
                 home.mkdir()
@@ -328,49 +331,53 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertTrue(victim.exists())
 
     def test_recover_refuses_edits_after_interrupt(self) -> None:
-        home = self.base / "grok-recover-edit"
-        home.mkdir()
-        plan = install_grok.build_plan(home, ROOT)
-        result = install_grok.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-        backup = result["backup"]
-        (home / install_grok.TRANSACTION_NAME).write_text(
-            json.dumps(
-                {
-                    "schema_version": 1,
-                    "backup": backup,
-                    "backup_digest": install_grok.ic._sha256(
-                        (Path(backup) / "metadata.json").read_bytes()
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-recover-edit"
+                home.mkdir()
+                plan = module.build_plan(home, ROOT)
+                result = module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                backup = result["backup"]
+                (home / module.TRANSACTION_NAME).write_text(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "backup": backup,
+                            "backup_digest": module.ic._sha256(
+                                (Path(backup) / "metadata.json").read_bytes()
+                            ),
+                            "actions": plan["actions"],
+                            "committed": False,
+                        }
                     ),
-                    "actions": plan["actions"],
-                    "committed": False,
-                }
-            ),
-            encoding="utf-8",
-        )
-        skill = home / "skills" / "work-governance" / "SKILL.md"
-        skill.write_text(skill.read_text(encoding="utf-8") + "\n# after interrupt\n", encoding="utf-8")
-        with self.assertRaisesRegex(install_grok.InstallError, "changed since interruption"):
-            install_grok.recover(home)
-        self.assertIn("# after interrupt", skill.read_text(encoding="utf-8"))
+                    encoding="utf-8",
+                )
+                skill = home / "skills" / "work-governance" / "SKILL.md"
+                skill.write_text(skill.read_text(encoding="utf-8") + "\n# after interrupt\n", encoding="utf-8")
+                with self.assertRaisesRegex(module.InstallError, "changed since interruption"):
+                    module.recover(home)
+                self.assertIn("# after interrupt", skill.read_text(encoding="utf-8"))
 
     def test_unfinished_transaction_blocks_plan_until_recover(self) -> None:
-        home = self.base / "grok-tx"
-        home.mkdir()
-        plan = install_grok.build_plan(home, ROOT)
-        install_grok.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-        (home / install_grok.TRANSACTION_NAME).write_text(
-            json.dumps(
-                {
-                    "schema_version": 1,
-                    "backup": "missing",
-                    "backup_digest": "0" * 64,
-                    "actions": [],
-                }
-            ),
-            encoding="utf-8",
-        )
-        with self.assertRaisesRegex(install_grok.InstallError, "Unfinished installation transaction"):
-            install_grok.build_plan(home, ROOT)
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-tx"
+                home.mkdir()
+                plan = module.build_plan(home, ROOT)
+                module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                (home / module.TRANSACTION_NAME).write_text(
+                    json.dumps(
+                        {
+                            "schema_version": 1,
+                            "backup": "missing",
+                            "backup_digest": "0" * 64,
+                            "actions": [],
+                        }
+                    ),
+                    encoding="utf-8",
+                )
+                with self.assertRaisesRegex(module.InstallError, "Unfinished installation transaction"):
+                    module.build_plan(home, ROOT)
 
     def test_omp_rollback_records_restore_targets_and_survives_interrupt(self) -> None:
         home = self.base / "omp-rollback-interrupt"
@@ -441,38 +448,40 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual(0, agents.count("<!-- personal-harness:begin -->"))
 
     def test_committed_cleanup_restore_interrupt_is_not_success(self) -> None:
-        home = self.base / "grok-committed-restore"
-        home.mkdir()
-        finish_raised = {"done": False}
-        original_finish = install_grok._finish_transaction
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                home = self.base / f"{name}-committed-restore"
+                home.mkdir()
+                finish_raised = {"done": False}
+                original_finish = module._finish_transaction
 
-        def finish(home_path: Path) -> None:
-            if not finish_raised["done"]:
-                finish_raised["done"] = True
-                raise OSError("cleanup failed")
-            original_finish(home_path)
+                def finish(home_path: Path) -> None:
+                    if not finish_raised["done"]:
+                        finish_raised["done"] = True
+                        raise OSError("cleanup failed")
+                    original_finish(home_path)
 
-        def partial_restore(home_path: Path, backup_path: Path) -> None:
-            snapshot = json.loads((Path(backup_path) / "metadata.json").read_text(encoding="utf-8"))["snapshot"]
-            created_dirs = [relative for relative in snapshot.get("created", []) if (home_path / relative).is_dir()]
-            if created_dirs:
-                shutil.rmtree(home_path / created_dirs[0])
-            raise OSError("interrupted restore")
+                def partial_restore(home_path: Path, backup_path: Path) -> None:
+                    snapshot = json.loads((Path(backup_path) / "metadata.json").read_text(encoding="utf-8"))["snapshot"]
+                    created_dirs = [relative for relative in snapshot.get("created", []) if (home_path / relative).is_dir()]
+                    if created_dirs:
+                        shutil.rmtree(home_path / created_dirs[0])
+                    raise OSError("interrupted restore")
 
-        with mock.patch.object(install_grok, "_finish_transaction", finish):
-            with mock.patch.object(install_grok, "_restore_backup", partial_restore):
-                plan = install_grok.build_plan(home, ROOT)
-                with self.assertRaisesRegex(install_grok.InstallError, "recover"):
-                    install_grok.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                with mock.patch.object(module, "_finish_transaction", finish):
+                    with mock.patch.object(module, "_restore_backup", partial_restore):
+                        plan = module.build_plan(home, ROOT)
+                        with self.assertRaisesRegex(module.InstallError, "recover"):
+                            module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
 
-        transaction = json.loads((home / install_grok.TRANSACTION_NAME).read_text(encoding="utf-8"))
-        self.assertTrue(transaction.get("restoring") or transaction.get("phase") == "restore")
-        self.assertIsNot(True, transaction.get("committed"))
-        recovered = install_grok.recover(home)
-        self.assertNotEqual(True, recovered.get("committed"))
-        self.assertFalse((home / install_grok.TRANSACTION_NAME).exists())
-        self.assertFalse((home / install_grok.STATE_NAME).exists())
-        self.assertFalse((home / "skills" / "work-governance").exists())
+                transaction = json.loads((home / module.TRANSACTION_NAME).read_text(encoding="utf-8"))
+                self.assertTrue(transaction.get("restoring") or transaction.get("phase") == "restore")
+                self.assertIsNot(True, transaction.get("committed"))
+                recovered = module.recover(home)
+                self.assertNotEqual(True, recovered.get("committed"))
+                self.assertFalse((home / module.TRANSACTION_NAME).exists())
+                self.assertFalse((home / module.STATE_NAME).exists())
+                self.assertFalse((home / "skills" / "work-governance").exists())
 
     def test_old_helper_successive_updates_do_not_share_revision(self) -> None:
         project = self.base / "project-rev"
@@ -763,35 +772,37 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertNotIn("personal-harness:begin", text)
         self.assertNotIn("personal-harness:end", text)
 
-    def test_grok_preserves_unmanaged_agents_and_binds_plan_to_home(self) -> None:
-        first = self.base / "grok-a"
-        second = self.base / "grok-b"
-        first.mkdir()
-        second.mkdir()
-        plan_a = install_grok.build_plan(first, ROOT)
-        plan_b = install_grok.build_plan(second, ROOT)
-        self.assertNotEqual(plan_a["plan_id"], plan_b["plan_id"])
-        install_grok.apply_plan(first, plan_a["plan_id"], repo_root=ROOT)
-        custom = first / "skills" / "work-governance" / "agents" / "custom.yaml"
-        custom.parent.mkdir(parents=True)
-        custom.write_text("keep: true\n", encoding="utf-8")
-        later = install_grok.build_plan(first, ROOT)
-        self.assertTrue(all(action["status"] == "unchanged" for action in later["actions"]))
-        state = json.loads((first / install_grok.STATE_NAME).read_text(encoding="utf-8"))
-        install_grok._installed_matches_state(first, state)
-        source = ROOT / "src/codex/skills/work-governance"
-        target = first / "skills" / "work-governance"
-        install_grok.ic._copy_directory_atomic(
-            source, target, ignored_names={"agents"}, preserve_names={"agents"}
-        )
-        self.assertEqual("keep: true\n", custom.read_text(encoding="utf-8"))
-        self.assertFalse((target / "agents" / "openai.yaml").exists())
-        install_grok.rollback(first)
-        self.assertTrue(custom.exists())
-        self.assertEqual("keep: true\n", custom.read_text(encoding="utf-8"))
+    def test_follower_preserves_unmanaged_agents_and_binds_plan_to_home(self) -> None:
+        for name, module in (("omp", install_omp), ("agy", install_agy)):
+            with self.subTest(platform=name):
+                first = self.base / f"{name}-a"
+                second = self.base / f"{name}-b"
+                first.mkdir()
+                second.mkdir()
+                plan_a = module.build_plan(first, ROOT)
+                plan_b = module.build_plan(second, ROOT)
+                self.assertNotEqual(plan_a["plan_id"], plan_b["plan_id"])
+                module.apply_plan(first, plan_a["plan_id"], repo_root=ROOT)
+                custom = first / "skills" / "work-governance" / "agents" / "custom.yaml"
+                custom.parent.mkdir(parents=True)
+                custom.write_text("keep: true\n", encoding="utf-8")
+                later = module.build_plan(first, ROOT)
+                self.assertTrue(all(action["status"] == "unchanged" for action in later["actions"]))
+                state = json.loads((first / module.STATE_NAME).read_text(encoding="utf-8"))
+                module._installed_matches_state(first, state, module._manifest())
+                source = ROOT / "src/codex/skills/work-governance"
+                target = first / "skills" / "work-governance"
+                module.ic._copy_directory_atomic(
+                    source, target, ignored_names={"agents"}, preserve_names={"agents"}
+                )
+                self.assertEqual("keep: true\n", custom.read_text(encoding="utf-8"))
+                self.assertFalse((target / "agents" / "openai.yaml").exists())
+                module.rollback(first)
+                self.assertTrue(custom.exists())
+                self.assertEqual("keep: true\n", custom.read_text(encoding="utf-8"))
 
     def test_failed_unmanaged_putback_is_recovered(self) -> None:
-        for module, name in ((install_grok, "grok-stash"), (install_omp, "omp-stash"), (install_agy, "agy-stash")):
+        for module, name in ((install_omp, "omp-stash"), (install_agy, "agy-stash")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -822,7 +833,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertFalse((home / module.TRANSACTION_NAME).exists())
 
     def test_unmanaged_putback_complete_compares_file_content(self) -> None:
-        ic = install_grok.ic
+        ic = install_omp.ic
         stash = self.base / "complete-stash"
         target = self.base / "complete-target"
         (stash / "agents").mkdir(parents=True)
@@ -834,7 +845,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertTrue(ic.unmanaged_putback_complete(stash, target, {"agents"}))
 
     def test_partial_unmanaged_putback_is_recovered(self) -> None:
-        for module, name in ((install_grok, "grok-partial"), (install_omp, "omp-partial"), (install_agy, "agy-partial")):
+        for module, name in ((install_omp, "omp-partial"), (install_agy, "agy-partial")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -869,7 +880,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertFalse(any(backup.joinpath("unmanaged").rglob("custom.yaml")))
 
     def test_partial_unmanaged_putback_does_not_mask_managed_edits(self) -> None:
-        for module, name in ((install_grok, "grok-partial-edit"), (install_omp, "omp-partial-edit"), (install_agy, "agy-partial-edit")):
+        for module, name in ((install_omp, "omp-partial-edit"), (install_agy, "agy-partial-edit")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -1051,8 +1062,8 @@ class ReviewRegressionTests(unittest.TestCase):
             self.addCleanup(link.rmdir)
         else:
             link.symlink_to(outside, target_is_directory=True)
-        with self.assertRaisesRegex(install_grok.InstallError, "reparse-point"):
-            install_grok.ic.preserve_unmanaged_entries(target, dest, {"agents"})
+        with self.assertRaisesRegex(install_omp.InstallError, "reparse-point"):
+            install_omp.ic.preserve_unmanaged_entries(target, dest, {"agents"})
         self.assertFalse((dest / "agents").exists())
 
 

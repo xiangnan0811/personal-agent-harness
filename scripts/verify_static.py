@@ -11,7 +11,6 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "harness" / "manifest.json"
-GROK_MANIFEST = ROOT / "harness" / "grok-manifest.json"
 OMP_MANIFEST = ROOT / "harness" / "omp-manifest.json"
 AGY_MANIFEST = ROOT / "harness" / "agy-manifest.json"
 LIVE_SCENARIOS = ROOT / "harness" / "live-scenarios.json"
@@ -145,45 +144,30 @@ def main() -> int:
     if not (ROOT / "docs/decisions/0003-implementation-basis.md").is_file():
         fail("Implementation basis decision record is missing")
 
-    grok_manifest = json.loads(read(GROK_MANIFEST))
     omp_manifest = json.loads(read(OMP_MANIFEST))
     agy_manifest = json.loads(read(AGY_MANIFEST))
-    if grok_manifest.get("platform") != "grok":
-        fail("Grok manifest platform must be grok")
     if omp_manifest.get("platform") != "omp":
         fail("OMP manifest platform must be omp")
     if agy_manifest.get("platform") != "agy":
         fail("AGY manifest platform must be agy")
-    if grok_manifest.get("harness_version") != manifest.get("harness_version"):
-        fail("Codex and Grok manifests must share harness_version")
     if omp_manifest.get("harness_version") != manifest.get("harness_version"):
         fail("Codex and OMP manifests must share harness_version")
     if agy_manifest.get("harness_version") != manifest.get("harness_version"):
         fail("Codex and AGY manifests must share harness_version")
-    if grok_manifest.get("managed_directories") != manifest.get("managed_directories"):
-        fail("Grok managed_directories must match the canonical Codex list")
     if omp_manifest.get("managed_directories") != manifest.get("managed_directories"):
         fail("OMP managed_directories must match the canonical Codex list")
     if agy_manifest.get("managed_directories") != manifest.get("managed_directories"):
         fail("AGY managed_directories must match the canonical Codex list")
-    if grok_manifest.get("ignored_source_names") != ["agents"]:
-        fail("Grok adapter must ignore Codex agents descriptors")
     if omp_manifest.get("ignored_source_names") != ["agents"]:
         fail("OMP adapter must ignore Codex agents descriptors")
     if agy_manifest.get("ignored_source_names") != ["agents"]:
         fail("AGY adapter must ignore Codex agents descriptors")
     if "ignored_source_names" in manifest:
         fail("Codex adapter must keep skill agents descriptors")
-    grok_rule = read(ROOT / "src/grok/rules/personal-agent-harness.md")
-    if "$work-governance" in grok_rule or "$CODEX_HOME" in grok_rule:
-        fail("Grok rules must not use Codex skill-reference syntax")
-    if "config.toml" in grok_rule:
-        fail("Grok adapter must not rewrite Grok configuration")
     omp_rule = read(ROOT / "src/omp/agents-blocks/personal-agent-harness.md")
     agy_rule = read(ROOT / "src/agy/agents-blocks/personal-agent-harness.md")
     for platform, payload in (
         ("codex", manifest),
-        ("grok", grok_manifest),
         ("omp", omp_manifest),
         ("agy", agy_manifest),
     ):
@@ -236,7 +220,6 @@ def main() -> int:
             fail(f"Missing cross-tool contract section: {section}")
     forbidden_runtime_tokens = (
         ".codex/",
-        ".grok/",
         ".claude/",
         "FastCtx",
         "spawn_subagent",

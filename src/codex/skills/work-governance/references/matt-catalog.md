@@ -9,7 +9,7 @@ engineering-only import; a method folded into a reference is now independently c
 Names are unchanged except `implement` → `matt-implement` and
 `handoff` → `matt-handoff` to preserve native providers. `setup-project`,
 `independent-review` and `pre-commit-review` remain the shared harness owners;
-Matt's setup, review and PR entrypoints compose them. All four installers include
+Matt's setup, review and PR entrypoints compose them. All three installers include
 all entrypoints by default, honoring saved or explicit exclusions. Installing a
 catalog is separate from invoking a method or enabling its external integrations.
 

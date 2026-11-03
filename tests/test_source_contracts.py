@@ -56,7 +56,7 @@ class SkillCatalogTests(unittest.TestCase):
         self.assertTrue(catalog)
         self.assertEqual({p.name for p in (ROOT / "src/codex/skills").iterdir() if p.is_dir()},
                          set(catalog))
-        for platform in ("grok", "omp", "agy"):
+        for platform in ("omp", "agy"):
             other = json.loads((ROOT / f"harness/{platform}-manifest.json").read_text(encoding="utf-8"))
             self.assertEqual(manifest["managed_directories"], other["managed_directories"])
             self.assertEqual(manifest["harness_version"], other["harness_version"])

@@ -7,10 +7,10 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.14**. The 46-entry catalog is available
-to all four installers; selected installations can contain fewer skills.
-Project setup procedures cover OMP, Codex, Claude Code, DSH, and AGY without new
-global installers for Claude Code or DSH. Grok and AGY installers are provided.
+This checkout is source version **0.9.15**. The 46-entry catalog is available
+to all three installers; selected installations can contain fewer skills.
+Project setup procedures cover OMP, Codex, Claude Code, and AGY without a new
+global installer for Claude Code. Codex, OMP, and AGY installers are provided.
 Neither source editing nor setup inspection authorizes personal-home changes.
 
 ## Select a release
@@ -52,7 +52,7 @@ The Python installers still manage only their explicit tool homes. Successful
 procedure path to **stderr**; apply's JSON stdout remains parseable. The reminder
 does not establish project inspection or authorize edits. The executing agent
 performs that semantic work, also when all managed home actions are unchanged.
-Claude Code, DSH and other hosts use the same project procedure with their actual
+Claude Code and other hosts use the same project procedure with their actual
 delivery/loading capabilities; no new global installer is implied.
 
 Report tool-home verification, project changes or inspected no-op, unresolved
@@ -102,32 +102,6 @@ Windows PowerShell:
 python scripts/install_codex.py plan --codex-home "$HOME\.codex" --show-diff
 python scripts/install_codex.py apply --codex-home "$HOME\.codex" --expected-plan PLAN_ID
 ```
-
-### Grok
-
-Grok loads user skills from `$GROK_HOME/skills` (conventionally `~/.grok/skills`)
-and user rules from `$GROK_HOME/rules/*.md`. The installer copies shared skills
-and writes `rules/personal-agent-harness.md`. It does not edit `config.toml` or
-disable Claude/Cursor compatibility scans. Pass the actual runtime home through
-`--grok-home` when it differs from the examples.
-
-Linux/macOS:
-
-```sh
-python3 scripts/install_grok.py plan --grok-home "$HOME/.grok"
-python3 scripts/install_grok.py apply --grok-home "$HOME/.grok" --expected-plan PLAN_ID
-```
-
-Windows PowerShell:
-
-```powershell
-python scripts/install_grok.py plan --grok-home "$HOME\.grok"
-python scripts/install_grok.py apply --grok-home "$HOME\.grok" --expected-plan PLAN_ID
-```
-
-After apply, `grok inspect` can list loaded rule and skill sources. A platform
-`--worktree` session does not establish compliance with the repository-local
-[worktree procedure](../../src/codex/skills/work-governance/references/repository-worktrees.md).
 
 ### OMP
 
@@ -209,7 +183,7 @@ selection flags because they restore recorded state, not today's defaults.
 - Required shared-reference owners cannot be skipped: `work-governance`,
   `project-adapter`, `project-memory`, `independent-review`, `pre-commit-review`.
   Unknown, invalid, or path-like names are errors.
-- Without saved selection, all four installers include all skills, including
+- Without saved selection, all three installers include all skills, including
   on schema-1 upgrades. Harness `matt-handoff` and `matt-implement` are distinct
   from native `/handoff` and bundled `/implement`; both providers can remain
   available without aliases or replacement. Inspect any other provider overlaps
@@ -279,9 +253,8 @@ and AGY restore managed blocks without changing unrelated text.
 python3 scripts/install_codex.py rollback --codex-home "$HOME/.codex"
 ```
 
-For Grok, OMP, or AGY, use `install_grok.py` with `--grok-home`, `install_omp.py`
-with `--omp-home`, or `install_agy.py` with `--agy-home`. On Windows use `python`
-and the matching PowerShell home path.
+For OMP or AGY, use `install_omp.py` with `--omp-home` or `install_agy.py`
+with `--agy-home`. On Windows use `python` and the matching PowerShell home path.
 
 ### Backup protection and compatibility
 
@@ -301,7 +274,7 @@ Installer protection differs across platforms:
   for each supported state schema.
 - Codex records a schema 3 backup with an `integrity.json` sidecar binding
   metadata, actions, and content digests.
-- Grok/OMP/AGY backups carry a format marker and an `integrity.json` sidecar binding
+- OMP/AGY backups carry a format marker and an `integrity.json` sidecar binding
   metadata and content digests.
 - Standalone rollback and recovery require the sidecar for current-format
   backups. A missing or damaged sidecar fails closed. Only backups written
@@ -334,7 +307,7 @@ Setup never installs dependencies, runs migrations, or changes global settings.
 For each selected tool, distinguish discovered from applied sources, native
 providers from harness methods, and observed from unavailable capabilities.
 OMP/Codex/AGY use existing interfaces; inspect existing Claude loading before adding
-an entrypoint. DSH requires the actual profile's discovery evidence; AGY requires
+an entrypoint. AGY requires
 available plugin/skill source labels, not assumed OMP/Claude layout. Follow the
 [tool coverage procedure](../../src/codex/skills/project-adapter/references/tool-coverage.md).
 Without a verified native route, give exact host-supported instructions when
@@ -366,7 +339,7 @@ not change. Canonical contracts:
 ## Project-aware helper examples
 
 Resolve helpers from the installed skill root, not from a target project's cwd.
-The examples use an already installed OMP layout; substitute the actual Codex/Grok/AGY
+The examples use an already installed OMP layout; substitute the actual Codex/AGY
 skill directory for those tools. Replace `REPO` and `RECORD_ID` with actual values.
 First inspect `current`; create recovery only when continuation actually needs it.
 
