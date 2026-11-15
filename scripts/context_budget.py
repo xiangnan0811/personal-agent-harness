@@ -28,6 +28,10 @@ ROUTES = {
                                     "work-governance/references/completion.md",
                                     "work-governance/references/development-scratch.md"],
     "known_investigation": ["work-governance/SKILL.md"],
+    "shared_progress": ["work-governance/SKILL.md",
+                        "work-governance/references/execution.md",
+                        "work-governance/references/development-scratch.md",
+                        "work-governance/references/completion.md"],
     "harness_upgrade": ["work-governance/references/upgrade-selection.md",
                         "work-governance/references/project-upgrade.md",
                         "project-adapter/references/tool-coverage.md",
@@ -86,6 +90,8 @@ ASSUMPTIONS = {
     "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, independent-review trigger or scratch artifact operation.",
     "implementation_with_scratch": "Known project implementation creates or cleans development scratch; the operational reference is loaded on demand.",
     "known_investigation": "Current project authority is supplied; read-only investigation without a specialist role.",
+    "shared_progress": "Authorized persistent plan/progress or cross-tool pickup uses one shared project-local record; no native model/dispatch policy is imposed.",
+    "configured_planning": "OMP dedicated Planner before dependent implementation, with authorized shared progress. User-maintained RULES, agent definition, native metadata and project evidence are additional observed context, not included here.",
     "harness_upgrade": "Authorized installation/upgrade in an identified consumer; source selection, project reconciliation, native coverage and scoped edit backup. Project reference closure and runtime diagnostics are additional observed context, not included here.",
     "direct_review_cold": "Direct specialist request; current project authority supplied; completion rules absent from context.",
     "repair_review_reuse": "Direct repair review; completion rules and original findings/baseline already available and current.",
@@ -127,7 +133,15 @@ def build_report(root: Path = ROOT) -> dict:
     platforms = {}
     for platform, entrypoints in ENTRYPOINTS.items():
         routes = {}
-        for name, original_relatives in routes_to_measure.items():
+        platform_routes = dict(routes_to_measure)
+        if platform == "omp":
+            platform_routes["configured_planning"] = [
+                "work-governance/SKILL.md", "work-governance/references/platform-adapters.md",
+                "work-governance/references/execution.md",
+                "work-governance/references/development-scratch.md",
+                "work-governance/references/completion.md",
+            ]
+        for name, original_relatives in platform_routes.items():
             relatives = list(original_relatives)
             for path in original_relatives:
                 method = methods.get(path.split("/")[0]) if path.endswith("/SKILL.md") else None

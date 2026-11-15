@@ -193,6 +193,21 @@ class ContextBudgetTests(unittest.TestCase):
             self.assertNotIn(reference, platform["routes"]["known_implementation"]["files"])
             self.assertTrue(route["assumptions"])
 
+    def test_planner_loading_is_reported_only_for_omp_and_when_selected(self) -> None:
+        module = load_budget()
+        report = module.build_report(ROOT)
+        for name, platform in report["platforms"].items():
+            shared = platform["routes"]["shared_progress"]
+            self.assertIn(module.SKILLS + "work-governance/references/execution.md", shared["files"])
+            if name != "omp":
+                self.assertNotIn("configured_planning", platform["routes"])
+                continue
+            planning = platform["routes"]["configured_planning"]
+            adapter = module.SKILLS + "work-governance/references/platform-adapters.md"
+            self.assertIn(adapter, planning["files"])
+            self.assertNotIn(adapter, platform["routes"]["known_implementation"]["files"])
+            self.assertEqual(sum(words(ROOT / path) for path in planning["files"]), planning["words"])
+
     def test_measure_preserves_utf8_and_line_ending_bytes(self) -> None:
         module = load_budget()
         with TemporaryDirectory() as temporary:

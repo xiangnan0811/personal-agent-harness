@@ -3,6 +3,7 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import shutil
 import sys
 import tempfile
 import unittest
@@ -147,6 +148,61 @@ class InstallOmpTests(unittest.TestCase):
         self.assertFalse((empty / "AGENTS.md").exists())
 
         self.assertEqual("keep: true\n", (home / "config.yml").read_text(encoding="utf-8"))
+
+    def test_install_upgrade_rollback_preserves_user_orchestration(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        preserved = {
+            "config.yml": b"modelRoles:\r\n  planner: fixture/model:high\r\n",
+            "RULES.md": "# Personal rules\r\n保留手工策略\r\n".encode(),
+            "WATCHDOG.md": b"# Personal watchdog\n",
+            "references/ORCHESTRATION.md": b"# Personal dispatch and planning\r\n",
+            "agents/planner.md": b'---\nname: planner\nmodel: "@planner"\n---\nPersonal planner\n',
+        }
+        for relative, content in preserved.items():
+            path = home / relative
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(content)
+
+        def check_preserved() -> None:
+            for relative, content in preserved.items():
+                self.assertEqual(content, (home / relative).read_bytes(), relative)
+
+        first = install_omp.build_plan(home, ROOT)
+        self.assertTrue(set(preserved).isdisjoint(action["target"] for action in first["actions"]))
+        install_omp.apply_plan(home, first["plan_id"], repo_root=ROOT)
+        check_preserved()
+        installed_agents = (home / "AGENTS.md").read_bytes()
+
+        # Personal policy may change between installs and must survive an upgrade
+        # and its rollback, rather than being restored from an installer snapshot.
+        preserved["RULES.md"] += b"User revision after install\n"
+        (home / "RULES.md").write_bytes(preserved["RULES.md"])
+        source = Path(temporary.name) / "source"
+        shutil.copytree(ROOT / "src", source / "src", ignore=shutil.ignore_patterns("__pycache__"))
+        block = source / "src/omp/agents-blocks/personal-agent-harness.md"
+        block.write_bytes(block.read_bytes() + b"\nFixture upgrade marker.\n")
+        upgrade = install_omp.build_plan(home, source)
+        install_omp.apply_plan(home, upgrade["plan_id"], repo_root=source)
+        self.assertIn(b"Fixture upgrade marker", (home / "AGENTS.md").read_bytes())
+        check_preserved()
+        unchanged = install_omp.build_plan(home, source)
+        self.assertTrue(all(action["status"] == "unchanged" for action in unchanged["actions"]))
+        install_omp.rollback(home)
+        self.assertEqual(installed_agents, (home / "AGENTS.md").read_bytes())
+        check_preserved()
+
+    def test_manifest_rejects_ownership_of_user_orchestration(self) -> None:
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        manifest_path = Path(temporary.name) / "omp-manifest.json"
+        original = install_omp._manifest()
+        for target in ("RULES.md", "WATCHDOG.md", "references/ORCHESTRATION.md", "agents/planner.md"):
+            manifest = dict(original, managed_blocks=[dict(original["managed_blocks"][0], target=target)])
+            manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+            with self.subTest(target=target), patch.object(install_omp, "MANIFEST_PATH", manifest_path):
+                with self.assertRaises(install_omp.InstallError):
+                    install_omp._manifest()
 
 
     def install_selection(self, home: Path, skipped: list[str]) -> dict:

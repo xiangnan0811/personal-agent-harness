@@ -297,6 +297,32 @@ dependency frontier and nonoverlapping writers, with sequential fallback when
 native implementation dispatch/isolation is unsuitable. It never silently
 reduces the graph or implies branch/worktree/commit/merge authorization.
 
+### Planning and portable progress
+
+The [execution reference](../../src/codex/skills/work-governance/references/execution.md)
+owns planning quality and shared plan/progress records. Planning, model routing,
+native mode selection and implementation authorization are distinct. A host may
+require its configured planning specialist before dependent work; those model,
+effort and dispatch choices remain host-local. A planning return is neither user
+approval, independent review nor a reason for routine reapproval. Selected native
+modes retain their real read-only/approval boundaries. Existing user-owned decision
+and read-only limits continue to apply.
+
+When authorized work needs persistent progress or cross-tool pickup, reuse its
+existing work record or maintain `work.md` under its uniquely reserved project-local
+scratch directory. It carries the execution contract, current candidate/workspace,
+decisions, dependencies, evidence, progress, blockers, owner and next action with
+links to authority. One executor writes it at a time. Pickup uses exact paths/task
+identity and checks current authorization and candidate facts; ambiguous records
+are resolved instead of selecting the newest. Shared placement does not prove
+automatic native discovery or another runtime's access. Existing recovery may
+reference the record; pending work/pickup keeps its scratch from cleanup.
+
+Native plan originals/exports keep their host ownership. After native approval
+and exit, authorized execution can author a separate shared work record citing
+that snapshot; later progress is maintained there, without modifying native
+artifacts or creating a second project authority. Small work and read-only reports
+can stay in conversation; no universal task file or record database is required.
 
 ### Specification synchronization
 

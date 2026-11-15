@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.15",
+  "harness_version": "0.9.16",
   "platform": "omp",
   "managed_directories": [
     {
@@ -200,6 +200,9 @@
     "agents"
   ],
   "excluded_targets": [
+    "RULES.md",
+    "WATCHDOG.md",
+    "references/ORCHESTRATION.md",
     "config.yml",
     "config.yaml",
     "settings.json",

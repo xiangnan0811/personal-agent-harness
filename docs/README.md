@@ -9,13 +9,15 @@ requirements, and quick installation.
   skill selection, PowerShell, schema upgrades, rollback, and project-aware helpers.
 - [Source validation and native acceptance](guides/validation.md): local and CI
   checks, instruction budgets, platform evidence, and public-source preflight.
+- [OMP planning configuration](guides/omp-planning.md): manual Planner model/agent
+  setup and reconciliation of personal rules, with native Plan retained.
 
 ## Engineering workflow and project setup
 
 - [Workflow index](../src/codex/skills/work-governance/references/workflows.md):
   proportionate in-conversation work, specs, tickets, implementation, and recovery.
 - [Execution contract](../src/codex/skills/work-governance/references/execution.md):
-  carry agreed direction forward without routine reapproval.
+  carry agreed direction and shared planning/progress across tools without routine reapproval.
 - [Explicit grill](../src/codex/skills/grill-with-docs/SKILL.md):
   fact-first batch interview or stress-test only when requested.
 - [Project setup](../src/codex/skills/setup-project/SKILL.md) and

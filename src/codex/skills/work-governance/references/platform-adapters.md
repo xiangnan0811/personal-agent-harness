@@ -1,7 +1,7 @@
 # Platform adapter notes
 
-Read only the applicable section when installing/diagnosing an adapter, selecting
-a native review/commit command, or creating a worktree. These notes do not load
+Read only the applicable section for host planning, adapter installation/diagnosis,
+native review/commit commands, or worktree operations. These notes do not load
 the work router. Current platform capabilities and project instructions govern.
 
 For explicitly requested project setup and capability selection, read
@@ -18,6 +18,53 @@ Native user `~/.omp/agent/AGENTS.md` shadows other user context such as
 Report overlapping rules, skills and context; do not disable the Codex discovery
 provider or delete `~/.codex`. Do not write `config.yml` during ordinary harness
 installation.
+
+### Planner, native Plan and Slow
+
+Use the configured `planner` custom agent, bound to `@planner`, for substantial
+planning requests and before dependent implementation requiring nontrivial design,
+cross-layer coordination, or unresolved security, persistence/migration,
+concurrency/lifecycle or rollout/recovery decisions.
+Reuse an applicable settled plan; mechanical or clearly low-risk work stays direct.
+This is a dedicated planning stage, not a new native mode or ordinary main-only
+analysis. Models and effort come from user-maintained role/agent configuration.
+
+Main supplies the goal, current checkout/baseline and changes, project authority,
+scope/authorization, settled decisions, acceptance and available evidence, including
+the shared work record when present. Planner may inspect the project with explicitly
+read-only tools; it returns grounded choices/reasons, dependencies and ordered work,
+verification, evidence gaps and genuinely user-owned decisions. Main owns architecture,
+checks the result against current code/contracts, resolves material gaps and maintains
+the shared plan/progress under [execution](execution.md).
+The planning worker returns findings; main writes authorized project artifacts.
+
+Use native task dispatch and check actual model/effort and completion evidence,
+including fallback when exposed; a configured alias or self-report is not proof.
+An unavailable, failed or misrouted Planner is an explicit route gap: continue
+independent read-only checks, but pause dependent implementation until a valid
+planning result or a user-directed alternative exists. Do not silently substitute
+main analysis, Slow or another model. Replan for materially changed assumptions or
+approach, not each edit, report, phase or tool switch.
+
+Existing implementation authorization carries through an accepted planning result
+to execution and required verification/review; no routine user confirmation follows
+a Planner return. Plan-only/read-only requests remain within their scope. Ask only
+for genuinely unresolved user decisions under execution's authorization rules.
+Planner output is not an independent review or delivery evidence.
+
+Native Plan remains available for explicit user selection or a current project
+requirement. Its selected mode, configured `@plan` model, write restrictions and
+native approval/exit stay intact; do not use a worker or another tool to bypass them.
+Slow (`@slow`) retains focused difficult-analysis duties under native policy;
+planning alone does not require another Slow pass. In OMP 18.20.2 the toolless,
+stateless Eval `completion()` accepts only `smol`, `default` and `slow`, not
+`planner`; use the custom agent mechanism for Planner. Reverify versioned APIs
+before adopting them. Keep these role/dispatch choices local to OMP.
+
+Persistent `RULES.md`, `WATCHDOG.md`, `references/ORCHESTRATION.md`, `config.yml`
+and custom agents remain user-maintained. Source edits and ordinary installation
+do not edit them; report conflicting old Plan mandates or missing Planner setup
+for manual reconciliation rather than claiming this source upgrades a live session.
 
 Native capabilities are candidates, not automatic equivalents:
 

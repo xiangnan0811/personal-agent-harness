@@ -20,6 +20,11 @@ because implementation spans several files. Once direction is agreed and work
 is authorized, use the [execution contract](execution.md) and finish under the
 [completion contract](completion.md) without routine approval pauses.
 
+Planning and progress follow [execution](execution.md):
+use a shared project-local work record when persistence or cross-tool pickup is
+useful. Host-specific planning models and invocation remain in that host's policy;
+OMP's dedicated Planner procedure is in [platform adapters](platform-adapters.md).
+
 ## User-requested methods
 
 The [complete Matt catalog](matt-catalog.md) also exposes every upstream skill,

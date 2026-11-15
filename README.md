@@ -60,16 +60,23 @@ interview. Small work can remain in conversation; medium work may use a spec or
 handoff; large work may use a dependency graph. No mandatory tracker or journal.
 See the [workflow index](src/codex/skills/work-governance/references/workflows.md).
 
+OMP uses a separately configured Planner for substantial planning while keeping
+native Plan available for explicit user/project selection. Planner, Plan and Slow
+can use independent model/effort settings. Follow the
+[manual OMP configuration guide](docs/guides/omp-planning.md); source changes do
+not update personal rules, agents, configuration or live sessions.
+
 ## Storage and authority
 
 - **Authority:** reuse the project's existing canonical instructions and spec home.
   Tool entrypoints are thin pointers where needed, not competing policy copies.
 - **Scratch:** controllable temporary tickets, reports, screenshots, scripts,
-  prototypes, build/test outputs, and ad-hoc plans outside native plan mode use a
+  prototypes, build/test outputs, ad-hoc plans and shared planning/progress outside native plan mode use a
   unique work directory under the selected project-local `.tmp`, `tmp`, `.temp`,
   or `temp` convention. Native plan-mode artifacts follow each tool's native
   conventions and remain strictly read-only to other tools. Clean only owned
-  disposable files.
+  disposable files. When useful, one shared `work.md` carries the plan, progress,
+  evidence and next action for cross-tool pickup; retain it while work/pickup is pending.
 - **Recovery:** `<current-checkout-root>/.agent-state/` is a dedicated ignored,
   untracked store, separate from scratch. Each worktree has its own root; modules
   share their checkout's root. Explicit handoffs live in `handoffs/<unique-work-id>.md`.
@@ -96,7 +103,7 @@ OMP, and AGY installers and adapters are provided.
 
 ## Quick install
 
-This source targets **`0.9.15`**, matching all three installer manifests. Verify
+This source targets **`0.9.16`**, matching all three installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

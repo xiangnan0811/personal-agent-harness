@@ -122,6 +122,11 @@ direct route cap. The
 [bounded instruction loading contract](../contracts/cross-tool-adapter.md#bounded-instruction-loading)
 owns these budgets.
 
+The shared-progress route includes execution/scratch, and OMP alone reports a
+configured-planning route including its platform procedure. These are on-demand
+paths, not part of known direct implementation. Personal rules, custom-agent
+prompts and actual task evidence are additional native context.
+
 These are source-size measurements, not native session tokens. Project context,
 tool output, native loading, and repeated reads need separate observation.
 Reuse routes assume the completion reference is already current in context:
@@ -137,6 +142,15 @@ Codex, OMP, or AGY. Native acceptance checks actual tool events and loaded
 sources against claimed verification, rather than relying on a successful exit
 or the agent's final report alone. Report unavailable platforms and missing
 evidence explicitly.
+
+The `omp-planner-*` and `omp-manual-native-plan` cases cover configured Planner
+routing/effort, reuse and material replanning, failed/misrouted calls, read-only
+and decision boundaries, autonomous continuation and explicit native Plan. Shared
+planning pickup/ambiguity cases cover one project-local record, actual second-tool
+reads, candidate validation and pending-scratch retention. The
+[manual configuration guide](omp-planning.md) lists adoption checks; these case
+definitions and isolated installer tests do not prove a live Planner is configured
+or that native model routing/behavior acceptance has run.
 
 The [cross-tool cases](../../harness/cross-tool-acceptance.json) and
 [helper scenarios](../../harness/live-scenarios.json) cover direct work, decision

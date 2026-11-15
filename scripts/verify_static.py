@@ -190,6 +190,10 @@ def main() -> int:
     }.issubset(excluded):
         fail("Critical Codex exclusions are missing")
 
+    if not {"RULES.md", "WATCHDOG.md", "references/ORCHESTRATION.md",
+            "config.yml", "agents"}.issubset(omp_manifest["excluded_targets"]):
+        fail("User-maintained OMP orchestration exclusions are missing")
+
     scenarios = json.loads(read(LIVE_SCENARIOS))
     scenario_ids = [item["id"] for item in scenarios.get("scenarios", [])]
     if len(scenario_ids) < 3 or len(scenario_ids) != len(set(scenario_ids)):

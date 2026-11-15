@@ -243,6 +243,13 @@ class ScenarioDeliveryTests(unittest.TestCase):
                               "project-upgrade-incomplete-references", "project-upgrade-invoking-root",
                               "project-upgrade-partial-failure"}, scenarios.keys())
 
+    def test_planning_scenarios_cover_routing_authorization_and_pickup(self) -> None:
+        scenarios = self.scenarios("cross-tool-acceptance.json")
+        self.assertLessEqual({"omp-planner-authorized-continuation", "omp-planner-settled-or-changed",
+                              "omp-planner-route-gap", "omp-planner-readonly-decision-boundaries",
+                              "omp-manual-native-plan", "shared-planning-progress-pickup",
+                              "shared-planning-ambiguous-pickup"}, scenarios.keys())
+
 
 if __name__ == "__main__":
     unittest.main()

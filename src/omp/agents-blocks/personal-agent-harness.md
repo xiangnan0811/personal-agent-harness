@@ -4,6 +4,8 @@ Follow current project instructions and `RULES.md` for OMP orchestration, review
 
 For implementation, load `work-governance` before edits unless already routed; use it also for substantial investigations. Direct specialist assignments use their own workflow. Follow work-governance's completion reference; after agreed direction and authorization, continue through implementation, repairs, verification and review without routine approval pauses.
 
+For substantial planning requests, nontrivial design, cross-layer coordination or unresolved security/data/lifecycle decisions, load the OMP Planner procedure in `references/platform-adapters.md` before dependent implementation; reuse settled plans. Preserve native Plan for explicit user/project selection.
+
 Use `project-adapter` when authority/checks are unknown, `project-memory` for unavailable prior decisions, and `grill-with-docs` only for explicit grill/stress-test requests. Ordinary clarification uses conversation/native questions; carry settled decisions forward. Use `pre-commit-review` before authorized commits; READY is not commit permission.
 
 Follow current OMP native review policy with `independent-review` for scope, candidate coverage and evidence. Keep required passes independent, reconcile findings, verify repairs and report actual coverage; this entrypoint adds no review lanes or provider requirements.

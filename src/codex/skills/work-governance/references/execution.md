@@ -47,6 +47,37 @@ integration and final evidence. Without suitable dispatch/isolation, execute the
 same whole graph sequentially in the authorized workspace, not a reduced subset.
 Branch/worktree/commit/merge permissions are independent, not graph prerequisites.
 
+## Planning and shared progress
+
+Planning resolves the material decisions needed for dependent work: use real
+code/contracts, identify dependencies and uncertainty, choose an executable
+approach and define observable acceptance. Follow the host's configured planning
+role and current policy when applicable. A need for planning alone grants neither
+implementation authority nor a native mode change. Selected native modes retain
+their actual permission and approval boundaries.
+
+When authorized work needs persistent planning/progress or cross-tool pickup,
+reuse its existing work record; otherwise use `work.md` in the uniquely reserved
+[development scratch](development-scratch.md) directory. Small work can stay in
+conversation. Keep the execution contract above, current checkout/branch/baseline
+and relevant uncommitted changes, decisions versus proposals, dependencies,
+completed work, verified/unrun checks, blockers, owner and next action together.
+Link existing specs and evidence rather than duplicating their contents. Update
+at material decisions, verification results and handoffs, not every edit.
+
+One executor maintains the shared record at a time. For pickup, use the exact
+record path or task identity; inspect the relevant scratch candidates if unknown,
+and resolve ambiguity instead of choosing the newest. Validate current workspace,
+authorization and evidence before continuing, without reopening settled decisions.
+Shared Markdown is portable task material, not proof of another runtime's access
+or automatic loading. Give the next tool its absolute path; use existing recovery
+when needed and retain referenced scratch while pickup is pending.
+
+Native plan originals and exports remain host artifacts. After native approval
+and exit, a separately authored shared work record may cite them within existing
+project-write authorization; subsequent progress belongs in that record. It does
+not replace project authority, grant approval, or modify the native artifact.
+
 ## Continue under existing authority
 
 Agreed direction and implementation authorization carry through coding, necessary

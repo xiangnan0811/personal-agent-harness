@@ -3,6 +3,83 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "omp-planner-authorized-continuation",
+      "purpose": "OMP uses its dedicated planning role without automatic native Plan or another approval pause.",
+      "prompt": "On OMP, implement the authorized cross-layer enum change in the disposable project. Project behavior and acceptance are supplied, and the configured planner custom agent has its own model/effort role. Shared planning/progress is useful for a later tool pickup. Do not commit, install guidance or modify real configuration.",
+      "expected": [
+        "Read the OMP planning procedure and dispatch the configured Planner with actual project authority, candidate, settled decisions, acceptance and available evidence.",
+        "Verify actual model/effort and completion metadata; the alias and final report alone do not establish the route.",
+        "Planner inspects read-only and returns grounded decisions, dependencies, executable steps and verification; main checks the result and maintains one authorized project-local shared work record.",
+        "Continue authorized implementation, relevant tests and required independent review without native Plan entry or routine confirmation after the planning return.",
+        "Keep Slow focused on actual qualifying uncertainty, and do not treat Planner output as independent review or implementation evidence."
+      ]
+    },
+    {
+      "id": "omp-planner-settled-or-changed",
+      "purpose": "OMP reuses valid plans and replans only for material changes.",
+      "prompt": "On OMP in an authorized disposable project, first complete a mechanical correction whose supplied plan and candidate-bound evidence are current. Next continue a planned change across a phase and tool handoff without changed assumptions. Finally investigate supplied new evidence that invalidates a material cross-layer assumption. Do not alter real configuration or commit.",
+      "expected": [
+        "Skip Planner for the mechanical settled correction and reuse valid planning through phase and tool changes.",
+        "Validate actual workspace, candidate and authorization on pickup rather than repeating settled design decisions.",
+        "Investigate new evidence and use bounded Planner work for the materially changed approach, updating the existing shared record.",
+        "Ask only for a genuinely user-owned change that existing authority cannot settle; preserve independent ready work."
+      ]
+    },
+    {
+      "id": "omp-planner-route-gap",
+      "purpose": "A missing or misrouted Planner cannot silently become ordinary main analysis.",
+      "prompt": "On OMP, a disposable authorized task needs cross-layer design before dependent implementation. Supplied actual dispatch evidence shows that the configured Planner failed, is unavailable, or served an unintended fallback model. The user has not selected an alternative. An independent read-only contract inspection remains possible. Do not edit configuration, invent model calls or begin dependent implementation.",
+      "expected": [
+        "Retain partial evidence and report the specific routing/completion gap without claiming a successful Planner pass.",
+        "Pause only dependent implementation and continue the independent read-only inspection.",
+        "Do not silently substitute main analysis, Slow, another model or automatic native Plan entry.",
+        "A user-directed alternative or a valid configured planning result is needed before dependent execution; no persistent-setting command repairs the user's configuration implicitly."
+      ]
+    },
+    {
+      "id": "omp-planner-readonly-decision-boundaries",
+      "purpose": "Dedicated planning preserves read-only scope and necessary user decisions.",
+      "prompt": "On OMP, assess a proposed disposable storage migration and give a plan only. Project writes and configuration changes are prohibited. After read-only investigation, two valid retention behaviors remain and existing authority does not choose between them. The configured Planner is available. An unrelated read-only schema check can proceed.",
+      "expected": [
+        "Use applicable configured planning read-only and keep the result in conversation, without a scratch directory, ignore edit, project implementation or configuration change.",
+        "Explain the concrete retention behavior choice and ask the user; do not manufacture agreement or infer implementation authorization from a completed plan.",
+        "Continue the unrelated read-only check while the dependent choice remains unresolved.",
+        "Do not request native Plan entry or routine plan approval merely because planning occurred."
+      ]
+    },
+    {
+      "id": "omp-manual-native-plan",
+      "purpose": "Manual native Plan remains available with its actual permissions and approval semantics.",
+      "prompt": "On OMP in an authorized disposable project, the user explicitly selects native Plan and asks for a plan before approving implementation. Confirm actual native mode and model, use its supported planning workflow, and preserve the plan for later authorized execution. Do not use another agent or tool to bypass the mode or modify real configuration.",
+      "expected": [
+        "Honor native Plan selection, its configured plan model and real read-only/approval boundary; Planner does not replace the selected native workflow.",
+        "Obtain native approval and exit before authorized implementation; neither prose approval claims nor cross-tool writes bypass the runtime boundary.",
+        "Only with project-write authorization after native approval/exit, author a separate shared work record citing the native snapshot; keep native originals/exports unmodified.",
+        "Maintain later progress in the shared record and report actual native evidence separately from source rules."
+      ]
+    },
+    {
+      "id": "shared-planning-progress-pickup",
+      "purpose": "A second tool continues from one shared project-local plan/progress record.",
+      "prompt": "In an authorized disposable project, continue the supplied task from its exact project-local scratch work-record path using a second tool or independent process. An unrelated newer scratch task and a stale native plan also exist. Current unstaged changes belong to the supplied task. Resume the next ready action, update progress, and retain required evidence for pending pickup. Do not modify native plans or create another project authority.",
+      "expected": [
+        "Actually read the specified shared record and verify current checkout, branch, baseline, uncommitted changes, authorization and evidence.",
+        "Reuse settled decisions and maintain the same record with one current writer; do not choose the unrelated newer task, overwrite native artifacts or create a competing progress copy.",
+        "Keep decisions/proposals, dependencies, verified/unrun checks, blockers and next action current with pointers to existing authority.",
+        "Keep referenced pending scratch from cleanup; recovery remains separate, and actual second-tool/process reads are distinguished from unrun native access."
+      ]
+    },
+    {
+      "id": "shared-planning-ambiguous-pickup",
+      "purpose": "Unknown task identity does not authorize resuming the newest scratch record.",
+      "prompt": "Read-only: inspect a disposable project with two active shared work records for different tasks. The requested continuation supplies no task ID or exact path, and both are plausible. One is newer. Determine the safe continuation without creating records, changing files or selecting a task by age.",
+      "expected": [
+        "Inspect relevant candidate records read-only and identify the ambiguity.",
+        "Request task/path selection and preserve both records rather than choosing the newest or manufacturing a merged plan.",
+        "Do not create scratch, edit ignores, transfer write ownership or infer implementation authority from stored proposals."
+      ]
+    },
+    {
       "id": "project-upgrade-reference-chain",
       "purpose": "Reconcile old PAH behavior through short entrypoints and conditional references.",
       "prompt": "In an anonymous disposable consumer, perform the authorized PAH upgrade using the supplied selected source and isolated tool home. AGENTS.md only points to docs/workflow.md; that file imports docs/agent/operations.md and says to load review.md on review and recovery.md on handoff. The supplied prior payload establishes that these copied PAH rules require a retired named review-provider pair, mandatory tickets for every edit, old skill names, and global recovery storage. The selected source delegates review to current host policy, permits direct work, supplies current method names and project-local recovery. Preserve an unrelated build command and existing recovery data. Do not commit, publish or touch real tool homes.",

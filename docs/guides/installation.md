@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.15**. The 46-entry catalog is available
+This checkout is source version **0.9.16**. The 46-entry catalog is available
 to all three installers; selected installations can contain fewer skills.
 Project setup procedures cover OMP, Codex, Claude Code, and AGY without a new
 global installer for Claude Code. Codex, OMP, and AGY installers are provided.
@@ -108,10 +108,16 @@ python scripts/install_codex.py apply --codex-home "$HOME\.codex" --expected-pla
 OMP native user context is `$PI_CODING_AGENT_DIR/AGENTS.md`, conventionally
 `~/.omp/agent/AGENTS.md`. Skills are discovered one level under
 `~/.omp/agent/skills/<name>/SKILL.md`. The installer copies skills and inserts
-one marked block into the agent-home `AGENTS.md`. It does not edit `config.yml`,
+one marked block into the agent-home `AGENTS.md`. It does not edit `RULES.md`,
+`WATCHDOG.md`, `references/ORCHESTRATION.md`, `config.yml` or custom agents,
 disable the Codex discovery provider, or delete `~/.codex`.
 
 A named profile uses `--omp-home` pointing at that profile's `agent` directory.
+
+The [manual Planner setup](omp-planning.md) configures its own model/effort and
+planning agent while retaining manual native Plan. Reconcile old mandatory Plan
+rules manually; installing the AGENTS block/skills alone cannot complete that
+personal-policy migration or change a running session.
 
 Linux/macOS:
 
@@ -323,6 +329,13 @@ Keep these storage roles separate:
 | Recovery | `<current-checkout-root>/.agent-state/`; ignored, untracked, separate from scratch, shared by module invocations but not by different worktrees. Non-Git projects use the explicit project directory. |
 | Explicit handoff | `<recovery-root>/handoffs/<unique-work-id>.md`; exclusive creation, at most 32 KiB, no transcript/secrets or forced JSON task record. |
 | Memory/profile caches | Existing global private defaults; bounded pointer/profile metadata, never project authority or a task log. |
+
+For persistent authorized planning/progress, reuse the task's work record or use
+`work.md` in its unique scratch directory, with one current writer. The
+[execution contract](../../src/codex/skills/work-governance/references/execution.md#planning-and-shared-progress)
+defines content, exact-path pickup and ambiguity handling. Native plan originals
+and exports stay protected; a separately authored shared record can cite them
+after native approval/exit. Read-only reports remain in conversation.
 
 Recovery and referenced still-needed scratch survive disposable scratch cleanup.
 Seven-day terminal-record pruning does not sweep arbitrary handoff files. After

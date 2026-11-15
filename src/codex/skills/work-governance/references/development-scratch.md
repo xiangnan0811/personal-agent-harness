@@ -9,7 +9,9 @@ a read-only project or permission to delete existing artifacts.
 
 All controllable temporary process notes, reports, tickets, scripts,
 command logs, downloads, screenshots, disposable fixtures, build/test outputs,
-and ad-hoc temporary plans outside native plan mode belong here. PID files and
+ad-hoc plans and shared plan/progress records outside native plan mode belong here. The
+`execution.md` planning/progress procedure owns shared work records and
+cross-tool pickup; read it for those operations. PID files and
 command continuation files stay in the work directory or conversation, never
 fixed system-temp helper files.
 Plan files produced by a tool's native plan/planning mode (across OMP, Codex,
@@ -81,6 +83,7 @@ materialization uses this scratch convention, not an external/global substitute.
 - After successful work, remove its scratch artifacts only when they are no
   longer needed and no running process or pending handoff uses them. Promote a
   needed deliverable to its proper destination before removing the scratch copy.
+  A shared plan/progress record remains needed while its task or pickup is pending.
   Pending recovery handoffs survive scratch cleanup. Retain any still-needed
   scratch artifacts they reference; JSON recovery pruning never sweeps handoffs.
 - On failure, interruption or pending handoff, retain necessary evidence and
