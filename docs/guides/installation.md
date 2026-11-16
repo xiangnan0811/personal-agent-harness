@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.16**. The 46-entry catalog is available
+This checkout is source version **0.9.17**. The 46-entry catalog is available
 to all four installers; selected installations can contain fewer skills.
 Project setup procedures cover OMP, Codex, Claude Code, AGY, and Pi without a new
 global installer for Claude Code. Codex, OMP, AGY, and Pi installers are provided.

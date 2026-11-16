@@ -111,7 +111,7 @@ OMP, AGY, and Pi installers and adapters are provided.
 
 ## Quick install
 
-This source targets **`0.9.16`**, matching all four installer manifests. Verify
+This source targets **`0.9.17`**, matching all four installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

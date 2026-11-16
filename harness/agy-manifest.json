@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.16",
+  "harness_version": "0.9.17",
   "platform": "agy",
   "managed_directories": [
     {
