@@ -1,6 +1,6 @@
 # Project tool coverage
 
-These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, and AGY; only Codex, OMP, and AGY have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
+These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, AGY, and Pi; only Codex, OMP, AGY, and Pi have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
 
 ## OMP
 
@@ -19,6 +19,10 @@ Inspect existing native project loading, ancestor instructions and source labels
 ## AGY
 
 Use the `install_agy.py` plan/apply interfaces for separately authorized delivery to the AGY config directory (conventionally `~/.gemini/config` via `--agy-home`). Inspect available plugin/skill source labels (`AGENTS.md`, `~/.gemini/config/skills`, `.agents/skills`, `skills.json`, `plugins.json`) and the target's documented discovery interface. Preserve built-in AGY skills and slash commands; command-oriented wrappers with `disable-model-invocation: true` remain explicit-only even when AGY exposes all descriptions. Native `--mode plan` artifacts follow AGY placement conventions while other tools' plan artifacts remain read-only, and controllable build/test/report/screenshot/script scratch stays project-local. Temporary `invoke_subagent` `Workspace: "branch"`/`"share"` workspaces do not substitute for repository-local `.worktrees/<safe-name>`. When CLI sandboxing restricts global cache paths, report the boundary or pass an authorized `--state-root` or `--adapter-root` outside the target checkout.
+
+## Pi
+
+Use the `install_pi.py` plan/apply interfaces for separately authorized delivery to the Pi agent home (conventionally `~/.pi/agent` via `--pi-home`; `PI_CODING_AGENT_DIR` overrides the default but the installer does not read it, so pass the effective path explicitly). Do not share an agent home with Codex, OMP, or AGY; `plan`, `rollback`, and `recover` refuse a home recorded by another platform; when state cannot be attributed and its backup is unavailable, they refuse rather than overwrite the entrypoint. Inspect effective context sources: a same-directory `AGENTS.override.md` replaces `AGENTS.md`/`CLAUDE.md`, and discovered context can load without project trust even though project `.pi` settings, extensions, and skills require it. Preserve built-in tools, packages, and slash commands; do not edit `settings.json`, `auth.json`, `models.json`, `models-store.json`, `mcp.json`, `keybindings.json`, `trust.json`, `extensions/`, or installed packages. Pi has no mandatory Plan or subagent system; verify an installed extension's dispatch/wait behavior, model/effort, and write scope before relying on it, otherwise use the shared project-local work record. `disable-model-invocation: true` remains explicit-only. Same-name skill collisions follow discovery order; report them rather than overwriting or disabling providers.
 
 ## Manual fallback and evidence
 

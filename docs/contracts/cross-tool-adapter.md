@@ -92,8 +92,8 @@ mandatory dual-provider policy. Independent review retains read-only scope,
 actual candidate coverage and evidence requirements; disclose missing required
 coverage rather than claiming another provider's identity.
 
-OMP, Codex, Claude Code, and AGY share project setup/authority/capability
-procedures, not a claimed universal discovery layout. Only Codex/OMP/AGY have
+OMP, Codex, Claude Code, AGY, and Pi share project setup/authority/capability
+procedures, not a claimed universal discovery layout. Only Codex/OMP/AGY/Pi have
 installers here. Other delivery/effective loading needs target diagnostics,
 separate authorization and native acceptance. Manual read-by-path consumption is
 labeled manual, not native discovery. No source edit upgrades existing sessions.
@@ -409,7 +409,7 @@ Absent authority defaults to a proposed root `AGENTS.md`, not an automatically
 created second system. Capability evidence records effective sources, providers,
 overlaps, invocation/storage constraints and missing diagnostics.
 
-Setup procedures cover OMP, Codex, Claude Code, and AGY. Only Codex/OMP/AGY
+Setup procedures cover OMP, Codex, Claude Code, AGY, and Pi. Only Codex/OMP/AGY/Pi
 installers are included. Claude Code reuses verified
 available sources or separately authorized host-supported delivery established
 from target diagnostics. Unknown discovery means unavailable/unverified native
@@ -546,7 +546,7 @@ sources remain coverage gaps. Report home installation, project reconciliation
 and native loading separately; do not equate installer success with project
 completion. Reconciliation is idempotent and preserves existing local changes.
 Home rollback and scoped project recovery are separate; never claim an atomic
-transaction across them. The three installers emit a source-procedure pointer
+transaction across them. The four installers emit a source-procedure pointer
 on stderr after successful plan/apply commands (including no-op apply), preserving
 apply's JSON stdout. They do not scan or rewrite the invoking project themselves.
 
@@ -560,7 +560,7 @@ layer, but it is not the authority for the project's durable contracts.
 
 ### Selected skill delivery
 
-The three manifests declare the same available 46-skill catalog, not identical
+The four manifests declare the same available 46-skill catalog, not identical
 effective selections. Required unskippable reference owners are `work-governance`,
 `project-adapter`, `project-memory`, `independent-review` and `pre-commit-review`.
 Other skills may be excluded by explicit user/native-equivalence selection.
@@ -591,7 +591,7 @@ whole exclusion set; omission reuses saved selection. Unknown/path-like/required
 names are rejected; duplicate requested names normalize to sorted unique names.
 Valid retired names in saved selections are dropped when absent from the catalog.
 
-Without saved selection, all three installers include the full catalog on fresh
+Without saved selection, all four installers include the full catalog on fresh
 install and schema-1 upgrade. Harness `matt-handoff` and `matt-implement` use
 distinct names to preserve native `/handoff` and bundled `/implement`; no aliases
 claim those native names. Confirmed analogous provider collisions use distinct
@@ -613,7 +613,7 @@ and conflict rules. Rollback/recover use recorded actions/manifests, not today's
 selection. Restoration and interruption guards cover current targets plus every
 backup-touched retired target. A target expected absent must remain absent, even
 if its new occupant is an empty directory or replacement native provider.
-OMP and AGY retain block-granular restoration and unrelated text.
+OMP, AGY, and Pi retain block-granular restoration and unrelated text.
 
 
 ### 8. One-time project adoption
@@ -706,7 +706,7 @@ the effective instruction, configuration, permission, and extension source
 labels that its runtime exposes. This check does not require opening private
 user files. An unexpected source or tool difference is an advisory by default:
 report its observed effect. Native shared root `AGENTS.md` loading, including
-OMP or AGY loading canonical project authority, does not itself violate
+OMP, AGY, or Pi loading canonical project authority, does not itself violate
 cross-platform isolation. Evidence establishing a violation of current applicable
 isolation, permission or workflow requirements fails that check and blocks only
 dependent work. Effective loading evidence can suffice; do not wait for harmful

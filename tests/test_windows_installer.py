@@ -169,16 +169,17 @@ class LongPathInstallationTests(unittest.TestCase):
             self.assertEqual("1.0.0", (home / "skills" / "skill" / relative).read_text(encoding="utf-8"))
 
     @unittest.skipUnless(os.name == "nt", "Windows legacy backup path")
-    def test_omp_and_agy_restore_long_backups_recorded_without_prefix(self) -> None:
+    def test_omp_agy_and_pi_restore_long_backups_recorded_without_prefix(self) -> None:
         from test_install_agy import install_agy
         from test_install_omp import install_omp
+        from test_install_pi import install_pi
 
         source = Path(__file__).resolve().parents[1]
         relative = Path(
             "directories/skills/work-governance/references/matt-skills/"
             "skills/engineering/diagnosing-bugs/scripts/hitl-loop.template.sh"
         )
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name), TemporaryDirectory() as temporary:
                 home = Path(temporary) / ("parent-" + "p" * 48) / name
                 home.mkdir(parents=True)
@@ -203,12 +204,13 @@ class LongPathInstallationTests(unittest.TestCase):
                 self.assertEqual(previous, module._load_state(home))
 
     @unittest.skipUnless(os.name == "nt", "Windows legacy transaction paths")
-    def test_omp_and_agy_recover_unprefixed_long_transaction_and_stash_paths(self) -> None:
+    def test_omp_agy_and_pi_recover_unprefixed_long_transaction_and_stash_paths(self) -> None:
         from test_install_agy import install_agy
         from test_install_omp import install_omp
+        from test_install_pi import install_pi
 
         source = Path(__file__).resolve().parents[1]
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name), TemporaryDirectory() as temporary:
                 home = Path(temporary) / ("p" * 100) / ("q" * 100) / ("r" * 80) / name
                 extended_path(home).mkdir(parents=True)

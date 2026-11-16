@@ -36,14 +36,14 @@ affected by the authorized migration without silently redesigning the system.
 
 A declaration or launcher flag is not proof of disabled inheritance. Compare
 effective source labels without opening private user files. Native loading of a
-shared root `AGENTS.md` (for example by OMP or AGY) is not itself foreign
+shared root `AGENTS.md` (for example by OMP, AGY, or Pi) is not itself foreign
 configuration or a migration blocker. Preserve it when it is the project's
 canonical authority; the filename does not assign it to one platform. Prefer
 native loading of the existing authority over creating a per-tool entrypoint.
 Only a needed secondary compatibility entrypoint should be a minimal pointer;
 platform guidance belongs in its native adapter.
 
-OMP, Codex, Claude Code, and AGY retain their native review workflows.
+OMP, Codex, Claude Code, AGY, and Pi retain their native review workflows.
 Keep tool-specific review orchestration in that tool's native entrypoint;
 shared project instructions contain project quality and evidence requirements.
 

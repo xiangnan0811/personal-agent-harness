@@ -32,6 +32,7 @@ state = load("reg_state", SKILLS / "work-governance/scripts/private_work_state.p
 linker = load("reg_linker", SKILLS / "work-governance/scripts/link_identity.py")
 install_omp = load("reg_omp", ROOT / "scripts/install_omp.py")
 install_agy = load("reg_agy", ROOT / "scripts/install_agy.py")
+install_pi = load("reg_pi", ROOT / "scripts/install_pi.py")
 
 
 class ReviewRegressionTests(unittest.TestCase):
@@ -245,7 +246,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual("no_index", result["outcome"])
 
     def test_follower_rollback_refuses_local_skill_edits(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-skill-edit"
                 home.mkdir()
@@ -258,7 +259,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertIn("# local", skill.read_text(encoding="utf-8"))
 
     def test_omp_rollback_keeps_text_outside_managed_block(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / name
                 home.mkdir()
@@ -274,7 +275,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertNotIn("<!-- personal-harness:begin -->", text)
 
     def test_corrupt_backup_does_not_clobber_install(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-backup"
                 home.mkdir()
@@ -291,7 +292,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertEqual(original, (home / "skills" / "work-governance" / "SKILL.md").read_bytes())
 
     def test_backup_metadata_tampering_is_detected(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-metadata-tamper"
                 home.mkdir()
@@ -307,7 +308,7 @@ class ReviewRegressionTests(unittest.TestCase):
                     module.rollback(home)
 
     def test_missing_integrity_sidecar_blocks_rollback(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-no-sidecar"
                 home.mkdir()
@@ -331,7 +332,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertTrue(victim.exists())
 
     def test_recover_refuses_edits_after_interrupt(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-recover-edit"
                 home.mkdir()
@@ -359,7 +360,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertIn("# after interrupt", skill.read_text(encoding="utf-8"))
 
     def test_unfinished_transaction_blocks_plan_until_recover(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-tx"
                 home.mkdir()
@@ -448,7 +449,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual(0, agents.count("<!-- personal-harness:begin -->"))
 
     def test_committed_cleanup_restore_interrupt_is_not_success(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-committed-restore"
                 home.mkdir()
@@ -773,7 +774,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertNotIn("personal-harness:end", text)
 
     def test_follower_preserves_unmanaged_agents_and_binds_plan_to_home(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 first = self.base / f"{name}-a"
                 second = self.base / f"{name}-b"
@@ -802,7 +803,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertEqual("keep: true\n", custom.read_text(encoding="utf-8"))
 
     def test_failed_unmanaged_putback_is_recovered(self) -> None:
-        for module, name in ((install_omp, "omp-stash"), (install_agy, "agy-stash")):
+        for module, name in ((install_omp, "omp-stash"), (install_agy, "agy-stash"), (install_pi, "pi-stash")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -845,7 +846,8 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertTrue(ic.unmanaged_putback_complete(stash, target, {"agents"}))
 
     def test_partial_unmanaged_putback_is_recovered(self) -> None:
-        for module, name in ((install_omp, "omp-partial"), (install_agy, "agy-partial")):
+        for module, name in ((install_omp, "omp-partial"), (install_agy, "agy-partial"),
+                             (install_pi, "pi-partial")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -880,7 +882,8 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertFalse(any(backup.joinpath("unmanaged").rglob("custom.yaml")))
 
     def test_partial_unmanaged_putback_does_not_mask_managed_edits(self) -> None:
-        for module, name in ((install_omp, "omp-partial-edit"), (install_agy, "agy-partial-edit")):
+        for module, name in ((install_omp, "omp-partial-edit"), (install_agy, "agy-partial-edit"),
+                             (install_pi, "pi-partial-edit")):
             with self.subTest(installer=name):
                 home = self.base / name
                 home.mkdir()
@@ -1014,7 +1017,7 @@ class ReviewRegressionTests(unittest.TestCase):
         self.assertEqual("historical", retired["status"])
 
     def test_omp_retired_block_uses_backup_markers(self) -> None:
-        for name, module in (("omp", install_omp), ("agy", install_agy)):
+        for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):
                 home = self.base / f"{name}-retire"
                 home.mkdir()

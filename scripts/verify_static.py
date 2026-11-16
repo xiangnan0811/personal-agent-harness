@@ -13,12 +13,14 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "harness" / "manifest.json"
 OMP_MANIFEST = ROOT / "harness" / "omp-manifest.json"
 AGY_MANIFEST = ROOT / "harness" / "agy-manifest.json"
+PI_MANIFEST = ROOT / "harness" / "pi-manifest.json"
 LIVE_SCENARIOS = ROOT / "harness" / "live-scenarios.json"
 CROSS_TOOL_CONTRACT = ROOT / "docs" / "contracts" / "cross-tool-adapter.md"
 CROSS_TOOL_SCENARIOS = ROOT / "harness" / "cross-tool-acceptance.json"
 
 OMP_REVIEW_SOURCE = "src/omp/agents-blocks/personal-agent-harness.md"
 AGY_REVIEW_SOURCE = "src/agy/agents-blocks/personal-agent-harness.md"
+PI_REVIEW_SOURCE = "src/pi/agents-blocks/personal-agent-harness.md"
 PLATFORM_REVIEW_TERMS = re.compile(
     r"双审|dual[\s-]+(?:model[\s-]+)?review|独立\s*GPT"
     r"|GPT\s*(?:\+|and|与|和|及)\s*Grok"
@@ -42,27 +44,28 @@ def normalized(text: str) -> str:
 
 def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -> list[str]:
     """Keep adapter-only instructions out of shared and other-platform payloads."""
+    entrypoints = {
+        "omp": ("OMP", OMP_REVIEW_SOURCE),
+        "agy": ("AGY", AGY_REVIEW_SOURCE),
+        "pi": ("Pi", PI_REVIEW_SOURCE),
+    }
     violations = []
     for collection in ("managed_directories", "managed_files", "managed_blocks"):
         for item in manifest.get(collection, []):
-            if (platform == "omp" and collection == "managed_blocks"
-                    and item["source"] == OMP_REVIEW_SOURCE and item["target"] == "AGENTS.md"):
-                continue
-            if item["source"] == OMP_REVIEW_SOURCE:
-                violations.append(f"{platform}: OMP entrypoint outside its platform block")
-                continue
-            if (platform == "agy" and collection == "managed_blocks"
-                    and item["source"] == AGY_REVIEW_SOURCE and item["target"] == "AGENTS.md"):
-                continue
-            if item["source"] == AGY_REVIEW_SOURCE:
-                violations.append(f"{platform}: AGY entrypoint outside its platform block")
-                continue
-            source = root / item["source"]
-            files = source.rglob("*") if source.is_dir() else [source]
-            for path in files:
-                if path.is_file() and path.suffix in {".md", ".yaml"}:
-                    if PLATFORM_REVIEW_TERMS.search(normalized(read(path))):
-                        violations.append(f"{platform}: platform-only review instruction in {path.relative_to(root)}")
+            for owner, (label, entrypoint) in entrypoints.items():
+                if (platform == owner and collection == "managed_blocks"
+                        and item["source"] == entrypoint and item["target"] == "AGENTS.md"):
+                    break
+                if item["source"] == entrypoint:
+                    violations.append(f"{platform}: {label} entrypoint outside its platform block")
+                    break
+            else:
+                source = root / item["source"]
+                files = source.rglob("*") if source.is_dir() else [source]
+                for path in files:
+                    if path.is_file() and path.suffix in {".md", ".yaml"}:
+                        if PLATFORM_REVIEW_TERMS.search(normalized(read(path))):
+                            violations.append(f"{platform}: platform-only review instruction in {path.relative_to(root)}")
     return violations
 
 
@@ -146,30 +149,41 @@ def main() -> int:
 
     omp_manifest = json.loads(read(OMP_MANIFEST))
     agy_manifest = json.loads(read(AGY_MANIFEST))
+    pi_manifest = json.loads(read(PI_MANIFEST))
     if omp_manifest.get("platform") != "omp":
         fail("OMP manifest platform must be omp")
     if agy_manifest.get("platform") != "agy":
         fail("AGY manifest platform must be agy")
+    if pi_manifest.get("platform") != "pi":
+        fail("Pi manifest platform must be pi")
     if omp_manifest.get("harness_version") != manifest.get("harness_version"):
         fail("Codex and OMP manifests must share harness_version")
     if agy_manifest.get("harness_version") != manifest.get("harness_version"):
         fail("Codex and AGY manifests must share harness_version")
+    if pi_manifest.get("harness_version") != manifest.get("harness_version"):
+        fail("Codex and Pi manifests must share harness_version")
     if omp_manifest.get("managed_directories") != manifest.get("managed_directories"):
         fail("OMP managed_directories must match the canonical Codex list")
     if agy_manifest.get("managed_directories") != manifest.get("managed_directories"):
         fail("AGY managed_directories must match the canonical Codex list")
+    if pi_manifest.get("managed_directories") != manifest.get("managed_directories"):
+        fail("Pi managed_directories must match the canonical Codex list")
     if omp_manifest.get("ignored_source_names") != ["agents"]:
         fail("OMP adapter must ignore Codex agents descriptors")
     if agy_manifest.get("ignored_source_names") != ["agents"]:
         fail("AGY adapter must ignore Codex agents descriptors")
+    if pi_manifest.get("ignored_source_names") != ["agents"]:
+        fail("Pi adapter must ignore Codex agents descriptors")
     if "ignored_source_names" in manifest:
         fail("Codex adapter must keep skill agents descriptors")
     omp_rule = read(ROOT / "src/omp/agents-blocks/personal-agent-harness.md")
     agy_rule = read(ROOT / "src/agy/agents-blocks/personal-agent-harness.md")
+    pi_rule = read(ROOT / "src/pi/agents-blocks/personal-agent-harness.md")
     for platform, payload in (
         ("codex", manifest),
         ("omp", omp_manifest),
         ("agy", agy_manifest),
+        ("pi", pi_manifest),
     ):
         violations = platform_review_rule_violations(ROOT, platform, payload)
         if violations:
@@ -178,6 +192,8 @@ def main() -> int:
         fail("OMP rules must not use Codex skill-reference syntax")
     if "$work-governance" in agy_rule or "$CODEX_HOME" in agy_rule:
         fail("AGY rules must not use Codex skill-reference syntax")
+    if "$work-governance" in pi_rule or "$CODEX_HOME" in pi_rule:
+        fail("Pi rules must not use Codex skill-reference syntax")
 
     excluded = set(manifest["excluded_targets"])
     if not {
@@ -193,6 +209,10 @@ def main() -> int:
     if not {"RULES.md", "WATCHDOG.md", "references/ORCHESTRATION.md",
             "config.yml", "agents"}.issubset(omp_manifest["excluded_targets"]):
         fail("User-maintained OMP orchestration exclusions are missing")
+
+    if not {"settings.json", "auth.json", "trust.json", "sessions",
+            "extensions", "npm", "agents"}.issubset(pi_manifest["excluded_targets"]):
+        fail("User-maintained Pi agent-directory exclusions are missing")
 
     scenarios = json.loads(read(LIVE_SCENARIOS))
     scenario_ids = [item["id"] for item in scenarios.get("scenarios", [])]

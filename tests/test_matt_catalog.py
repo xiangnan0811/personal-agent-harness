@@ -56,7 +56,7 @@ class MattCatalogTests(unittest.TestCase):
                 manifest["managed_directories"] = [item for item in manifest["managed_directories"]
                     if Path(item["target"]).name in original_names]
                 path.write_text(json.dumps(manifest), encoding="utf-8")
-            for platform in ("codex", "omp", "agy"):
+            for platform in ("codex", "omp", "agy", "pi"):
                 with self.subTest(platform=platform):
                     spec = importlib.util.spec_from_file_location(
                         f"matt_upgrade_{platform}", ROOT / f"scripts/install_{platform}.py")
@@ -70,7 +70,7 @@ class MattCatalogTests(unittest.TestCase):
                     native.write_bytes(b"native provider")
                     manifest_name = "manifest.json" if platform == "codex" else f"{platform}-manifest.json"
                     old_manifest = json.loads((previous / "harness" / manifest_name).read_text(encoding="utf-8"))
-                    # OMP/AGY bind their manifest location at module load; model
+                    # OMP/AGY/Pi bind their manifest location at module load; model
                     # an earlier catalog without changing that production contract.
                     loader = "_load_manifest" if platform == "codex" else "_manifest"
                     with patch.object(installer, loader, return_value=old_manifest):

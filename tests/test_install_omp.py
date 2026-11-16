@@ -477,6 +477,75 @@ class InstallOmpTests(unittest.TestCase):
             ]))
         self.assertEqual(["grill-with-docs"], install_omp._load_state(home)["skipped_skills"])
 
+    def test_refuses_home_already_owned_by_pi(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        backup = home / ".personal-agent-harness-backups" / "fixture"
+        backup.mkdir(parents=True)
+        (backup / "metadata.json").write_text(
+            json.dumps({"manifest": {"platform": "pi"}}), encoding="utf-8",
+        )
+        state = {
+            "schema_version": 2,
+            "harness_version": "0.9.16",
+            "installed_at": "2026-01-01T00:00:00+00:00",
+            "source_repo": str(ROOT),
+            "directories": {},
+            "blocks": {},
+            "last_backup": str(backup),
+            "skipped_skills": [],
+        }
+        (home / install_omp.STATE_NAME).write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(install_omp.InstallError, "already managed by the Pi harness"):
+            install_omp.build_plan(home, ROOT)
+
+    def test_rollback_refuses_home_owned_by_pi(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        backup = home / ".personal-agent-harness-backups" / "fixture"
+        backup.mkdir(parents=True)
+        (backup / "metadata.json").write_text(
+            json.dumps({"manifest": {"platform": "pi"}}), encoding="utf-8",
+        )
+        state = {
+            "schema_version": 2,
+            "harness_version": "0.9.16",
+            "installed_at": "2026-01-01T00:00:00+00:00",
+            "source_repo": str(ROOT),
+            "directories": {},
+            "blocks": {},
+            "last_backup": str(backup),
+            "skipped_skills": [],
+        }
+        (home / install_omp.STATE_NAME).write_text(json.dumps(state), encoding="utf-8")
+        with self.assertRaisesRegex(install_omp.InstallError, "already managed by the Pi harness"):
+            install_omp.rollback(home)
+
+    def test_recover_refuses_pi_transaction(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        backup = home / ".personal-agent-harness-backups" / "fixture"
+        backup.mkdir(parents=True)
+        metadata_path = backup / "metadata.json"
+        metadata_path.write_text(
+            json.dumps({"manifest": {"platform": "pi"}}), encoding="utf-8",
+        )
+        record = {
+            "schema_version": 1,
+            "backup": str(backup),
+            "backup_digest": install_omp.ic._sha256(metadata_path.read_bytes()),
+            "actions": [],
+            "committed": False,
+            "restoring": True,
+            "phase": "restore",
+            "unmanaged_stashes": {},
+        }
+        (home / install_omp.TRANSACTION_NAME).write_text(
+            json.dumps(record), encoding="utf-8",
+        )
+        with self.assertRaisesRegex(install_omp.InstallError, "already managed by the Pi harness"):
+            install_omp.recover(home)
+
     def test_shared_base_is_the_codex_installer(self) -> None:
         self.assertEqual("install_codex.py", install_omp.BASE_MODULE_NAME)
         self.assertEqual(

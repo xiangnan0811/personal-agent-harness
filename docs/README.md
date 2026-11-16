@@ -24,8 +24,8 @@ requirements, and quick installation.
   [setup procedure](../src/codex/skills/project-adapter/references/setup.md):
   reuse one authority and apply only authorized pointers and exclusions.
 - [Tool coverage](../src/codex/skills/project-adapter/references/tool-coverage.md):
-  OMP, Codex, Claude Code, and AGY discovery/equivalence evidence. Source
-  installers cover Codex/OMP/AGY; manual read-by-path is not native discovery.
+  OMP, Codex, Claude Code, AGY, and Pi discovery/equivalence evidence. Source
+  installers cover Codex/OMP/AGY/Pi; manual read-by-path is not native discovery.
 - [Specification](../src/codex/skills/work-governance/references/specification.md),
   [ticket slicing](../src/codex/skills/work-governance/references/ticket-slicing.md),
   [handoff](../src/codex/skills/work-governance/references/handoff.md), and
@@ -63,7 +63,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Installed skill references
 
-These are canonical shared sources used by all three installer manifests.
+These are canonical shared sources used by all four installer manifests.
 Installed references resolve from the loaded skill directory.
 
 - [Completion](../src/codex/skills/work-governance/references/completion.md):

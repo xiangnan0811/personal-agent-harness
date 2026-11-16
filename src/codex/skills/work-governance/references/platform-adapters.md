@@ -6,8 +6,8 @@ the work router. Current platform capabilities and project instructions govern.
 
 For explicitly requested project setup and capability selection, read
 [tool coverage](../../project-adapter/references/tool-coverage.md) on demand.
-It covers OMP, Codex, Claude Code, and AGY without inventing a new global
-installer for Claude Code, and provides Codex, OMP, and AGY installers. Native
+It covers OMP, Codex, Claude Code, AGY, and Pi without inventing a new global
+installer for Claude Code, and provides Codex, OMP, AGY, and Pi installers. Native
 metadata/discovery differences require target evidence, not an assumed
 equivalent directory or command name.
 
@@ -107,3 +107,36 @@ Use AGY CLI native capabilities within project contracts:
   [repository worktrees](repository-worktrees.md) under
   `<primary-checkout>/.worktrees/<safe-name>` (`git worktree add` plus running
   `agy` in that worktree or `--add-dir`) unless overridden.
+
+## Pi
+
+Pi's agent home defaults to `~/.pi/agent`; `PI_CODING_AGENT_DIR` overrides it.
+Pass the effective path with `--pi-home`; the installer does not read that
+variable. Do not share an agent home with Codex, OMP, or AGY: the installers
+detect a recorded platform and refuse to replace another platform's managed
+block in `plan`, `rollback`, and `recover`. If provenance is unknown and the
+recorded backup is unavailable, refuse rather than overwrite an entrypoint of
+unknown ownership.
+Global customization is the agent-home `AGENTS.md` plus `skills/<name>/SKILL.md`;
+project resources live under `.pi/`. A same-directory `AGENTS.override.md`
+replaces `AGENTS.md`/`CLAUDE.md`, while project `.pi` settings, extensions, and
+skills require project trust. Inspect the effective source before assuming the
+managed block applies. Do not edit `settings.json`, `auth.json`, `models.json`,
+`models-store.json`, `mcp.json`, `keybindings.json`, `trust.json`, `extensions/`,
+or installed packages during ordinary harness installation. Preserve built-in
+tools, packages, and slash commands.
+
+Pi has no mandatory Plan mode or subagent system. Do not assume a `planner`
+role, native `task` dispatch, or native plan artifacts. Verify an installed
+extension's capabilities, model/effort, dispatch/wait behavior, and write scope
+before use; otherwise keep planning and shared progress in the project-local work
+record under [execution](execution.md). A missing extension is an explicit route
+gap, not permission to emulate another host. Extension-created worktrees follow
+[repository worktrees](repository-worktrees.md); a platform or temporary
+workspace outside `<primary-checkout>/.worktrees/<safe-name>` is not a substitute.
+
+Pi loads skill descriptions and honors `disable-model-invocation: true`; do not
+auto-invoke explicit-only methods such as `grill-with-docs`. Same-name native or
+user skills can win by discovery order; report overlaps rather than disabling
+providers or rewriting user configuration. Skill locations include the agent
+home, project `.pi/skills`, and the shared `.agents/skills` conventions.

@@ -8,9 +8,9 @@ a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
 This checkout is source version **0.9.16**. The 46-entry catalog is available
-to all three installers; selected installations can contain fewer skills.
-Project setup procedures cover OMP, Codex, Claude Code, and AGY without a new
-global installer for Claude Code. Codex, OMP, and AGY installers are provided.
+to all four installers; selected installations can contain fewer skills.
+Project setup procedures cover OMP, Codex, Claude Code, AGY, and Pi without a new
+global installer for Claude Code. Codex, OMP, AGY, and Pi installers are provided.
 Neither source editing nor setup inspection authorizes personal-home changes.
 
 ## Select a release
@@ -113,6 +113,9 @@ one marked block into the agent-home `AGENTS.md`. It does not edit `RULES.md`,
 disable the Codex discovery provider, or delete `~/.codex`.
 
 A named profile uses `--omp-home` pointing at that profile's `agent` directory.
+Do not point OMP at a Pi, AGY, or Codex home; the installer and recovery
+commands reject a home recorded by another platform instead of replacing its
+managed entrypoint.
 
 The [manual Planner setup](omp-planning.md) configures its own model/effort and
 planning agent while retaining manual native Plan. Reconcile old mandatory Plan
@@ -146,7 +149,9 @@ AGY global customization lives under `~/.gemini/config` (`AGENTS.md` and
 `~/.gemini/antigravity-cli/settings.json`. The installer copies shared skills
 and inserts one marked block into `~/.gemini/config/AGENTS.md`. It does not edit
 `settings.json`, `mcp_config.json`, `hooks.json`, `plugins.json`, or `skills.json`,
-and preserves built-in AGY skills and slash commands.
+and preserves built-in AGY skills and slash commands. Do not point AGY at a Pi,
+OMP, or Codex home; the installer and recovery commands reject a home recorded
+by another platform.
 
 Linux/macOS:
 
@@ -169,6 +174,51 @@ outputs, temporary reports, screenshots, and scripts still use project-local
 with `Workspace: "branch"` or `"share"`) do not substitute for the
 repository-local `.worktrees/<safe-name>` policy.
 
+### Pi
+
+Pi's agent home is `~/.pi/agent` by default; `PI_CODING_AGENT_DIR` overrides it.
+The installer does not read that variable: pass the effective directory with
+`--pi-home`. Keep it separate from Codex, OMP, and AGY homes; a home recorded by
+another platform is rejected rather than having its managed block replaced;
+`plan`, `rollback`, and `recover` all enforce it. If existing state cannot
+identify its platform and the recorded backup is unavailable, the command
+refuses instead of treating the entrypoint as an ordinary update.
+Skills are discovered under `skills/<name>/SKILL.md` (and from the additional
+user/project skill locations pi supports). The installer copies shared skills
+and inserts one marked block into the agent-home `AGENTS.md`. It does not edit
+`settings.json`, `auth.json`, `models.json`, `models-store.json`, `mcp.json`,
+`keybindings.json`, `trust.json`, `extensions/`, or installed packages.
+
+A same-directory `AGENTS.override.md` shadows `AGENTS.md`; the installer leaves
+that user-owned file untouched. Inspect the effective source and reconcile the
+managed block manually before assuming the harness entrypoint is active. Project
+`.pi` settings, extensions, and skills require project trust, while discovered
+context files can load without it; treat nearer project instructions as the
+authority and do not copy user settings into the project.
+
+Pi has no mandatory Plan mode or subagent system. Do not assume a `planner`
+role, native plan artifacts, or native task dispatch. Use an installed extension
+only after verifying its capabilities, model/effort, dispatch limits, wait
+behavior, and write scope; otherwise keep shared planning/progress in the
+project-local work record. Pi honors `disable-model-invocation: true`, so
+explicit-only methods remain explicit.
+
+Linux/macOS:
+
+```sh
+PI_HOME="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+python3 scripts/install_pi.py plan --pi-home "$PI_HOME"
+python3 scripts/install_pi.py apply --pi-home "$PI_HOME" --expected-plan PLAN_ID
+```
+
+Windows PowerShell:
+
+```powershell
+$piHome = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME ".pi\agent" }
+python scripts/install_pi.py plan --pi-home "$piHome"
+python scripts/install_pi.py apply --pi-home "$piHome" --expected-plan PLAN_ID
+```
+
 ## Select skills without replacing native providers
 
 The default catalog includes all 38 pinned Matt skills through 46 total harness
@@ -189,7 +239,7 @@ selection flags because they restore recorded state, not today's defaults.
 - Required shared-reference owners cannot be skipped: `work-governance`,
   `project-adapter`, `project-memory`, `independent-review`, `pre-commit-review`.
   Unknown, invalid, or path-like names are errors.
-- Without saved selection, all three installers include all skills, including
+- Without saved selection, all four installers include all skills, including
   on schema-1 upgrades. Harness `matt-handoff` and `matt-implement` are distinct
   from native `/handoff` and bundled `/implement`; both providers can remain
   available without aliases or replacement. Inspect any other provider overlaps
@@ -240,6 +290,16 @@ persistent transaction record that blocks another apply or rollback. Use
 managed content, then inspect a fresh plan. Recovery refuses unexpected managed
 edits and does not modify text outside managed blocks.
 
+Recovery requires intact backup metadata before it moves an interrupted
+`.harness-previous` directory. If the metadata is missing or damaged, restore the
+backup first; the command fails without relocating the parked directory. An
+interrupted historical cross-platform apply or rollback can be recovered when
+the transaction's recorded previous state equals the current state; only the
+installer owning that transaction may do so. The usual backup integrity and
+content-conflict checks still apply. A damaged older backup referenced by the
+current state does not block recovery of the current transaction; that older
+backup still needs separate repair or removal.
+
 For Codex on Linux/macOS:
 
 ```sh
@@ -252,15 +312,16 @@ and state value, including its selection and original schema (possibly schema 1)
 An unchanged apply does not replace the last useful rollback point. Restoration
 also guards retired targets: a replacement file, link, or directory, even an empty
 one, makes rollback refuse rather than overwrite a newly installed provider.
-Interrupted-rollback recovery enforces these occupancy/edit guards too. OMP
-and AGY restore managed blocks without changing unrelated text.
+Interrupted-rollback recovery enforces these occupancy/edit guards too. OMP,
+AGY, and Pi restore managed blocks without changing unrelated text.
 
 ```sh
 python3 scripts/install_codex.py rollback --codex-home "$HOME/.codex"
 ```
 
-For OMP or AGY, use `install_omp.py` with `--omp-home` or `install_agy.py`
-with `--agy-home`. On Windows use `python` and the matching PowerShell home path.
+For OMP, AGY, or Pi, use `install_omp.py` with `--omp-home`, `install_agy.py`
+with `--agy-home`, or `install_pi.py` with `--pi-home`. On Windows use `python`
+and the matching PowerShell home path.
 
 ### Backup protection and compatibility
 
@@ -280,7 +341,7 @@ Installer protection differs across platforms:
   for each supported state schema.
 - Codex records a schema 3 backup with an `integrity.json` sidecar binding
   metadata, actions, and content digests.
-- OMP/AGY backups carry a format marker and an `integrity.json` sidecar binding
+- OMP/AGY/Pi backups carry a format marker and an `integrity.json` sidecar binding
   metadata and content digests.
 - Standalone rollback and recovery require the sidecar for current-format
   backups. A missing or damaged sidecar fails closed. Only backups written
@@ -312,9 +373,11 @@ Setup never installs dependencies, runs migrations, or changes global settings.
 
 For each selected tool, distinguish discovered from applied sources, native
 providers from harness methods, and observed from unavailable capabilities.
-OMP/Codex/AGY use existing interfaces; inspect existing Claude loading before adding
+OMP/Codex/AGY/Pi use existing interfaces; inspect existing Claude loading before adding
 an entrypoint. AGY requires
-available plugin/skill source labels, not assumed OMP/Claude layout. Follow the
+available plugin/skill source labels, not assumed OMP/Claude layout. Pi requires
+effective `AGENTS.md`/`AGENTS.override.md` and project-trust evidence, not an
+assumed Claude layout. Follow the
 [tool coverage procedure](../../src/codex/skills/project-adapter/references/tool-coverage.md).
 Without a verified native route, give exact host-supported instructions when
 available, or an explicit read-by-path invocation of the shared method if file
@@ -352,8 +415,8 @@ not change. Canonical contracts:
 ## Project-aware helper examples
 
 Resolve helpers from the installed skill root, not from a target project's cwd.
-The examples use an already installed OMP layout; substitute the actual Codex/AGY
-skill directory for those tools. Replace `REPO` and `RECORD_ID` with actual values.
+The examples use an already installed OMP layout; substitute the actual
+Codex/AGY/Pi skill directory for those tools. Replace `REPO` and `RECORD_ID` with actual values.
 First inspect `current`; create recovery only when continuation actually needs it.
 
 Linux/macOS:

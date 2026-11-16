@@ -1,4 +1,4 @@
-"""Manifest synchronization: one canonical skill list, three platform manifests."""
+"""Manifest synchronization: one canonical skill list, four platform manifests."""
 from __future__ import annotations
 
 import importlib.util
@@ -40,6 +40,18 @@ class ManifestSyncTests(unittest.TestCase):
         self.assertIn("agy", drift)
         self.assertTrue(any("missing managed directory" in item for item in drift["agy"]))
 
+    def test_pi_drift_is_detected(self) -> None:
+        temporary, root = self.make_root()
+        self.addCleanup(temporary.cleanup)
+        path = root / "harness" / "pi-manifest.json"
+        data = json.loads(path.read_text(encoding="utf-8"))
+        data["managed_directories"] = data["managed_directories"][1:]
+        path.write_text(json.dumps(data, indent=2, ensure_ascii=False) + "\n", encoding="utf-8")
+
+        drift = sync_manifests.compare(root)
+        self.assertIn("pi", drift)
+        self.assertTrue(any("missing managed directory" in item for item in drift["pi"]))
+
     def test_unexpected_entry_is_detected(self) -> None:
         temporary, root = self.make_root()
         self.addCleanup(temporary.cleanup)
@@ -69,7 +81,7 @@ class ManifestSyncTests(unittest.TestCase):
     def test_write_preserves_platform_specific_fields(self) -> None:
         temporary, root = self.make_root()
         self.addCleanup(temporary.cleanup)
-        for name in ("omp-manifest.json", "agy-manifest.json"):
+        for name in ("omp-manifest.json", "agy-manifest.json", "pi-manifest.json"):
             with self.subTest(manifest=name):
                 before = json.loads((root / "harness" / name).read_text(encoding="utf-8"))
                 sync_manifests.write(root)

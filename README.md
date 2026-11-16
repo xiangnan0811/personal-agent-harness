@@ -1,8 +1,8 @@
 # Personal Agent Harness
 
 Personal, tool-neutral engineering workflow rules with small installers for
-**Codex, OMP, and AGY** and project setup procedures for **OMP, Codex, Claude
-Code, and AGY**. Clear authorized work proceeds directly; explicit interviews,
+**Codex, OMP, AGY, and Pi** and project setup procedures for **OMP, Codex, Claude
+Code, AGY, and Pi**. Clear authorized work proceeds directly; explicit interviews,
 specs, tickets, review, and recovery are used when useful, not as task prerequisites.
 
 Agree on direction and major details, then continue through implementation,
@@ -66,6 +66,14 @@ can use independent model/effort settings. Follow the
 [manual OMP configuration guide](docs/guides/omp-planning.md); source changes do
 not update personal rules, agents, configuration or live sessions.
 
+Pi uses its own agent home (`~/.pi/agent` by default, overridable with
+`PI_CODING_AGENT_DIR`) and the shared skills. Keep that home separate from
+Codex, OMP, and AGY homes; `plan`, `rollback`, and `recover` refuse a home
+recorded by another platform, including unattributable state without a usable
+backup. It has no mandatory Plan mode or subagent system: verify an installed
+extension before relying on its planning or dispatch behavior, otherwise keep
+shared planning/progress in the project-local work record.
+
 ## Storage and authority
 
 - **Authority:** reuse the project's existing canonical instructions and spec home.
@@ -88,11 +96,11 @@ not update personal rules, agents, configuration or live sessions.
 
 Setup inspects authority, verification, storage, and selected native capabilities
 before proposing concrete changes. It is not required before ordinary development.
-Four-tool setup coverage is a procedure, not a claim of four native installations:
+Five-tool setup coverage is a procedure, not a claim of five native installations:
 Claude Code has no global installer here. Reuse verified native
 providers; when discovery cannot be verified, report the gap and use explicitly
 labeled read-by-path method consumption where file access exists. The Codex,
-OMP, and AGY installers and adapters are provided.
+OMP, AGY, and Pi installers and adapters are provided.
 
 ## Requirements
 
@@ -103,7 +111,7 @@ OMP, and AGY installers and adapters are provided.
 
 ## Quick install
 
-This source targets **`0.9.16`**, matching all three installer manifests. Verify
+This source targets **`0.9.16`**, matching all four installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -140,9 +148,25 @@ python3 scripts/install_agy.py plan --agy-home "$HOME/.gemini/config"
 python3 scripts/install_agy.py apply --agy-home "$HOME/.gemini/config" --expected-plan PLAN_ID
 ```
 
+### Pi
+
+Pi's agent home defaults to `~/.pi/agent`; `PI_CODING_AGENT_DIR` overrides it.
+The installer does not read that variable; pass the effective directory
+explicitly. Do not point Pi at a Codex, OMP, or AGY home: a home recorded by
+another platform is rejected instead of replacing its managed block. `plan`,
+`rollback`, and `recover` share that ownership check; when existing state cannot
+be attributed and its backup is unavailable, they refuse rather than overwrite
+the entrypoint.
+
+```sh
+PI_HOME="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+python3 scripts/install_pi.py plan --pi-home "$PI_HOME"
+python3 scripts/install_pi.py apply --pi-home "$PI_HOME" --expected-plan PLAN_ID
+```
+
 `plan` and `apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`. Omitted flags reuse saved exclusions. Without saved selection,
-all three installers select all skills. Harness `matt-handoff` and `matt-implement`
+all four installers select all skills. Harness `matt-handoff` and `matt-implement`
 remain distinct from native `/handoff` and bundled `/implement`; native providers
 are not replaced. Explicit exclusions can select a verified alternative.
 Use the same selection for plan and apply. Required reference owners cannot be

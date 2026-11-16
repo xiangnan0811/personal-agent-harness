@@ -15,7 +15,7 @@ cross-tool pickup; read it for those operations. PID files and
 command continuation files stay in the work directory or conversation, never
 fixed system-temp helper files.
 Plan files produced by a tool's native plan/planning mode (across OMP, Codex,
-Claude Code, AGY, and other hosts) follow that tool's native placement
+Claude Code, AGY, Pi, and other hosts) follow that tool's native placement
 and workflow conventions and are not required to live in the project-local
 temporary directory; all other controllable temporary artifacts (temporary
 builds, reports, screenshots, scripts, fixtures, and logs) must still use the

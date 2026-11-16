@@ -399,6 +399,102 @@ class InstallAgyTests(unittest.TestCase):
                 self.assertEqual(content, (target / "SKILL.md").read_bytes())
                 self.assertFalse((home / install_agy.TRANSACTION_NAME).exists())
 
+    def make_historical_cross_platform_fixture(
+        self, home: Path, *, phase: str, committed: bool,
+        corrupt_old_backup: bool = False, include_block: bool = True,
+    ) -> dict[str, object]:
+        state = {
+            "schema_version": 2,
+            "harness_version": "0.9.16",
+            "installed_at": "2026-01-01T00:00:00+00:00",
+            "source_repo": str(ROOT),
+            "directories": {},
+            "blocks": {},
+            "last_backup": str(home / "omp-backup"),
+            "skipped_skills": [],
+        }
+        omp_backup = home / "omp-backup"
+        omp_backup.mkdir()
+        if corrupt_old_backup:
+            (omp_backup / "metadata.json").write_text("{", encoding="utf-8")
+        else:
+            (omp_backup / "metadata.json").write_text(
+                json.dumps({"manifest": {"platform": "omp"}}), encoding="utf-8",
+            )
+        (home / install_agy.STATE_NAME).write_text(json.dumps(state), encoding="utf-8")
+        if include_block:
+            block = install_agy._manifest()["managed_blocks"][0]
+            (home / "AGENTS.md").write_text(
+                install_agy.ic._block_text(
+                    block["begin"], block["end"], "`RULES.md` for OMP orchestration.\n",
+                ),
+                encoding="utf-8",
+            )
+        backup = home / ".personal-agent-harness-backups" / "agy-fixture"
+        backup.mkdir(parents=True)
+        metadata_path = backup / "metadata.json"
+        metadata_path.write_text(
+            json.dumps({"manifest": {"platform": "agy"}, "previous_state": state}),
+            encoding="utf-8",
+        )
+        record = {
+            "schema_version": 1,
+            "backup": str(backup),
+            "backup_digest": install_agy.ic._sha256(metadata_path.read_bytes()),
+            "actions": [],
+            "committed": committed,
+            "restoring": phase == "restore",
+            "phase": phase,
+            "unmanaged_stashes": {},
+        }
+        (home / install_agy.TRANSACTION_NAME).write_text(json.dumps(record), encoding="utf-8")
+        return state
+
+    def test_recover_handles_historical_cross_platform_transaction(self) -> None:
+        for phase, committed in (("cleanup", True), ("apply", False), ("restore", False)):
+            with self.subTest(phase=phase):
+                temporary, home = self.make_home()
+                self.addCleanup(temporary.cleanup)
+                state = self.make_historical_cross_platform_fixture(
+                    home, phase=phase, committed=committed,
+                )
+                result = install_agy.recover(home)
+                self.assertEqual(committed, result.get("committed", False))
+                self.assertFalse((home / install_agy.TRANSACTION_NAME).exists())
+                self.assertEqual(state, install_agy._load_state(home))
+
+    def test_recover_tolerates_damaged_older_backup(self) -> None:
+        for phase in ("apply", "restore"):
+            with self.subTest(phase=phase):
+                temporary, home = self.make_home()
+                self.addCleanup(temporary.cleanup)
+                state = self.make_historical_cross_platform_fixture(
+                    home, phase=phase, committed=False, corrupt_old_backup=True,
+                )
+                install_agy.recover(home)
+                self.assertFalse((home / install_agy.TRANSACTION_NAME).exists())
+                self.assertEqual(state, install_agy._load_state(home))
+
+    def test_recover_refuses_unattributable_state(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        self.make_historical_cross_platform_fixture(
+            home, phase="apply", committed=False, corrupt_old_backup=True,
+            include_block=False,
+        )
+        backup = home / ".personal-agent-harness-backups" / "agy-fixture"
+        metadata_path = backup / "metadata.json"
+        metadata = json.loads(metadata_path.read_text(encoding="utf-8"))
+        metadata["previous_state"] = None
+        metadata_path.write_text(json.dumps(metadata), encoding="utf-8")
+        transaction_path = home / install_agy.TRANSACTION_NAME
+        transaction = json.loads(transaction_path.read_text(encoding="utf-8"))
+        transaction["backup_digest"] = install_agy.ic._sha256(metadata_path.read_bytes())
+        transaction_path.write_text(json.dumps(transaction), encoding="utf-8")
+        with self.assertRaisesRegex(install_agy.InstallError, "does not identify its platform"):
+            install_agy.recover(home)
+        self.assertTrue(transaction_path.is_file())
+
     def test_cli_selection_options_are_restricted_and_forwarded(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)

@@ -33,7 +33,7 @@ def _load_codex_installer(base_dir: Path | None = None):
     if not path.is_file():
         raise RuntimeError(
             f"Shared installer base is missing: {path}. "
-            f"The OMP and AGY adapters require scripts/{BASE_MODULE_NAME}."
+            f"The OMP, AGY, and Pi adapters require scripts/{BASE_MODULE_NAME}."
         )
     spec = importlib.util.spec_from_file_location("install_codex", path)
     assert spec and spec.loader
@@ -282,6 +282,84 @@ def _load_state(home: Path) -> dict[str, Any] | None:
     return _validate_state(value, path)
 
 
+def _installed_platform(state: dict[str, Any] | None) -> str | None:
+    """Return the platform recorded by the state's backup, if any."""
+    if not state:
+        return None
+    backup = state.get("last_backup")
+    if not isinstance(backup, str) or not backup:
+        return None
+    backup_path = ic._lexical_absolute(Path(backup))
+    for name in ("metadata.json", "backup.json"):
+        metadata_path = backup_path / name
+        if not metadata_path.is_file():
+            continue
+        manifest = ic._read_json(metadata_path).get("manifest")
+        if not isinstance(manifest, dict):
+            continue
+        recorded = manifest.get("platform")
+        if isinstance(recorded, str):
+            return recorded
+    return None
+
+
+def _managed_block_platform(home: Path) -> str | None:
+    """Identify another platform from a recognizable managed block body."""
+    for item in _manifest()["managed_blocks"]:
+        target = ic._safe_target(home, item["target"])
+        if not target.is_file():
+            continue
+        located = ic._locate_block(
+            ic._read_text_or_empty(target), item["begin"], item["end"],
+        )
+        if located is None:
+            continue
+        if (
+            "OMP Planner" in located.text
+            or "OMP's native Plan" in located.text
+            or "for OMP orchestration" in located.text
+        ):
+            return "omp"
+        if (
+            "Preserve built-in AGY skills" in located.text
+            or "AGY CLI diagnostics" in located.text
+        ):
+            return "agy"
+        if (
+            "Pi ships without a mandatory Plan mode" in located.text
+            or "Pi's built-in tools" in located.text
+        ):
+            return "pi"
+    return None
+
+
+_PLATFORM_LABELS = {"codex": "Codex", "omp": "OMP", "agy": "AGY", "pi": "Pi"}
+_OWN_PLATFORM = "omp"
+
+
+def _platform_from_manifest(manifest: Any) -> str | None:
+    if not isinstance(manifest, dict):
+        return None
+    platform = manifest.get("platform")
+    return platform if isinstance(platform, str) else None
+
+
+def _require_owned_home(home: Path, state: dict[str, Any] | None) -> None:
+    """Refuse homes owned by another platform or with unattributable state."""
+    owner = _installed_platform(state) or _managed_block_platform(home)
+    if owner is None and state is not None:
+        raise InstallError(
+            "Existing harness state does not identify its platform and the managed block "
+            "is not recognizable; refusing to modify this agent home. Restore the recorded "
+            "backup or use a separate agent home."
+        )
+    if owner is not None and owner != _OWN_PLATFORM:
+        raise InstallError(
+            f"Agent home is already managed by the {_PLATFORM_LABELS.get(owner, owner)} harness; "
+            "refusing to modify another platform's installation. Use a separate agent home."
+        )
+
+
 def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise InstallError(f"Invalid OMP installation state: {path}")
@@ -325,6 +403,7 @@ def build_plan(
         _ensure_idle(home)
     manifest = _manifest()
     state = _load_state(home)
+    _require_owned_home(home, state)
     skipped_skills = ic.resolve_skipped_skills(manifest, state, skipped_skills, platform="omp")
     manifest = ic.select_skill_manifest(manifest, skipped_skills)
     if state is not None and ic._compare_semver(state["harness_version"], manifest["harness_version"]) > 0:
@@ -836,7 +915,10 @@ def rollback(home: Path) -> dict[str, Any]:
         home = _validate_home(home)
         _ensure_idle(home)
         state = _load_state(home)
-        if state is None or not state.get("last_backup"):
+        if state is None:
+            raise InstallError("No OMP harness backup is available")
+        _require_owned_home(home, state)
+        if not state.get("last_backup"):
             raise InstallError("No OMP harness backup is available")
         backup = ic._lexical_absolute(Path(state["last_backup"]))
         manifest = ic._read_json(backup / "metadata.json").get("manifest") or _manifest()
@@ -872,17 +954,59 @@ def recover(home: Path) -> dict[str, Any]:
         if not required <= set(record) or record.get("schema_version") != 1:
             raise InstallError("Invalid transaction record")
         restoring = record.get("restoring") is True or record.get("phase") == "restore"
-        if not restoring and (record.get("committed") is True or record.get("phase") == "cleanup"):
-            _finish_transaction(home)
-            return {"recovered_from": record["backup"], "previous_version": None, "committed": True}
+        committed_cleanup = not restoring and (
+            record.get("committed") is True or record.get("phase") == "cleanup"
+        )
         backup = ic._lexical_absolute(Path(record["backup"]))
         metadata_path = backup / "metadata.json"
-        if ic._sha256(metadata_path.read_bytes()) != record["backup_digest"]:
+        # Never move a parked directory before confirming the restore source.
+        if not committed_cleanup and not metadata_path.is_file():
+            raise InstallError("Transaction backup metadata is unavailable")
+        if metadata_path.is_file() and ic._sha256(metadata_path.read_bytes()) != record["backup_digest"]:
             raise InstallError("Transaction backup changed")
-        metadata = ic._read_json(metadata_path)
+        metadata = ic._read_json(metadata_path) if metadata_path.is_file() else {}
+        state = _load_state(home)
+        try:
+            state_owner = _installed_platform(state) or _managed_block_platform(home)
+        except (InstallError, OSError):
+            # An older backup referenced by the current state must not block
+            # recovery of this transaction; fall back to the managed block.
+            state_owner = _managed_block_platform(home)
+        if state is not None and state_owner is None and not committed_cleanup:
+            if metadata.get("previous_state") != state:
+                raise InstallError(
+                    "Installation state does not identify its platform and does not match "
+                    "the transaction's previous state; refusing to recover this agent home"
+                )
+        manifest_owner = _platform_from_manifest(metadata.get("manifest"))
+        if manifest_owner is not None and state_owner is not None and manifest_owner != state_owner:
+            # A historical cross-platform install may still be in apply, or may
+            # have restored the previous state before committing the transaction.
+            # Trust the mismatch only when that state matches exactly.
+            previous_state_matches = metadata.get("previous_state") == state
+            if not previous_state_matches:
+                raise InstallError(
+                    "Transaction and installation state identify different platforms; "
+                    "refusing to recover this agent home"
+                )
+        owner = manifest_owner or state_owner
+        if owner is None:
+            raise InstallError(
+                "Unfinished transaction does not identify its platform; refusing to recover. "
+                "Restore the recorded backup or use a separate agent home."
+            )
+        if owner != "omp":
+            raise InstallError(
+                f"Agent home is already managed by the {_PLATFORM_LABELS.get(owner, owner)} harness; "
+                "refusing to modify another platform's installation. Use a separate agent home."
+            )
+        if committed_cleanup:
+            _finish_transaction(home)
+            return {"recovered_from": record["backup"], "previous_version": None, "committed": True}
         actions = record["actions"]
         if not isinstance(actions, list):
             raise InstallError("Invalid transaction actions")
+        _verify_snapshot(backup, metadata)
         parked = _assert_recoverable(home, actions, metadata.get("manifest") or {})
         _relocate_parked(backup, parked)
         _restore_backup(home, backup)

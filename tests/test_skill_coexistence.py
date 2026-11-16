@@ -26,7 +26,7 @@ def load_installer(platform: str):
     return module
 
 
-INSTALLERS = {platform: load_installer(platform) for platform in ("codex", "omp", "agy")}
+INSTALLERS = {platform: load_installer(platform) for platform in ("codex", "omp", "agy", "pi")}
 
 
 class SkillCoexistenceTests(unittest.TestCase):
