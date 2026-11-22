@@ -12,7 +12,7 @@ install guidance, change personal configuration, or authorize commits or release
 
 ## What it provides
 
-The shared catalog contains **46 skills**, covering **all 38 skills** in the pinned
+The shared catalog contains **47 skills**, covering **all 38 skills** in the pinned
 Matt Pocock repository, including productivity, experimental and frozen methods.
 See the [complete Matt catalog](src/codex/skills/work-governance/references/matt-catalog.md)
 for every name, source and status. Five reference owners are required by
@@ -31,6 +31,7 @@ The original harness methods remain available alongside the complete Matt catalo
 | `pre-commit-review` (required) | Assess the actual commit candidate and reuse valid evidence. |
 | `grill-with-docs` | Explicit batch interview or design stress-test; never automatic clarification. |
 | `bounded-subagent-orchestration` | Bounded read-only investigation when useful and allowed. |
+| `t3-code` | Lightweight T3 Code host governance adapter; conditional use in T3 threads, complementing host mechanics. |
 | `trellis-requirement-routing` | Compatibility routing for existing Trellis-managed projects only. |
 | `setup-project` | Inspect, propose, and apply authorized project setup without duplicating authority. |
 | `to-spec` | Turn agreed direction into a buildable behavioral specification. |
@@ -74,6 +75,14 @@ backup. It has no mandatory Plan mode or subagent system: verify an installed
 extension before relying on its planning or dispatch behavior, otherwise keep
 shared planning/progress in the project-local work record.
 
+T3 Code is a control surface for these tools, not a sixth platform. In T3
+threads, the optional `t3-code` skill supplies lightweight PAH governance
+without duplicating T3's host mechanics or replacing per-provider adapters.
+Verify discovery with the actual controller and provider home; if the skill
+is unavailable, normal PAH routing still applies. See the
+[T3 Code host guide](docs/guides/t3-code.md) for worktree and recovery checks
+and version-sensitive details. `omp` remains standalone; no T3/ACP bridge is included.
+
 ## Storage and authority
 
 - **Authority:** reuse the project's existing canonical instructions and spec home.
@@ -111,7 +120,7 @@ OMP, AGY, and Pi installers and adapters are provided.
 
 ## Quick install
 
-This source targets **`0.9.17`**, matching all four installer manifests. Verify
+This source targets **`0.9.18`**, matching all four installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -203,6 +212,9 @@ must be reported separately. This page does not claim final check results.
 - [Documentation index](docs/README.md): workflows, setup, guides, and decisions.
 - [Cross-tool adapter contract](docs/contracts/cross-tool-adapter.md): behavior,
   authorization, instruction budgets, and acceptance requirements.
+- [T3 Code host guide](docs/guides/t3-code.md): controller selection, provider
+  quirks, T3 worktrees/recovery, remote/mobile pairing, ToS boundaries, and
+  verification.
 - [Project setup](src/codex/skills/project-adapter/references/setup.md) and
   [tool coverage](src/codex/skills/project-adapter/references/tool-coverage.md).
 - [One-time project adoption](src/codex/skills/project-adapter/references/adoption.md):

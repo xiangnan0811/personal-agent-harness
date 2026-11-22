@@ -98,6 +98,15 @@ installers here. Other delivery/effective loading needs target diagnostics,
 separate authorization and native acceptance. Manual read-by-path consumption is
 labeled manual, not native discovery. No source edit upgrades existing sessions.
 
+A host/control surface that drives several supported tools, such as T3 Code, is
+not another project platform and does not change `required_platforms`. Its host
+mechanics—threads, worktrees, child dispatch, permission modes and provider
+homes—remain host-local. An installed host adapter may translate PAH work policy
+into those mechanics without replacing each provider's native adapter or making
+the host's injected instructions part of project authority. Use an optional
+host skill only when available in the active host session; otherwise follow
+ordinary PAH routing under current project authority.
+
 Changes to the harness source authorize only that source checkout. The user
 decides adoption and upgrade timing for each consumer project and platform.
 Installation, upgrades and edits in consumer repositories require separate
@@ -126,10 +135,11 @@ not permission to copy secrets or install dependencies.
 
 The IDE must open or include the actual worktree directory; worktree edits do
 not become primary-checkout changes. Each platform adapter must use a supported
-explicit-directory workflow. A platform's global worktree setting is not a
-per-repository substitute. If the native task mechanism cannot select that
-directory, report the limit rather than silently using a different location
-or claiming that a shell directory change relocated the task. Task creation
+explicit-directory workflow by default. A platform's global worktree setting is
+not a per-repository substitute. Using T3's host-managed location instead requires
+an explicit user or project override. If the native task mechanism cannot select
+the required directory, report the limit rather than silently using a different
+location or claiming that a shell directory change relocated the task. Task creation
 retains user authorization. Existing worktrees are not moved, deleted, or
 migrated implicitly. This contract does not change runtime settings.
 
@@ -193,6 +203,11 @@ not global. Dedicated custom recovery roots require explicit selection and norma
 path/ignore/untracked safety; never use the checkout itself, `.git` or an ancestor
 of the project. Normal workflow conventions stay project-local. No auto-ignore,
 global fallback, remote-based merging or automatic legacy-store migration.
+
+Before relying on recovery across host-managed worktree cleanup, verify both
+retention and actual pickup. If either is unverified, keep the checkout or use a
+user-requested handoff to an explicitly selected, verified project-local
+destination. Do not silently relocate or merge existing stores.
 
 Reads of an absent store create nothing. Existing local stores and all mutations
 must pass shape and containing-worktree ignore/untracked checks before use.
@@ -560,7 +575,7 @@ layer, but it is not the authority for the project's durable contracts.
 
 ### Selected skill delivery
 
-The four manifests declare the same available 46-skill catalog, not identical
+The four manifests declare the same available 47-skill catalog, not identical
 effective selections. Required unskippable reference owners are `work-governance`,
 `project-adapter`, `project-memory`, `independent-review` and `pre-commit-review`.
 Other skills may be excluded by explicit user/native-equivalence selection.

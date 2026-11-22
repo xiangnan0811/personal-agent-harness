@@ -81,7 +81,10 @@ class MattCatalogTests(unittest.TestCase):
                     self.assertEqual(["prototype"], plan["skipped_skills"])
                     installer.apply_plan(home, plan["plan_id"], repo_root=ROOT)
                     state = installer._load_state(home)
-                    self.assertEqual(45, len(state["directories"]))
+                    current_manifest = json.loads(
+                        (ROOT / "harness" / manifest_name).read_text(encoding="utf-8"))
+                    self.assertEqual(len(current_manifest["managed_directories"]) - 1,
+                                     len(state["directories"]))
                     for name in ("ask-matt", "wayfinder", "teach", "chief-of-staff", "setup-pre-commit"):
                         self.assertTrue((home / "skills" / name / "SKILL.md").is_file())
                     VERIFY.validate_snapshot(home / "skills" / VERIFY.SNAPSHOT)

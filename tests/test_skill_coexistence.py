@@ -49,6 +49,22 @@ class SkillCoexistenceTests(unittest.TestCase):
         path.write_bytes(content)
         return path, content
 
+    def test_skipping_t3_code_keeps_ordinary_routing_available(self) -> None:
+        for platform, installer in INSTALLERS.items():
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                state = self.install(installer, home, skipped_skills=["t3-code"])
+                self.assertEqual(["t3-code"], state["skipped_skills"])
+                self.assertFalse((home / "skills" / "t3-code").exists())
+                self.assertTrue((home / "skills" / "work-governance" / "SKILL.md").is_file())
+                entrypoints = {key.split("::", 1)[0] for key in state["blocks"]}
+                rules = " ".join(
+                    " ".join((home / entrypoint).read_text(encoding="utf-8").split())
+                    for entrypoint in sorted(entrypoints)
+                )
+                self.assertIn("In T3 Code threads, read `t3-code` before routing if available.", rules)
+                self.assertIn("If unavailable, continue normal PAH routing.", rules)
+
     def test_default_installs_renamed_catalog_without_owning_native_names(self) -> None:
         for platform, installer in INSTALLERS.items():
             with self.subTest(platform=platform):

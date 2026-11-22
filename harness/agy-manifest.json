@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.17",
+  "harness_version": "0.9.18",
   "platform": "agy",
   "managed_directories": [
     {
@@ -26,6 +26,10 @@
     {
       "source": "src/codex/skills/bounded-subagent-orchestration",
       "target": "skills/bounded-subagent-orchestration"
+    },
+    {
+      "source": "src/codex/skills/t3-code",
+      "target": "skills/t3-code"
     },
     {
       "source": "src/codex/skills/independent-review",

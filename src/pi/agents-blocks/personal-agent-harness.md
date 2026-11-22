@@ -11,3 +11,6 @@ Pi ships without a mandatory Plan mode or subagent system. Use an installed exte
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 
 Read-only requests remain read-only. Do not create tasks, plans, journals or framework directories merely to classify work. Verify outcomes and synchronize affected specs. Keep scratch project-local and recovery separate; consult `references/development-scratch.md` before creating or cleaning scratch. For Pi configuration, packages, skills, extensions or worktrees, consult `references/platform-adapters.md`. Load other procedures only when relevant.
+
+In T3 Code threads, read `t3-code` before routing if available.
+If unavailable, continue normal PAH routing.

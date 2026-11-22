@@ -140,3 +140,19 @@ auto-invoke explicit-only methods such as `grill-with-docs`. Same-name native or
 user skills can win by discovery order; report overlaps rather than disabling
 providers or rewriting user configuration. Skill locations include the agent
 home, project `.pi/skills`, and the shared `.agents/skills` conventions.
+
+## T3 Code host
+
+T3 Code is a control surface that drives installed provider CLIs/ACP agents,
+not a sixth project platform. In T3 threads, read `t3-code` before routing if
+available; otherwise continue normal PAH routing. T3's current injected host
+instructions govern tool mechanics, while project authority and PAH govern
+authorization, scope, evidence, review, completion, and recovery. The
+[repository-local worktree policy](repository-worktrees.md) still applies unless
+the user or project explicitly selects T3's native location. Verify recovery
+retention and pickup before relying on cleanup, and check `git status`/diff after
+read-only children under Full Access. Confirm actual rule and skill loading for
+each controller you use, including Codex, Claude Code, or Antigravity; read
+project authority explicitly if omitted. Version-sensitive details live in the
+T3 Code host guide (`docs/guides/t3-code.md`). `omp` remains standalone; do not
+add a T3/ACP bridge.

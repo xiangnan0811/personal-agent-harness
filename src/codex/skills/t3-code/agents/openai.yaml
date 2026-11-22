@@ -1,0 +1,5 @@
+interface:
+  display_name: "T3 Code Host"
+  short_description: "Adapt governance to T3 host mechanics"
+policy:
+  allow_implicit_invocation: true

@@ -138,10 +138,10 @@ comparison.
 ## Native acceptance and evidence limits
 
 Static checks and helper tests do not establish fresh-session compliance in
-Codex, OMP, AGY, or Pi. Native acceptance checks actual tool events and loaded
-sources against claimed verification, rather than relying on a successful exit
-or the agent's final report alone. Report unavailable platforms and missing
-evidence explicitly.
+Codex, OMP, AGY, Pi, or T3 Code threads. Native acceptance checks actual tool
+events and loaded sources against claimed verification, rather than relying on a
+successful exit or the agent's final report alone. Report unavailable platforms
+and missing evidence explicitly.
 
 The `omp-planner-*` and `omp-manual-native-plan` cases cover configured Planner
 routing/effort, reuse and material replanning, failed/misrouted calls, read-only
@@ -210,6 +210,13 @@ policy rather than a hardcoded dual-model requirement in generic methods.
 Five-tool project setup covers OMP, Codex, Claude Code, AGY, and Pi; installer
 delivery covers Codex/OMP/AGY/Pi. Claude Code procedures or manual method reads
 are not claims of native discovery, installation, or ordinary-session acceptance.
+
+T3 Code is a host/control surface, not a fifth installer target. Source checks
+cover conditional `t3-code` guidance and optional delivery, including installs
+that skip the skill. They do not prove that the active controller loaded the
+rules or the skill, that delegation is available, or that state can be resumed
+after worktree cleanup. Follow the [T3 acceptance checklist](t3-code.md#verification-checklist)
+for each controller setup you actually rely on.
 
 Check effective loading separately, including OMP `AGENTS.md` shadowing, AGY
 global config versus project entrypoints, and Pi same-directory

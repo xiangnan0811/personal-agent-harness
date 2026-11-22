@@ -24,6 +24,21 @@ Use the `install_agy.py` plan/apply interfaces for separately authorized deliver
 
 Use the `install_pi.py` plan/apply interfaces for separately authorized delivery to the Pi agent home (conventionally `~/.pi/agent` via `--pi-home`; `PI_CODING_AGENT_DIR` overrides the default but the installer does not read it, so pass the effective path explicitly). Do not share an agent home with Codex, OMP, or AGY; `plan`, `rollback`, and `recover` refuse a home recorded by another platform; when state cannot be attributed and its backup is unavailable, they refuse rather than overwrite the entrypoint. Inspect effective context sources: a same-directory `AGENTS.override.md` replaces `AGENTS.md`/`CLAUDE.md`, and discovered context can load without project trust even though project `.pi` settings, extensions, and skills require it. Preserve built-in tools, packages, and slash commands; do not edit `settings.json`, `auth.json`, `models.json`, `models-store.json`, `mcp.json`, `keybindings.json`, `trust.json`, `extensions/`, or installed packages. Pi has no mandatory Plan or subagent system; verify an installed extension's dispatch/wait behavior, model/effort, and write scope before relying on it, otherwise use the shared project-local work record. `disable-model-invocation: true` remains explicit-only. Same-name skill collisions follow discovery order; report them rather than overwriting or disabling providers.
 
+## T3 Code (host)
+
+T3 Code is a host/control surface, not a platform with an installer. Inspect the
+actual T3 version, selected provider, provider home, permission mode, worktree
+cleanup, and exposed orchestration tools. Use `t3-code` when available in a T3
+thread; otherwise continue normal PAH routing. Confirm loaded entrypoints and
+project authority for the actual controller, whether Codex, Claude Code, or
+Antigravity. Read project authority explicitly if omitted. Consult the T3 Code
+host guide (`docs/guides/t3-code.md`) for version-sensitive provider checks.
+Keep repository-local `.worktrees` as the default; T3's native location needs
+an explicit user or project override. Verify recovery retention and pickup before
+relying on cleanup. Full access is not read-only proof. Record the observed T3
+version, provider, tools, actual path/branch, and writes before/after. `omp`
+remains standalone; no T3/ACP bridge is supported here.
+
 ## Manual fallback and evidence
 
 When native discovery cannot be verified but file access is available, provide an exact installed/source method path: “Read `<actual-path>/work-governance/references/execution.md` and its completion reference; continue the authorized work under existing decisions.” Choose the relevant actual method, not a guessed path. Label this manual consumption. Do not claim it proves ordinary skill discovery.

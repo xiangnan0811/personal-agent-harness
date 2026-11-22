@@ -11,3 +11,6 @@ Follow native review policy with `independent-review` for scope, candidate cover
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 
 Read-only requests remain read-only. Do not create tasks, plans, journals or framework directories merely to classify work. Verify outcomes and synchronize affected specs. Keep controllable scratch project-local while allowing native plan-mode artifacts in host locations and keeping other tools' plan artifacts read-only; consult `references/development-scratch.md` before creating or cleaning scratch, and keep recovery separate. For AGY CLI diagnostics, native commands, subagents or worktrees, consult `references/platform-adapters.md`. Load other procedures only when relevant.
+
+In T3 Code threads, read `t3-code` before routing if available.
+If unavailable, continue normal PAH routing.

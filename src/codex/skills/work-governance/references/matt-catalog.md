@@ -2,7 +2,7 @@
 
 Pinned source: [mattpocock/skills at 5beb35b](https://github.com/mattpocock/skills/tree/5beb35b040e3de97e54fa9e386d7e42d15c295c2).
 All **38 upstream skills** are covered: 20 engineering, 7 productivity,
-7 in-progress and 4 frozen miscellaneous methods. The harness has **46 entrypoints**
+7 in-progress and 4 frozen miscellaneous methods. The harness has **47 entrypoints**
 including its own governance and adapters. This supersedes the earlier selective
 engineering-only import; a method folded into a reference is now independently callable.
 

@@ -11,6 +11,8 @@ requirements, and quick installation.
   checks, instruction budgets, platform evidence, and public-source preflight.
 - [OMP planning configuration](guides/omp-planning.md): manual Planner model/agent
   setup and reconciliation of personal rules, with native Plan retained.
+- [T3 Code host](guides/t3-code.md): T3 as a control surface, thin-skill governance
+  split, provider quirks, worktree/remote/ToS boundaries, and verification.
 
 ## Engineering workflow and project setup
 
@@ -24,8 +26,9 @@ requirements, and quick installation.
   [setup procedure](../src/codex/skills/project-adapter/references/setup.md):
   reuse one authority and apply only authorized pointers and exclusions.
 - [Tool coverage](../src/codex/skills/project-adapter/references/tool-coverage.md):
-  OMP, Codex, Claude Code, AGY, and Pi discovery/equivalence evidence. Source
-  installers cover Codex/OMP/AGY/Pi; manual read-by-path is not native discovery.
+  OMP, Codex, Claude Code, AGY, Pi, and T3 Code host discovery/equivalence
+  evidence. Source installers cover Codex/OMP/AGY/Pi; manual read-by-path is not
+  native discovery.
 - [Specification](../src/codex/skills/work-governance/references/specification.md),
   [ticket slicing](../src/codex/skills/work-governance/references/ticket-slicing.md),
   [handoff](../src/codex/skills/work-governance/references/handoff.md), and
@@ -33,7 +36,7 @@ requirements, and quick installation.
   methods share existing authority rather than creating a second specification
   or changelog system.
 
-The [46-skill catalog](../README.md#what-it-provides) includes optional explicit
+The [47-skill catalog](../README.md#what-it-provides) includes optional explicit
 commands and model-eligible methods. Scratch is disposable project-local process
 output; `.agent-state/` is separate project-local continuation; memory/profile
 caches retain global defaults. See installation for selection and storage details.

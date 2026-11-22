@@ -13,3 +13,6 @@ Follow current OMP native review policy with `independent-review` for scope, can
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 
 Read-only requests remain read-only. Do not create journals/plans/framework directories merely to classify work. Verify outcomes and synchronize affected specs. Keep scratch project-local and recovery separate; consult `references/development-scratch.md` in `work-governance` before creating or cleaning scratch. For installation diagnostics, native commands or worktrees, consult `references/platform-adapters.md`. Load other procedures only when relevant.
+
+In T3 Code threads, read `t3-code` before routing if available.
+If unavailable, continue normal PAH routing.
