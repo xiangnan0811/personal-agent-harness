@@ -1,6 +1,12 @@
 # Upstream notices and adaptation record
 
-This harness includes all 38 skills from [mattpocock/skills](https://github.com/mattpocock/skills/tree/5beb35b040e3de97e54fa9e386d7e42d15c295c2), pinned at commit `5beb35b040e3de97e54fa9e386d7e42d15c295c2`, with complete methods, supporting files and original attribution. See the [complete catalog](matt-catalog.md). Entrypoints load the compatibility rules before their selected method; this license notice does not load an execution workflow. Entry filenames and their Markdown links are mechanically adjusted to avoid nested native discovery; original host descriptors are retained as archival UPSTREAM-OPENAI.yaml files. The snapshot inventory verifies original Git blob hashes after reversing link adjustment. Installed methods have no live upstream dependency, update mechanism or requirement to fetch these sources. This notice does not choose a license for the whole harness repository.
+The [complete Matt catalog](matt-catalog.md) records the pinned upstream revision,
+methods, and supporting files. Entrypoints load the compatibility rules before
+their selected method. Entry filenames and Markdown links are adjusted to keep
+native discovery on the local entrypoints. Original host descriptors are retained
+as archival `UPSTREAM-OPENAI.yaml` files. The snapshot inventory verifies original
+Git blob hashes after reversing link adjustment. Installed methods are available offline.
+The license below covers the pinned upstream material.
 
 ## Earlier engineering adaptation map
 
@@ -40,7 +46,7 @@ The pinned `skills/engineering/pr/CREDITS.md` credits **Dex Horthy / Humanlayer*
 
 ## Pinned upstream license
 
-The complete text of [LICENSE at the pinned revision](https://github.com/mattpocock/skills/blob/5beb35b040e3de97e54fa9e386d7e42d15c295c2/LICENSE) follows verbatim:
+The complete text of [LICENSE at the pinned revision](https://github.com/mattpocock/skills/blob/d65391149dbb5fe76478e76fa8d5122b2aa5a70e/LICENSE) follows verbatim:
 
 ```text
 MIT License

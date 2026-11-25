@@ -18,9 +18,10 @@ artifacts when the current graph is already clear.
 
 Validate missing/cyclic dependencies and track the ready frontier. Dispatch only
 separable authorized scopes using available native mechanisms, with one owner
-for shared interfaces and no overlapping writers. A prerequisite must be satisfied,
-not merely dispatched, before dependent work starts. Main owns integration,
-whole-spec acceptance and final evidence, not a blind merger agent.
+for shared interfaces and no overlapping writers. Prefer a fresh context for each
+delegated ticket and for review repairs. Give each worker the current integration
+baseline and acceptance criteria. Start dependent work once its prerequisites are
+satisfied. The main session owns integration, whole-spec acceptance and final evidence.
 
 Without suitable implementation dispatch/isolation, complete the same entire
 graph sequentially in the current authorized workspace. Do not reduce features

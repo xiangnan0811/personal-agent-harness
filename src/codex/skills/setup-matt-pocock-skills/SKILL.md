@@ -13,5 +13,9 @@ and only its needed resources. Local rules below take precedence where they diff
 Follow [project setup](../project-adapter/references/setup.md). Inspect first,
 reuse current authority, and configure only requested capabilities. The bundled
 GitHub, GitLab, local tracker and domain templates are available on demand.
-Adapt them to existing locations and permissions rather than installing another
-mandatory workflow or rewriting unrelated personal configuration.
+For a selected remote tracker, confirm the configured repository is reachable
+and bind the generated commands to it using the
+[remote tracker adaptation](../work-governance/references/matt-compatibility.md#remote-tracker-commands).
+Keep existing domain files authoritative, including legacy `CONTEXT.md` or
+`CONTEXT-MAP.md` when present. Remote changes and file moves need authorization
+in the setup scope.

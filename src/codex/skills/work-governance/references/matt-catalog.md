@@ -1,8 +1,8 @@
 # Complete Matt skill catalog
 
-Pinned source: [mattpocock/skills at 5beb35b](https://github.com/mattpocock/skills/tree/5beb35b040e3de97e54fa9e386d7e42d15c295c2).
-All **38 upstream skills** are covered: 20 engineering, 7 productivity,
-7 in-progress and 4 frozen miscellaneous methods. The harness has **47 entrypoints**
+Pinned source: [mattpocock/skills at d653911](https://github.com/mattpocock/skills/tree/d65391149dbb5fe76478e76fa8d5122b2aa5a70e).
+All **39 upstream skills** are covered: 20 engineering, 7 productivity,
+8 in-progress and 4 frozen miscellaneous methods. The harness has **48 entrypoints**
 including its own governance and adapters. This supersedes the earlier selective
 engineering-only import; a method folded into a reference is now independently callable.
 
@@ -45,6 +45,7 @@ No nested native SKILL.md files, background updater or auto-executed install scr
 | `claude-handoff` | `claude-handoff` | experimental | [Method](matt-skills/skills/in-progress/claude-handoff/METHOD.md) |
 | `loop-me` | `loop-me` | experimental | [Method](matt-skills/skills/in-progress/loop-me/METHOD.md) |
 | `setup-ts-deep-modules` | `setup-ts-deep-modules` | experimental | [Method](matt-skills/skills/in-progress/setup-ts-deep-modules/METHOD.md) |
+| `software-factory` | `software-factory` | experimental | [Method](matt-skills/skills/in-progress/software-factory/METHOD.md) |
 | `writing-beats` | `writing-beats` | experimental | [Method](matt-skills/skills/in-progress/writing-beats/METHOD.md) |
 | `writing-fragments` | `writing-fragments` | experimental | [Method](matt-skills/skills/in-progress/writing-fragments/METHOD.md) |
 | `writing-shape` | `writing-shape` | experimental | [Method](matt-skills/skills/in-progress/writing-shape/METHOD.md) |

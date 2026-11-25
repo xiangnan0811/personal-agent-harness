@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.18",
+  "harness_version": "0.9.19",
   "platform": "agy",
   "managed_directories": [
     {
@@ -138,6 +138,10 @@
     {
       "source": "src/codex/skills/setup-ts-deep-modules",
       "target": "skills/setup-ts-deep-modules"
+    },
+    {
+      "source": "src/codex/skills/software-factory",
+      "target": "skills/software-factory"
     },
     {
       "source": "src/codex/skills/writing-beats",

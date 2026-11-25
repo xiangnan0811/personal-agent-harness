@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/mattpocock/skills",
-  "commit": "5beb35b040e3de97e54fa9e386d7e42d15c295c2",
+  "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
   "skills": [
     {
       "name": "ask-matt",
@@ -147,6 +147,12 @@
       "method": "skills/in-progress/setup-ts-deep-modules/METHOD.md"
     },
     {
+      "name": "software-factory",
+      "group": "in-progress",
+      "entrypoint": "software-factory",
+      "method": "skills/in-progress/software-factory/METHOD.md"
+    },
+    {
       "name": "writing-beats",
       "group": "in-progress",
       "entrypoint": "writing-beats",
@@ -265,7 +271,7 @@
     {
       "upstream": "skills/engineering/code-review/SKILL.md",
       "path": "skills/engineering/code-review/METHOD.md",
-      "blob": "373a4f26e6cfa3617778397945bb069d9cb184bc"
+      "blob": "83183e0ad36fd0eef25d37c7e483284b7e34c1f0"
     },
     {
       "upstream": "skills/engineering/code-review/agents/openai.yaml",
@@ -280,7 +286,7 @@
     {
       "upstream": "skills/engineering/codebase-design/DESIGN-IT-TWICE.md",
       "path": "skills/engineering/codebase-design/DESIGN-IT-TWICE.md",
-      "blob": "d0990138c35c800bd821289a73115e52680c1620"
+      "blob": "aebdc9f8c05b40d7832de38e2fd8380e1e5507ac"
     },
     {
       "upstream": "skills/engineering/codebase-design/SKILL.md",
@@ -340,7 +346,7 @@
     {
       "upstream": "skills/engineering/implement-spec/SKILL.md",
       "path": "skills/engineering/implement-spec/METHOD.md",
-      "blob": "183923797ab58f1b3ef09e03bc1f1f203c309f37"
+      "blob": "73d36c23958bd04423ba3ded1c90ff0d0b858b72"
     },
     {
       "upstream": "skills/engineering/implement-spec/agents/openai.yaml",
@@ -365,7 +371,7 @@
     {
       "upstream": "skills/engineering/improve-codebase-architecture/SKILL.md",
       "path": "skills/engineering/improve-codebase-architecture/METHOD.md",
-      "blob": "44cc7d3136c44534d68ac523fa6cd37e759d2846"
+      "blob": "f1eabb568464f03ae79a3346fc1918fdde6d8285"
     },
     {
       "upstream": "skills/engineering/improve-codebase-architecture/agents/openai.yaml",
@@ -410,7 +416,7 @@
     {
       "upstream": "skills/engineering/research/SKILL.md",
       "path": "skills/engineering/research/METHOD.md",
-      "blob": "fecee97e9457ba039678d2fcf1b1bc9fca78307d"
+      "blob": "ffc9eb89849cc4cf74962ce93d786ffd17c6a5dc"
     },
     {
       "upstream": "skills/engineering/research/agents/openai.yaml",
@@ -430,7 +436,7 @@
     {
       "upstream": "skills/engineering/setup-matt-pocock-skills/SKILL.md",
       "path": "skills/engineering/setup-matt-pocock-skills/METHOD.md",
-      "blob": "293c25b75590119794af03b037ba4288054a32b3"
+      "blob": "2df0b07981718fa5d9a51526dfbcaee87e3a543d"
     },
     {
       "upstream": "skills/engineering/setup-matt-pocock-skills/agents/openai.yaml",
@@ -445,12 +451,12 @@
     {
       "upstream": "skills/engineering/setup-matt-pocock-skills/issue-tracker-github.md",
       "path": "skills/engineering/setup-matt-pocock-skills/issue-tracker-github.md",
-      "blob": "a63510f74038300d8da354553f9d31d1bd954d94"
+      "blob": "dc806f5655ae34c1701170f98208e5fb5dba7045"
     },
     {
       "upstream": "skills/engineering/setup-matt-pocock-skills/issue-tracker-gitlab.md",
       "path": "skills/engineering/setup-matt-pocock-skills/issue-tracker-gitlab.md",
-      "blob": "81499dca459e8097d560b641f8ba7c2e1c7c9da4"
+      "blob": "1aeb5d04fadd9b7240e3f70dff20a758a1c729ea"
     },
     {
       "upstream": "skills/engineering/setup-matt-pocock-skills/issue-tracker-local.md",
@@ -525,7 +531,7 @@
     {
       "upstream": "skills/engineering/wayfinder/SKILL.md",
       "path": "skills/engineering/wayfinder/METHOD.md",
-      "blob": "e28cf3018906d6d60fc5b25390b4eeea035dd290"
+      "blob": "975d6bf9c0a49d18a651f3335e0b4dcf8650fe31"
     },
     {
       "upstream": "skills/engineering/wayfinder/agents/openai.yaml",
@@ -550,17 +556,17 @@
     {
       "upstream": "skills/in-progress/README.md",
       "path": "skills/in-progress/README.md",
-      "blob": "792ebaa0aecbc24bf02742558df8873c9df72af2"
+      "blob": "456c29d0257d339a857cfeb75f70bed8a8254ee7"
     },
     {
       "upstream": "skills/in-progress/chief-of-staff/SKILL.md",
       "path": "skills/in-progress/chief-of-staff/METHOD.md",
-      "blob": "6dbdd4da9296e7dd3ef7cd8c7fd498be6e834620"
+      "blob": "d823bf86956c570f74545e93b77b25338b437671"
     },
     {
       "upstream": "skills/in-progress/chief-of-staff/agents/openai.yaml",
       "path": "skills/in-progress/chief-of-staff/UPSTREAM-OPENAI.yaml",
-      "blob": "080598b44ad9c843dc3457b6e0e32368aaeec84d"
+      "blob": "d9358ad457d46f6ee33d9bbc6897216a24b25d25"
     },
     {
       "upstream": "skills/in-progress/claude-handoff/SKILL.md",
@@ -596,6 +602,36 @@
       "upstream": "skills/in-progress/setup-ts-deep-modules/dependency-cruiser.config.cjs",
       "path": "skills/in-progress/setup-ts-deep-modules/dependency-cruiser.config.cjs",
       "blob": "54030ede7d36b7f72fc0f645fa414efa9b6f63ed"
+    },
+    {
+      "upstream": "skills/in-progress/software-factory/EXAMPLE-TASKS.md",
+      "path": "skills/in-progress/software-factory/EXAMPLE-TASKS.md",
+      "blob": "acb0f2b72d7075be4910b27733b788229c756d55"
+    },
+    {
+      "upstream": "skills/in-progress/software-factory/GIT-HOSTS.md",
+      "path": "skills/in-progress/software-factory/GIT-HOSTS.md",
+      "blob": "2c886f0d6c0a8ed17100d1ee7f94da4a07599a18"
+    },
+    {
+      "upstream": "skills/in-progress/software-factory/OBSERVABILITY-PLATFORMS.md",
+      "path": "skills/in-progress/software-factory/OBSERVABILITY-PLATFORMS.md",
+      "blob": "6eceea324a0ec64c1313020107517e3fb8af8d96"
+    },
+    {
+      "upstream": "skills/in-progress/software-factory/RUNNERS.md",
+      "path": "skills/in-progress/software-factory/RUNNERS.md",
+      "blob": "18c0be3d2397d1e9cefaf92870fbe3cf905b4a68"
+    },
+    {
+      "upstream": "skills/in-progress/software-factory/SKILL.md",
+      "path": "skills/in-progress/software-factory/METHOD.md",
+      "blob": "ba4adc45935e8c24d6bed9b869792e4436ad5979"
+    },
+    {
+      "upstream": "skills/in-progress/software-factory/TICKET-TRACKERS.md",
+      "path": "skills/in-progress/software-factory/TICKET-TRACKERS.md",
+      "blob": "ffae0bd22e419b89cbd2d822a7d35d1a90e14e22"
     },
     {
       "upstream": "skills/in-progress/writing-beats/SKILL.md",
@@ -695,7 +731,7 @@
     {
       "upstream": "skills/productivity/grilling/SKILL.md",
       "path": "skills/productivity/grilling/METHOD.md",
-      "blob": "df69d9936880cd3314c28858c6c52f48db23b856"
+      "blob": "d2f09a18e6a6c65c55f1271ba08dfeaf06f0bed3"
     },
     {
       "upstream": "skills/productivity/grilling/agents/openai.yaml",

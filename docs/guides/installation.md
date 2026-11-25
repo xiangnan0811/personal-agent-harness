@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.18**. The 47-entry catalog is available
+This checkout is source version **0.9.19**. The 48-entry catalog is available
 to all four installers; selected installations can contain fewer skills.
 Project setup procedures cover OMP, Codex, Claude Code, AGY, and Pi without a new
 global installer for Claude Code. Codex, OMP, AGY, and Pi installers are provided.
@@ -231,7 +231,7 @@ checks. `omp` remains standalone; no T3/ACP bridge is included.
 
 ## Select skills without replacing native providers
 
-The default catalog includes all 38 pinned Matt skills through 47 total harness
+The default catalog includes all 39 pinned Matt skills through 48 total harness
 entrypoints. See the [full name/status map](../../src/codex/skills/work-governance/references/matt-catalog.md).
 Experimental and frozen skills are included; their platform/dependency requirements
 still apply. Existing exclusions persist on upgrade. To restore every optional

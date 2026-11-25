@@ -85,7 +85,8 @@ class MattCatalogTests(unittest.TestCase):
                         (ROOT / "harness" / manifest_name).read_text(encoding="utf-8"))
                     self.assertEqual(len(current_manifest["managed_directories"]) - 1,
                                      len(state["directories"]))
-                    for name in ("ask-matt", "wayfinder", "teach", "chief-of-staff", "setup-pre-commit"):
+                    for name in ("ask-matt", "wayfinder", "teach", "chief-of-staff", "software-factory",
+                                 "setup-pre-commit"):
                         self.assertTrue((home / "skills" / name / "SKILL.md").is_file())
                     VERIFY.validate_snapshot(home / "skills" / VERIFY.SNAPSHOT)
                     self.assertTrue(all(a["status"] == "unchanged"
@@ -96,14 +97,15 @@ class MattCatalogTests(unittest.TestCase):
                     self.assertEqual(["prototype"], state["skipped_skills"])
                     self.assertEqual(19, len(state["directories"]))
                     self.assertFalse((home / "skills/ask-matt").exists())
+                    self.assertFalse((home / "skills/software-factory").exists())
                     self.assertEqual(b"native provider", native.read_bytes())
 
     def test_all_pinned_skills_and_resources_are_delivered(self):
         catalog = VERIFY.validate_repository(ROOT)
-        self.assertEqual(38, len(catalog["skills"]))
+        self.assertEqual(39, len(catalog["skills"]))
         counts = {group: sum(s["group"] == group for s in catalog["skills"])
                   for group in ("engineering", "productivity", "in-progress", "misc")}
-        self.assertEqual({"engineering": 20, "productivity": 7, "in-progress": 7, "misc": 4}, counts)
+        self.assertEqual({"engineering": 20, "productivity": 7, "in-progress": 8, "misc": 4}, counts)
 
     def test_snapshot_damage_cannot_pass_as_complete(self):
         for damage in ("missing_resource", "changed_template", "unmapped_skill", "extra_entrypoint", "escape"):

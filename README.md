@@ -12,7 +12,7 @@ install guidance, change personal configuration, or authorize commits or release
 
 ## What it provides
 
-The shared catalog contains **47 skills**, covering **all 38 skills** in the pinned
+The shared catalog contains **48 skills**, covering **all 39 skills** in the pinned
 Matt Pocock repository, including productivity, experimental and frozen methods.
 See the [complete Matt catalog](src/codex/skills/work-governance/references/matt-catalog.md)
 for every name, source and status. Five reference owners are required by
@@ -48,8 +48,8 @@ The original harness methods remain available alongside the complete Matt catalo
 
 `ask-matt` helps choose a method; `wayfinder` maintains the whole map of large
 uncertain work, its decisions, dependencies and ready frontier. Other additions
-include `research`, `triage`, `domain-modeling`, `teach`, `wizard`, writing methods
-and the remaining upstream skills. Full methods and supporting resources ship
+include `research`, `triage`, `domain-modeling`, `teach`, `wizard`, `software-factory`
+and writing methods. Full methods and supporting resources ship
 offline and load on demand, under the [compatibility rules](src/codex/skills/work-governance/references/matt-compatibility.md).
 Previously this project selectively absorbed engineering ideas and omitted
 standalone entrypoints and non-engineering categories; that scope is superseded.
@@ -120,7 +120,7 @@ OMP, AGY, and Pi installers and adapters are provided.
 
 ## Quick install
 
-This source targets **`0.9.18`**, matching all four installer manifests. Verify
+This source targets **`0.9.19`**, matching all four installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

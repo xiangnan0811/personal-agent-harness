@@ -22,6 +22,13 @@ omitted, its bundled method remains readable through the catalog under these sam
 adaptations. That is explicit file consumption, not native skill discovery.
 Experimental and frozen categories remain available with their upstream status.
 
+### Chief of Staff procedures
+
+Use [retrospective](retrospective.md) for an explicit retro, [specification](specification.md)
+for an agreed spec, [ticket slicing](ticket-slicing.md) for an agreed breakdown,
+and [execution](execution.md) for approved work. These references replace the
+pinned method's sibling skill paths and work with any optional entrypoints excluded.
+
 ## Scope and continuation
 
 Installing or reading a skill grants no task execution permission. An authorized
@@ -32,10 +39,11 @@ assignments, closing/deleting issues, commit, push, merge, configuration changes
 consumer installation, schedules or background session launch. Use the actual
 request's authorization; prepare a concrete draft before a genuinely needed approval.
 
-Research facts directly or with authorized native delegation. Upstream mandatory
-fan-out, all-work-in-children, fixed worker counts, merge agents and throwaway
-branch pushes are optional mechanisms, not requirements. Sequential execution is
-valid. Scope, native permission, resource limits and review policy govern workers.
+Research facts directly or with authorized native delegation. When dispatching,
+prefer a fresh context where the host supports it and brief workers with scope
+and source pointers. Scope, native permission, resource limits and review policy
+govern delegation. Sequential execution remains valid. Choose coordination to
+fit the work and follow the existing authorization for branches, merges and pushes.
 Do not clear/compact sessions, impose token-window thresholds or require a new
 session per phase. Handoff when useful and requested.
 
@@ -49,8 +57,8 @@ Documentation and implementation authorization remain separate from an interview
 
 Reuse existing project setup, domain terminology, specs, decision records and
 tracker configuration. Setup is not a prerequisite to use a method. Local tracker
-support needs no remote account. Translate upstream `.scratch/`, root process
-files and OS-temp defaults to [project-local scratch](development-scratch.md).
+support needs no remote account. Translate upstream `.scratch/`, root process files and OS-temp defaults to
+[project-local scratch](development-scratch.md).
 Explicit handoffs use [dedicated recovery](handoff.md), not scratch or OS temp.
 An active multi-session map and its linked artifacts must survive scratch cleanup;
 retain it while pending and carry its exact location in a recovery handoff.
@@ -60,6 +68,22 @@ are deliverables, not disposable process notes. Honor their selected destination
 reuse existing files and avoid unrelated root-level additions. Domain/glossary,
 wiki and ADR writes require the corresponding authorized task; never introduce
 competing project authority or store secrets/transcripts as memory.
+
+### Remote tracker commands
+
+Resolve the tracker host and repository or project from current project authority.
+When adapting upstream templates, replace remote inference with explicit targets
+in every tracker command, including issue reads, labels, comments, closure and
+PR/MR operations. Apply the same rule when consuming existing tracker guidance.
+Use `gh ... --repo HOST/OWNER/REPO` or `glab ... --repo PROJECT_URL` for commands
+that support repository selection. For direct API calls, specify `--hostname`
+and the full repository path or GitLab project ID in the endpoint. Verify the
+selected destination before authorized writes, including when working in a fork.
+
+For GitLab Wayfinder, include open issues in the selected project with the map's
+`Part of #<map>` marker, including older tickets without an issue link. A generic
+`relates_to` link alone does not establish membership. Check project, map membership,
+and the `wayfinder:<type>` label before filtering out assigned and blocked tickets.
 
 ## Existing engineering adaptations
 
