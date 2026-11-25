@@ -178,7 +178,8 @@ class SkillCoexistenceTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 home = self.make_home()
                 previous = self.install(installer, home)
-                target = home / "skills/matt-handoff"
+                shared = installer if platform == "codex" else installer.ic
+                target = shared._lexical_absolute(home / "skills/matt-handoff")
                 original_content = (target / "SKILL.md").read_bytes()
                 selection = ["matt-handoff"]
                 plan = installer.build_plan(home, ROOT, skipped_skills=selection)
@@ -190,7 +191,6 @@ class SkillCoexistenceTests(unittest.TestCase):
                         raise OSError("interrupted retirement cleanup")
                     original_remove(location, *args, **kwargs)
 
-                shared = installer if platform == "codex" else installer.ic
                 original_replace = shared._replace_directory
 
                 def one_filesystem_only(source, destination):
@@ -215,7 +215,7 @@ class SkillCoexistenceTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 home = self.make_home()
                 state = self.install(installer, home)
-                target = home / "skills/matt-handoff"
+                target = installer.ic._lexical_absolute(home / "skills/matt-handoff")
                 parked = target.with_name(f".{target.name}.harness-previous")
                 backup = Path(state["last_backup"])
                 metadata = installer.ic._read_json(backup / "metadata.json")
@@ -251,7 +251,7 @@ class SkillCoexistenceTests(unittest.TestCase):
                 home = self.make_home()
                 self.install(installer, home)
                 skill = "skills/matt-handoff"
-                target = home / skill
+                target = installer.ic._lexical_absolute(home / skill)
                 user_file = target / "notes/agents/user.md"
                 user_file.parent.mkdir(parents=True)
                 user_file.write_bytes(b"old content")
