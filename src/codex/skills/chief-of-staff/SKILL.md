@@ -19,5 +19,5 @@ task's authorization. Schedules need explicit authorization.
 Reuse an authorized knowledge store and record dated evidence with source or
 commit pointers. Agree on a destination before creating a wiki.
 
-Choose the applicable [PAH procedure](../work-governance/references/matt-compatibility.md#chief-of-staff-procedures)
+Use the Chief of Staff procedures in [compatibility](../work-governance/references/matt-compatibility.md)
 for an explicit retro, agreed spec, ticket breakdown or approved execution.
