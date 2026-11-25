@@ -14,6 +14,13 @@ Rank plausible falsifiable hypotheses using current code, contracts and evidence
 
 Prefer the smallest decisive read, debugger inspection, test or controlled experiment. Add narrowly scoped temporary instrumentation only within authorization; redact secrets and private data. Use [development scratch](development-scratch.md) for controllable fixtures, logs and probe outputs. Avoid broad unrelated suites, repeated identical probes or production data mutations. When evidence contradicts a hypothesis, revise it rather than layering a workaround.
 
+For runtime forensics, start with effective versions/configuration and existing
+logs, traces, metrics or state for the failing run. Correlate by time and relevant
+request/process identifiers; account for sampling, missing events and environment
+differences. Follow the event chain to a discriminating observation. Keep sourced
+observations and causal conclusions distinct. Scope new captures to what the
+investigation needs and preserve the original evidence.
+
 Missing reproduction, environment or access stops only dependent work. Name the precise unavailable signal and what evidence would unlock it; continue safe independent inspection. Do not invent output, suppress the error, silently coerce input or add retries/validation unrelated to the proven cause.
 
 ## Repair and demonstrate the cause

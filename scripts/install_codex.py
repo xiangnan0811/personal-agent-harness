@@ -11,6 +11,7 @@ import json
 import os
 import re
 import shutil
+import errno
 import stat
 import sys
 import tempfile
@@ -39,6 +40,15 @@ STATE_FIELDS = {
     "last_backup",
 }
 STATE_FIELDS_V2 = {*STATE_FIELDS, "skipped_skills"}
+CLAUDE_MANUAL_BLOCK = {
+    "file": "CLAUDE.md",
+    "begin": "<!-- personal-agent-harness:begin -->",
+    "end": "<!-- personal-agent-harness:end -->",
+}
+CLAUDE_MANUAL_BASELINES = {
+    ("0.9.16", "3fbeffa1e767c67e6724bc3d8a315d860420e7ea"):
+        "dbc4f75869a440f4c1a4cc4aa66b99283627337c7ff84fdd97332890ae6af931",
+}
 REQUIRED_SKILLS = frozenset({
     "work-governance", "project-adapter", "project-memory",
     "independent-review", "pre-commit-review",
@@ -261,9 +271,14 @@ def select_skill_manifest(
     return result
 
 
-def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
+def _validate_state(value: dict[str, Any], path: Path, *, platform: str = "codex") -> dict[str, Any]:
     schema = value.get("schema_version")
-    if set(value) != (STATE_FIELDS_V2 if schema == 2 else STATE_FIELDS):
+    fields = STATE_FIELDS_V2 if schema == 2 else STATE_FIELDS
+    if platform == "claude":
+        if value.get("platform") != "claude" or schema != 2:
+            raise InstallError(f"Installation state is not owned by Claude Code: {path}")
+        fields = fields | {"platform"}
+    if set(value) != fields:
         raise InstallError(f"Invalid installation state fields: {path}")
     if type(schema) is not int or schema not in {1, 2}:
         raise InstallError(f"Unsupported installation state schema: {path}")
@@ -282,13 +297,13 @@ def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
     return value
 
 
-def _validate_manifest(manifest: dict[str, Any]) -> dict[str, Any]:
+def _validate_manifest(manifest: dict[str, Any], *, platform: str = "codex") -> dict[str, Any]:
     if type(manifest.get("schema_version")) is not int or manifest["schema_version"] != 1:
         raise InstallError("Unsupported manifest schema")
     if set(manifest) != MANIFEST_FIELDS:
         raise InstallError("Invalid manifest fields")
     _parse_semver(manifest.get("harness_version"), "manifest harness_version")
-    if manifest.get("platform") != "codex":
+    if manifest.get("platform") != platform:
         raise InstallError("Unsupported manifest platform")
 
     directories = manifest.get("managed_directories")
@@ -402,8 +417,9 @@ def validate_install_layout(
             raise InstallError(f"Overlapping managed targets: {target}")
 
 
-def _load_manifest(repo_root: Path = REPO_ROOT) -> dict[str, Any]:
-    return _validate_manifest(_read_json(_lexical_absolute(repo_root) / "harness" / "manifest.json"))
+def _load_manifest(repo_root: Path = REPO_ROOT, *, platform: str = "codex") -> dict[str, Any]:
+    name = "manifest.json" if platform == "codex" else "claude-manifest.json"
+    return _validate_manifest(_read_json(_lexical_absolute(repo_root) / "harness" / name), platform=platform)
 
 
 def _safe_source(repo_root: Path, relative: str) -> Path:
@@ -528,14 +544,15 @@ def _upsert_block(text: str, item: dict[str, Any], body: str) -> str:
     return text + separator + desired + newline
 
 
-def _remove_or_restore_block(text: str, item: dict[str, Any], previous: str | None) -> str:
+def _remove_or_restore_block(text: str, item: dict[str, Any], previous: str | None, *, exact: bool = False) -> str:
     located = _locate_block(text, item["begin"], item["end"])
     if previous is not None:
         newline = _detect_newline(text)
-        previous_normalized = previous.replace("\r\n", "\n").replace("\n", newline)
+        replacement = previous if exact else previous.replace("\r\n", "\n").replace("\n", newline)
         if located is None:
-            return _upsert_block(text, item, _body_from_full_block(previous_normalized, item))
-        return text[: located.start] + previous_normalized + text[located.end :]
+            text = _upsert_block(text, item, _body_from_full_block(replacement, item))
+            located = _locate_block(text, item["begin"], item["end"])
+        return text[: located.start] + replacement + text[located.end :]
     if located is None:
         return text
     before = text[: located.start]
@@ -567,16 +584,54 @@ def _state_path(codex_home: Path) -> Path:
     return _safe_target(codex_home, STATE_NAME)
 
 
-def _load_state(codex_home: Path) -> dict[str, Any] | None:
+def _manual_claude_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
+    baseline = (value.get("source_tag"), value.get("source_commit"))
+    if (any(not isinstance(part, str) for part in baseline)
+            or baseline not in CLAUDE_MANUAL_BASELINES or value.get("harness_version") != baseline[0]
+            or value.get("skill_digest_algorithm") != "install_codex._tree_hash"
+            or value.get("skills_root") != "skills"
+            or value.get("entrypoint_block") != CLAUDE_MANUAL_BLOCK):
+        raise InstallError(f"Unsupported Claude Code manual installation baseline: {path}")
+    digests = value.get("skill_digests")
+    _validate_hash_map(digests, "manual Claude skill digests", relative_keys=False)
+    skipped = validate_skipped_skills(value.get("skipped_skills"))
+    if (any(not SKILL_NAME_PATTERN.fullmatch(name) for name in digests)
+            or set(skipped) & digests.keys()
+            or not REQUIRED_SKILLS <= digests.keys()):
+        raise InstallError(f"Invalid manual Claude Code skill ownership: {path}")
+    key = f"{CLAUDE_MANUAL_BLOCK['file']}::{CLAUDE_MANUAL_BLOCK['begin']}"
+    return _validate_state({
+        "schema_version": 2,
+        "platform": "claude",
+        "harness_version": value["harness_version"],
+        "installed_at": value.get("installed_at"),
+        "source_repo": value.get("source_repo"),
+        "skipped_skills": skipped,
+        "directories": {f"skills/{name}": digest for name, digest in digests.items()},
+        "blocks": {key: CLAUDE_MANUAL_BASELINES[baseline]},
+        "last_backup": value.get("backup"),
+    }, path, platform="claude")
+
+
+def _read_state(codex_home: Path, platform: str) -> tuple[dict[str, Any] | None, dict[str, Any] | None]:
     path = _state_path(codex_home)
-    return _validate_state(_read_json(path), path) if path.exists() else None
+    if not path.exists():
+        return None, None
+    raw = _read_json(path)
+    if platform == "claude" and "schema_version" not in raw:
+        return _manual_claude_state(raw, path), raw
+    return _validate_state(raw, path, platform=platform), raw
+
+
+def _load_state(codex_home: Path) -> dict[str, Any] | None:
+    return _read_state(codex_home, "codex")[0]
 
 
 def _classify(current: str | None, desired: str, expected: str | None, exists: bool) -> str:
-    if current == desired:
-        return "unchanged"
     if expected is None:
         return "adopt" if exists else "create"
+    if current == desired:
+        return "unchanged"
     if current == expected:
         return "update"
     return "conflict"
@@ -599,29 +654,30 @@ def _effective_manifest(codex_home: Path, manifest: dict[str, Any], state: dict[
         result["managed_directories"].append({"source": target, "target": target})
     if retired_blocks:
         backup = _validated_backup_root(codex_home, Path(state["last_backup"]))
-        _, old = _load_backup_metadata(backup, repo_root)
+        _, old = _load_backup_metadata(backup, repo_root, platform=manifest["platform"])
         old_blocks = {f"{item['target']}::{item['begin']}": item for item in old["managed_blocks"]}
         if not retired_blocks <= old_blocks.keys():
             raise InstallError("Retired block markers unavailable; recover with the previous source first")
         result["managed_blocks"].extend(old_blocks[key] for key in sorted(retired_blocks))
-    return _validate_manifest(result)
+    return _validate_manifest(result, platform=manifest["platform"])
 
 
-def _ensure_idle(codex_home: Path) -> None:
+def _ensure_idle(codex_home: Path, *, platform: str = "codex") -> None:
     if _safe_target(codex_home, TRANSACTION_NAME).exists():
-        raise InstallError("Unfinished installation transaction; run recover --codex-home with this home first")
+        raise InstallError(f"Unfinished installation transaction; run recover --{platform}-home with this home first")
 
 
 def build_plan(
     codex_home: Path, repo_root: Path = REPO_ROOT, *, _in_transaction: bool = False,
-    skipped_skills: list[str] | None = None,
+    skipped_skills: list[str] | None = None, platform: str = "codex",
 ) -> dict[str, Any]:
-    codex_home = _validated_codex_home(codex_home)
+    label = "Claude Code home" if platform == "claude" else "Codex home"
+    codex_home = _validated_codex_home(codex_home, label=label)
     if not _in_transaction:
-        _ensure_idle(codex_home)
-    manifest = _load_manifest(repo_root)
-    state = _load_state(codex_home)
-    skipped_skills = resolve_skipped_skills(manifest, state, skipped_skills, platform="codex")
+        _ensure_idle(codex_home, platform=platform)
+    manifest = _load_manifest(repo_root, platform=platform)
+    state, raw_state = _read_state(codex_home, platform)
+    skipped_skills = resolve_skipped_skills(manifest, state, skipped_skills, platform=platform)
     manifest = select_skill_manifest(manifest, skipped_skills)
     if state is not None and _compare_semver(state["harness_version"], manifest["harness_version"]) > 0:
         raise InstallError(
@@ -699,16 +755,16 @@ def build_plan(
     plan_core = {
         "schema_version": 1,
         "harness_version": manifest["harness_version"],
-        "codex_home": str(codex_home),
+        f"{platform}_home": str(codex_home),
         "actions": actions,
         "skipped_skills": skipped_skills,
         "manifest_digest": _sha256(_json_bytes(effective)),
-        "state_digest": _sha256(_json_bytes(state)),
+        "state_digest": _sha256(_json_bytes(raw_state)),
     }
     return {**plan_core, "plan_id": _sha256(_json_bytes(plan_core))[:20]}
 
 
-def _atomic_write(path: Path, data: bytes) -> None:
+def _atomic_write(path: Path, data: bytes, *, preserve_mode: bool = False, mode: int | None = None) -> None:
     _assert_no_reparse_points(path, "write target")
     path.parent.mkdir(parents=True, exist_ok=True)
     _assert_no_reparse_points(path, "write target")
@@ -718,6 +774,11 @@ def _atomic_write(path: Path, data: bytes) -> None:
         with os.fdopen(descriptor, "wb") as handle:
             handle.write(data)
             handle.flush()
+            if os.name != "nt":
+                if preserve_mode and path.exists():
+                    mode = stat.S_IMODE(path.stat().st_mode)
+                if mode is not None:
+                    os.fchmod(handle.fileno(), mode)
             os.fsync(handle.fileno())
         os.replace(temporary, path)
     finally:
@@ -734,6 +795,37 @@ def _remove_fs_entry(path: Path, label: str) -> None:
         path.unlink()
 
 
+def retire_directory(target: Path) -> None:
+    parked = target.with_name(f".{target.name}.harness-previous")
+    _assert_no_reparse_points(parked, "previous directory")
+    if parked.exists():
+        raise InstallError(f"Previous directory requires transaction recovery: {parked}")
+    _replace_directory(target, parked)
+    shutil.rmtree(parked)
+
+
+def settle_parked_directory(
+    backup: Path, parked: Path, live: Path | None, *, preserve_names: set[str] | None = None,
+) -> None:
+    if live is not None:
+        _replace_directory(parked, live)
+    else:
+        if preserve_names:
+            target = parked.with_name(parked.name[1 : -len(".harness-previous")])
+            if target.is_dir():
+                preserve_unmanaged_entries(parked, target, preserve_names, merge=True)
+        retained = Path(tempfile.mkdtemp(prefix="interrupted-", dir=backup))
+        destination = retained / parked.name
+        try:
+            _replace_directory(parked, destination)
+        except OSError as exc:
+            if exc.errno != errno.EXDEV:
+                raise
+            _tree_files(parked)
+            shutil.copytree(parked, destination)
+            shutil.rmtree(parked)
+
+
 def unmanaged_entries_match(source: Path, dest: Path) -> bool:
     if not source.exists() or not dest.exists():
         return False
@@ -746,25 +838,52 @@ def unmanaged_entries_match(source: Path, dest: Path) -> bool:
     return False
 
 
+def unmanaged_paths(root: Path, names: set[str] | None) -> list[Path]:
+    if not names or not root.is_dir():
+        return []
+    matches = []
+    for directory, subdirectories, files in os.walk(root):
+        relative = Path(directory).relative_to(root)
+        matches.extend(relative / name for name in (*subdirectories, *files) if name in names)
+        subdirectories[:] = [name for name in subdirectories if name not in names]
+    return sorted(matches)
+
+
+def _merge_missing_entries(source: Path, destination: Path) -> None:
+    _assert_no_reparse_points(source, "unmanaged preserved content")
+    _assert_no_reparse_points(destination, "unmanaged preserved content")
+    if source.is_dir():
+        if destination.exists() and not destination.is_dir():
+            return
+        destination.mkdir(parents=True, exist_ok=True)
+        for child in source.iterdir():
+            if child.name not in IGNORED_TREE_NAMES and child.suffix not in IGNORED_TREE_SUFFIXES:
+                _merge_missing_entries(child, destination / child.name)
+    elif source.is_file() and not destination.exists():
+        _atomic_write(destination, source.read_bytes(), mode=stat.S_IMODE(source.stat().st_mode))
+
+
 def preserve_unmanaged_entries(
     source_root: Path,
     dest_root: Path,
     names: set[str] | None,
     *,
     replace: bool = False,
+    merge: bool = False,
 ) -> None:
     """Copy unmanaged names without following links. Caller owns dest_root."""
-    for name in sorted(names or ()):
-        previous = source_root / name
-        restored = dest_root / name
-        if not previous.exists():
+    for relative in unmanaged_paths(source_root, names):
+        previous = source_root / relative
+        restored = dest_root / relative
+        if merge:
+            _merge_missing_entries(previous, restored)
             continue
         if restored.exists() and not replace:
             continue
         _assert_no_reparse_points(previous, "unmanaged preserved content")
         if restored.exists():
             _remove_fs_entry(restored, "unmanaged preserved content")
-        dest_root.mkdir(parents=True, exist_ok=True)
+        restored.parent.mkdir(parents=True, exist_ok=True)
         if previous.is_dir():
             shutil.copytree(
                 previous,
@@ -800,38 +919,29 @@ def unmanaged_transaction_residue(target: Path, stash: Path, names: set[str] | N
         return False
     if _tree_files(target, names):
         return False
-    leftover = [name for name in sorted(names or ()) if (target / name).exists()]
+    leftover = unmanaged_paths(target, names)
     if leftover:
         return all((stash / name).exists() for name in leftover)
-    return any((stash / name).exists() for name in (names or ()))
+    return bool(unmanaged_paths(stash, names))
 
 
-def stash_unmanaged_entries(target: Path, names: set[str] | None, dest: Path) -> Path | None:
+def stash_unmanaged_entries(
+    target: Path, names: set[str] | None, dest: Path, *, refresh_managed_target: bool = False,
+) -> Path | None:
     if not names or not target.is_dir():
         return None
+    if refresh_managed_target and _tree_files(target, names):
+        _remove_fs_entry(dest, "unmanaged recovery copy")
     if dest.exists() and unmanaged_transaction_residue(target, dest, names):
         return dest
-    wrote = False
-    for name in names:
-        if not (target / name).exists():
-            continue
-        dest.mkdir(parents=True, exist_ok=True)
-        preserve_unmanaged_entries(target, dest, {name})
-        wrote = True
-    return dest if wrote else None
-
-
-def capture_unmanaged_for_restore(target: Path, stash: Path, names: set[str] | None) -> Path | None:
-    if not target.is_dir():
+    if not unmanaged_paths(target, names):
         return None
-    parked = stash_unmanaged_entries(target, names, stash)
-    if unmanaged_transaction_residue(target, stash, names):
-        shutil.rmtree(target)
-    return parked
+    preserve_unmanaged_entries(target, dest, names)
+    return dest
 
 
 def unmanaged_putback_complete(stash: Path, target: Path, names: set[str] | None) -> bool:
-    for name in names or ():
+    for name in unmanaged_paths(stash, names):
         source = stash / name
         if not source.exists():
             continue
@@ -892,9 +1002,9 @@ def _copy_directory_atomic(
             if not target.is_dir():
                 raise InstallError(f"Managed target is not a directory: {target}")
             _replace_directory(target, parked)
+            preserve_unmanaged_entries(parked, temporary, preserve_names)
         _replace_directory(temporary, target)
         if parked.exists():
-            preserve_unmanaged_entries(parked, target, preserve_names)
             shutil.rmtree(parked)
     except BaseException:
         if parked.exists() and not target.exists():
@@ -938,8 +1048,9 @@ def _directory_diff(source: Path, target: Path, source_label: str, target_label:
     return output
 
 
-def render_diff(codex_home: Path, plan: dict[str, Any], repo_root: Path = REPO_ROOT) -> str:
-    manifest = _load_manifest(repo_root)
+def render_diff(codex_home: Path, plan: dict[str, Any], repo_root: Path = REPO_ROOT, *,
+                platform: str = "codex") -> str:
+    manifest = _load_manifest(repo_root, platform=platform)
     output: list[str] = []
     for action in plan["actions"]:
         if action["desired"] is None:
@@ -994,6 +1105,8 @@ def _backup_current(
         "directories": {},
         "blocks": {},
     }
+    if state is not None and "schema_version" not in state and manifest["platform"] == "claude":
+        metadata["previous_state_text"] = _state_path(codex_home).read_bytes().decode("utf-8")
 
     for item in manifest["managed_directories"]:
         if ("directory", item["target"]) not in changed_targets:
@@ -1025,6 +1138,8 @@ def _backup_current(
             "end": item["end"],
             "insert_before": item.get("insert_before"),
             "previous": located.text if located else None,
+            "created_file": not target.exists(),
+            **({"mode": stat.S_IMODE(target.stat().st_mode)} if target.exists() and os.name != "nt" else {}),
         }
 
     _atomic_write(backup_root / "backup.json", json.dumps(metadata, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
@@ -1095,18 +1210,31 @@ def _validate_backup_metadata(
     if type(schema_version) is not int or schema_version not in {1, 2, 3}:
         raise InstallError(f"Unsupported backup metadata schema: {metadata_path}")
     expected_fields = BACKUP_FIELDS_V1 if schema_version == 1 else BACKUP_FIELDS_V2
+    if schema_version == 3 and manifest["platform"] == "claude" and "previous_state_text" in metadata:
+        expected_fields = expected_fields | {"previous_state_text"}
     if set(metadata) != expected_fields:
         raise InstallError(f"Invalid backup metadata fields: {metadata_path}")
     if schema_version >= 2:
         stored_manifest = metadata["manifest"]
         if not isinstance(stored_manifest, dict):
             raise InstallError(f"Invalid backup manifest: {metadata_path}")
-        manifest = _validate_manifest(stored_manifest)
+        manifest = _validate_manifest(stored_manifest, platform=manifest["platform"])
     previous_state = metadata["previous_state"]
     if previous_state is not None:
         if not isinstance(previous_state, dict):
             raise InstallError(f"Invalid previous installation state: {metadata_path}")
-        metadata["previous_state"] = _validate_state(previous_state, metadata_path)
+        if manifest["platform"] == "claude" and "schema_version" not in previous_state:
+            _manual_claude_state(previous_state, metadata_path)
+        else:
+            _validate_state(previous_state, metadata_path, platform=manifest["platform"])
+    if "previous_state_text" in metadata:
+        text = metadata["previous_state_text"]
+        try:
+            matching_state = isinstance(text, str) and json.loads(text) == previous_state
+        except ValueError:
+            matching_state = False
+        if previous_state is None or "schema_version" in previous_state or not matching_state:
+            raise InstallError(f"Invalid legacy installation state text: {metadata_path}")
 
     directories = metadata["directories"]
     if not isinstance(directories, dict):
@@ -1129,7 +1257,11 @@ def _validate_backup_metadata(
     block_fields = {"target", "begin", "end", "insert_before", "previous"}
     for key, entry in blocks.items():
         item = allowed_blocks.get(key) if isinstance(key, str) else None
-        if item is None or not isinstance(entry, dict) or set(entry) != block_fields:
+        if (item is None or not isinstance(entry, dict)
+                or set(entry) - {"created_file", "mode"} != block_fields
+                or type(entry.get("created_file", False)) is not bool
+                or ("mode" in entry and (type(entry["mode"]) is not int or not 0 <= entry["mode"] <= 0o7777))
+                or (entry.get("created_file") and entry["previous"] is not None)):
             raise InstallError(f"Invalid backup block entry: {key!r}")
         for field in ("target", "begin", "end", "insert_before"):
             if entry[field] != item.get(field):
@@ -1142,6 +1274,7 @@ def _validate_backup_metadata(
 def _load_backup_metadata(
     backup_root: Path,
     repo_root: Path = REPO_ROOT,
+    *, platform: str = "codex",
 ) -> tuple[dict[str, Any], dict[str, Any]]:
     metadata_path = backup_root / "backup.json"
     _assert_no_reparse_points(metadata_path, "backup metadata")
@@ -1153,9 +1286,9 @@ def _load_backup_metadata(
         stored_manifest = metadata.get("manifest")
         if not isinstance(stored_manifest, dict):
             raise InstallError(f"Invalid backup manifest: {metadata_path}")
-        manifest = _validate_manifest(stored_manifest)
+        manifest = _validate_manifest(stored_manifest, platform=platform)
     else:
-        manifest = _load_manifest(repo_root)
+        manifest = _load_manifest(repo_root, platform=platform)
     metadata = _validate_backup_metadata(metadata, metadata_path, manifest)
     if schema_version == 3 or (backup_root / "integrity.json").exists():
         integrity_path = backup_root / "integrity.json"
@@ -1261,7 +1394,7 @@ def _action_digest(home: Path, action: dict[str, Any], manifest: dict[str, Any])
     return _sha256(located.text.replace("\r\n", "\n").encode()) if located else None
 
 
-def recover(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+def recover(codex_home: Path, repo_root: Path = REPO_ROOT, *, platform: str = "codex") -> dict[str, Any]:
     home = _validated_codex_home(codex_home)
     with installation_lock(home):
         path = _safe_target(home, TRANSACTION_NAME)
@@ -1272,7 +1405,7 @@ def recover(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                 or type(record["schema_version"]) is not int or record["schema_version"] != 1):
             raise InstallError("Invalid transaction record")
         backup = _validated_backup_root(home, Path(record["backup"]))
-        metadata, manifest = _load_backup_metadata(backup, repo_root)
+        metadata, manifest = _load_backup_metadata(backup, repo_root, platform=platform)
         if record["backup_digest"] != _sha256((backup / "backup.json").read_bytes()):
             raise InstallError("Transaction backup changed")
         actions = record["actions"]
@@ -1281,18 +1414,20 @@ def recover(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
             raise InstallError("Invalid transaction actions")
         block_items = {f"{b['target']}::{b['begin']}": b for b in manifest["managed_blocks"]}
         directories = {d["target"] for d in manifest["managed_directories"]}
-        parked_paths: list[Path] = []
+        parked_paths: list[tuple[Path, Path | None]] = []
         for action in actions:
             target = _safe_target(home, action["target"])
+            allowed = {action["current"], action["desired"]}
             if action["kind"] == "directory" and action["target"] in directories:
                 current = _tree_hash(target)
                 parked = target.with_name(f".{target.name}.harness-previous")
                 _assert_no_reparse_points(parked, "previous directory")
                 if parked.exists():
                     digest = _tree_hash(parked)
-                    if current is None and action["desired"] is not None and digest not in {action["current"], action["desired"]}:
-                        raise InstallError("Previous directory changed; recovery refused")
-                    parked_paths.append(parked)
+                    restore_live = current is None and digest in allowed and action["target"] in metadata["directories"]
+                    parked_paths.append((parked, target if restore_live else None))
+                    if restore_live:
+                        allowed.add(None)
             elif action["kind"] == "block":
                 item = block_items.get(f"{action['target']}::{action['begin']}")
                 if item is None:
@@ -1301,16 +1436,12 @@ def recover(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                 current = _sha256(located.text.replace("\r\n", "\n").encode()) if located else None
             else:
                 raise InstallError("Unknown transaction target")
-            allowed = {action["current"], action["desired"]}
-            if action["kind"] == "directory" and parked.exists() and action["target"] in metadata["directories"]:
-                allowed.add(None)  # interruption between the two directory renames
             if current not in allowed:
                 raise InstallError(f"Managed content changed since interruption; recovery refused: {action['target']}")
         # All content and backup checks precede writes. Preserve outside-block edits.
-        for parked in parked_paths:
-            retained = Path(tempfile.mkdtemp(prefix="interrupted-", dir=backup))
-            _replace_directory(parked, retained / parked.name)
-        _restore_backup(home, backup, repo_root)
+        for parked, live in parked_paths:
+            settle_parked_directory(backup, parked, live)
+        _restore_backup(home, backup, repo_root, platform=platform)
         _finish_transaction(home)
         return {"recovered_from": str(backup), "previous_version": (metadata["previous_state"] or {}).get("harness_version")}
 
@@ -1318,18 +1449,18 @@ def recover(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
 def apply_plan(
     codex_home: Path, expected_plan: str, adopt_existing: bool = False,
     repo_root: Path = REPO_ROOT, *, allow_removals: bool = False,
-    skipped_skills: list[str] | None = None,
+    skipped_skills: list[str] | None = None, platform: str = "codex",
 ) -> dict[str, Any]:
     # Reject stale plans and selection changes before even creating the lock file.
     # _apply_plan rebuilds the plan under the lock to catch intervening changes.
-    plan = build_plan(codex_home, repo_root, skipped_skills=skipped_skills)
+    plan = build_plan(codex_home, repo_root, skipped_skills=skipped_skills, platform=platform)
     if plan["plan_id"] != expected_plan:
         raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
     with installation_lock(codex_home):
         try:
             return _apply_plan(
                 codex_home, expected_plan, adopt_existing, repo_root,
-                allow_removals=allow_removals, skipped_skills=plan["skipped_skills"],
+                allow_removals=allow_removals, skipped_skills=plan["skipped_skills"], platform=platform,
             )
         except OSError as exc:
             raise InstallError(f"Installation preparation failed; check transaction status: {exc}") from exc
@@ -1340,10 +1471,10 @@ def _apply_plan(
     expected_plan: str,
     adopt_existing: bool = False,
     repo_root: Path = REPO_ROOT,
-    *, allow_removals: bool = False, skipped_skills: list[str] | None = None,
+    *, allow_removals: bool = False, skipped_skills: list[str] | None = None, platform: str = "codex",
 ) -> dict[str, Any]:
     codex_home = _validated_codex_home(codex_home)
-    plan = build_plan(codex_home, repo_root, skipped_skills=skipped_skills)
+    plan = build_plan(codex_home, repo_root, skipped_skills=skipped_skills, platform=platform)
     if plan["plan_id"] != expected_plan:
         raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
     conflicts = [action for action in plan["actions"] if action["status"] == "conflict"]
@@ -1358,16 +1489,16 @@ def _apply_plan(
         raise InstallError("Retired components require explicit --allow-removals")
 
     skipped_skills = plan["skipped_skills"]
-    manifest = select_skill_manifest(_load_manifest(repo_root), skipped_skills)
-    previous_state = _load_state(codex_home)
+    manifest = select_skill_manifest(_load_manifest(repo_root, platform=platform), skipped_skills)
+    previous_state, raw_previous_state = _read_state(codex_home, platform)
     if (previous_state is not None and previous_state["harness_version"] == plan["harness_version"]
-            and previous_state["schema_version"] == 2
+            and raw_previous_state.get("schema_version") == 2
             and previous_state["skipped_skills"] == skipped_skills
             and all(a["status"] == "unchanged" for a in plan["actions"])):
         return {"plan_id": plan["plan_id"], "backup": previous_state["last_backup"],
                 "harness_version": plan["harness_version"], "unchanged": True}
     manifest = _effective_manifest(codex_home, manifest, previous_state, repo_root)
-    backup = _backup_current(codex_home, repo_root, manifest, previous_state, plan["actions"])
+    backup = _backup_current(codex_home, repo_root, manifest, raw_previous_state, plan["actions"])
     _start_transaction(codex_home, backup, plan["actions"])
 
     try:
@@ -1381,12 +1512,7 @@ def _apply_plan(
                 continue
             if action["status"] == "remove":
                 target = _safe_target(codex_home, item["target"])
-                parked = target.with_name(f".{target.name}.harness-previous")
-                _assert_no_reparse_points(parked, "previous directory")
-                if parked.exists():
-                    raise InstallError("Previous directory requires recovery")
-                _replace_directory(target, parked)
-                shutil.rmtree(parked)
+                retire_directory(target)
                 continue
             source = _safe_source(repo_root, item["source"])
             target = _safe_target(codex_home, item["target"])
@@ -1417,7 +1543,7 @@ def _apply_plan(
                 text = _upsert_block(text, item, body)
                 changed = True
             if changed:
-                _atomic_write(target, text.encode("utf-8"))
+                _atomic_write(target, text.encode("utf-8"), preserve_mode=True)
 
         # Check the original plan while it still contains retired targets.
         for action in plan["actions"]:
@@ -1426,6 +1552,7 @@ def _apply_plan(
 
         new_state = {
             "schema_version": 2,
+            **({"platform": platform} if platform != "codex" else {}),
             "skipped_skills": skipped_skills,
             "harness_version": manifest["harness_version"],
             "installed_at": datetime.now(UTC).isoformat(),
@@ -1442,7 +1569,7 @@ def _apply_plan(
         }
         _atomic_write(_state_path(codex_home), json.dumps(new_state, ensure_ascii=False, indent=2).encode("utf-8") + b"\n")
         verified = build_plan(
-            codex_home, repo_root, _in_transaction=True, skipped_skills=skipped_skills,
+            codex_home, repo_root, _in_transaction=True, skipped_skills=skipped_skills, platform=platform,
         )
         not_clean = [action for action in verified["actions"] if action["status"] != "unchanged"]
         intended = {(a["kind"], a["target"], a.get("begin")): a["desired"] for a in plan["actions"]}
@@ -1452,7 +1579,7 @@ def _apply_plan(
             raise InstallError("Post-install verification failed")
     except BaseException as exc:
         try:
-            _restore_backup(codex_home, backup, repo_root)
+            _restore_backup(codex_home, backup, repo_root, platform=platform)
             _finish_transaction(codex_home)
         except Exception as restore_exc:
             raise InstallError(f"Installation failed and automatic restore also failed: {restore_exc}") from exc
@@ -1463,10 +1590,11 @@ def _apply_plan(
     return {"plan_id": plan["plan_id"], "backup": str(backup), "harness_version": manifest["harness_version"]}
 
 
-def _restore_backup(codex_home: Path, backup_root: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any] | None:
+def _restore_backup(codex_home: Path, backup_root: Path, repo_root: Path = REPO_ROOT, *,
+                    platform: str = "codex") -> dict[str, Any] | None:
     codex_home = _validated_codex_home(codex_home)
     backup_root = _validated_backup_root(codex_home, backup_root)
-    metadata, manifest = _load_backup_metadata(backup_root, repo_root)
+    metadata, manifest = _load_backup_metadata(backup_root, repo_root, platform=platform)
 
     directory_operations: list[tuple[Path, Path | None]] = []
     for relative, entry in metadata.get("directories", {}).items():
@@ -1478,7 +1606,7 @@ def _restore_backup(codex_home: Path, backup_root: Path, repo_root: Path = REPO_
         source = _validated_backup_source(backup_root, entry["backup"]) if entry["present"] else None
         directory_operations.append((target, source))
 
-    block_outputs: list[tuple[Path, str]] = []
+    block_outputs: list[tuple[Path, str | None, int | None]] = []
     block_items = {f"{item['target']}::{item['begin']}": item for item in manifest["managed_blocks"]}
     grouped: dict[str, list[tuple[dict[str, Any], dict[str, Any]]]] = {}
     for key, entry in metadata.get("blocks", {}).items():
@@ -1488,49 +1616,54 @@ def _restore_backup(codex_home: Path, backup_root: Path, repo_root: Path = REPO_
         target = _safe_target(codex_home, relative)
         text = _read_text_or_empty(target)
         for item, entry in reversed(entries):
-            text = _remove_or_restore_block(text, item, entry.get("previous"))
-        block_outputs.append((target, text))
+            text = _remove_or_restore_block(text, item, entry.get("previous"), exact="previous_state_text" in metadata)
+        remove_created = any(entry.get("created_file") for _, entry in entries) and text in {"", "\n", "\r\n"}
+        mode = next((entry["mode"] for _, entry in entries if "mode" in entry), None)
+        block_outputs.append((target, None if remove_created else text, mode))
 
     for target, source in directory_operations:
         if source is not None:
             _copy_directory_atomic(source, target)
         elif target.exists():
-            shutil.rmtree(target)
-    for target, text in block_outputs:
-        _atomic_write(target, text.encode("utf-8"))
+            retire_directory(target)
+    for target, text, mode in block_outputs:
+        if text is None:
+            target.unlink(missing_ok=True)
+        else:
+            _atomic_write(target, text.encode("utf-8"), preserve_mode=True, mode=mode)
 
     for target, source in directory_operations:
         if _tree_hash(target) != (_tree_hash(source) if source else None):
             raise InstallError(f"Restored directory verification failed: {target}")
-    for target, text in block_outputs:
-        if _read_text_or_empty(target) != text:
+    for target, text, _ in block_outputs:
+        if (text is None and target.exists()) or (text is not None and _read_text_or_empty(target) != text):
             raise InstallError(f"Restored block verification failed: {target}")
 
     previous_state = metadata.get("previous_state")
     if previous_state is None:
         _state_path(codex_home).unlink(missing_ok=True)
     else:
-        _atomic_write(
-            _state_path(codex_home),
-            json.dumps(previous_state, ensure_ascii=False, indent=2).encode("utf-8") + b"\n",
-        )
+        text = metadata.get("previous_state_text")
+        if text is None:
+            text = json.dumps(previous_state, ensure_ascii=False, indent=2) + "\n"
+        _atomic_write(_state_path(codex_home), text.encode("utf-8"))
     return previous_state
 
 
-def rollback(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+def rollback(codex_home: Path, repo_root: Path = REPO_ROOT, *, platform: str = "codex") -> dict[str, Any]:
     with installation_lock(codex_home):
-        return _rollback(codex_home, repo_root)
+        return _rollback(codex_home, repo_root, platform=platform)
 
 
-def _rollback(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
+def _rollback(codex_home: Path, repo_root: Path = REPO_ROOT, *, platform: str = "codex") -> dict[str, Any]:
     codex_home = _validated_codex_home(codex_home)
-    _ensure_idle(codex_home)
-    state = _load_state(codex_home)
-    if state is None or not state.get("last_backup"):
+    _ensure_idle(codex_home, platform=platform)
+    state, raw_state = _read_state(codex_home, platform)
+    if state is None or "schema_version" not in raw_state or not state.get("last_backup"):
         raise InstallError("No installed release is available to roll back")
 
     backup_root = _validated_backup_root(codex_home, Path(state["last_backup"]))
-    metadata, manifest = _load_backup_metadata(backup_root, repo_root)
+    metadata, manifest = _load_backup_metadata(backup_root, repo_root, platform=platform)
     changed_targets: list[str] = []
     for item in manifest["managed_directories"]:
         expected = state["directories"].get(item["target"])
@@ -1560,15 +1693,16 @@ def _rollback(codex_home: Path, repo_root: Path = REPO_ROOT) -> dict[str, Any]:
                         "current": state["blocks"].get(key), "desired": desired, "status": "update"})
     undo = _backup_current(codex_home, repo_root, manifest, state, actions)
     _start_transaction(codex_home, undo, actions)
-    previous_state = _restore_backup(codex_home, backup_root, repo_root)
+    previous_state = _restore_backup(codex_home, backup_root, repo_root, platform=platform)
     _finish_transaction(codex_home)
     return {"restored_from": str(backup_root), "previous_version": (previous_state or {}).get("harness_version")}
 
 
-def _print_plan(plan: dict[str, Any]) -> None:
+def _print_plan(plan: dict[str, Any], *, platform: str = "codex") -> None:
     print(f"Plan ID: {plan['plan_id']}")
     print(f"Harness version: {plan['harness_version']}")
-    print(f"Codex home: {plan['codex_home']}")
+    label = "Claude Code" if platform == "claude" else "Codex"
+    print(f"{label} home: {plan[f'{platform}_home']}")
     print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
     for action in plan["actions"]:
         suffix = f" [{action['begin']}]" if action["kind"] == "block" else ""
@@ -1586,10 +1720,10 @@ def print_project_reconciliation_notice(repo_root: Path) -> None:
     )
 
 
-def main(argv: list[str] | None = None) -> int:
-    parser = argparse.ArgumentParser(description=__doc__)
+def main(argv: list[str] | None = None, *, platform: str = "codex") -> int:
+    parser = argparse.ArgumentParser(description=f"Install the {platform} PAH adapter.")
     parser.add_argument("command", choices=("plan", "apply", "rollback", "recover"))
-    parser.add_argument("--codex-home", type=Path, required=True)
+    parser.add_argument(f"--{platform}-home", dest="tool_home", type=Path, required=True)
     parser.add_argument("--expected-plan")
     parser.add_argument("--adopt-existing", action="store_true")
     parser.add_argument("--show-diff", action="store_true")
@@ -1603,21 +1737,22 @@ def main(argv: list[str] | None = None) -> int:
 
     try:
         if args.command == "plan":
-            plan = build_plan(args.codex_home, skipped_skills=args.skipped_skills)
-            _print_plan(plan)
+            plan = build_plan(args.tool_home, skipped_skills=args.skipped_skills, platform=platform)
+            _print_plan(plan, platform=platform)
             if args.show_diff:
-                rendered = render_diff(args.codex_home, plan)
+                rendered = render_diff(args.tool_home, plan, platform=platform)
                 print("\n" + (rendered if rendered else "No managed differences."))
         elif args.command == "apply":
             if not args.expected_plan:
                 parser.error("apply requires --expected-plan")
             result = apply_plan(
-                args.codex_home, args.expected_plan, args.adopt_existing,
-                allow_removals=args.allow_removals, skipped_skills=args.skipped_skills,
+                args.tool_home, args.expected_plan, args.adopt_existing,
+                allow_removals=args.allow_removals, skipped_skills=args.skipped_skills, platform=platform,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
-            result = recover(args.codex_home) if args.command == "recover" else rollback(args.codex_home)
+            operation = recover if args.command == "recover" else rollback
+            result = operation(args.tool_home, platform=platform)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         if args.command in {"plan", "apply"}:
             print_project_reconciliation_notice(REPO_ROOT)

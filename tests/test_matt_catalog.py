@@ -1,4 +1,4 @@
-"""Complete offline coverage and rejection of damaged or incomplete imports."""
+"""Selective upstream delivery, retirement, and offline resource integrity."""
 from __future__ import annotations
 
 import importlib.util
@@ -39,22 +39,28 @@ class MattCatalogTests(unittest.TestCase):
                 self.assertEqual(expected if attributes else expected.replace(b"\n", b"\r\n"),
                                  target.read_bytes())
 
-    def test_catalog_expansion_preserves_selection_native_providers_and_rollback(self):
+    def test_catalog_migration_preserves_selection_native_providers_and_rollback(self):
         original_names = {
             "pre-commit-review", "work-governance", "grill-with-docs", "project-memory",
             "project-adapter", "bounded-subagent-orchestration", "independent-review",
             "trellis-requirement-routing", "setup-project", "to-spec", "to-tickets",
             "matt-implement", "implement-spec", "matt-handoff", "retro", "diagnosing-bugs",
-            "tdd", "codebase-design", "improve-codebase-architecture", "prototype",
+            "tdd", "codebase-design", "improve-codebase-architecture", "prototype", "ask-matt",
         }
         with TemporaryDirectory() as temporary:
             previous = Path(temporary) / "previous"
             shutil.copytree(ROOT / "src", previous / "src")
             shutil.copytree(ROOT / "harness", previous / "harness")
+            retired = previous / "src/codex/skills/ask-matt/SKILL.md"
+            retired.parent.mkdir()
+            retired.write_bytes(b"previous managed method")
             for path in (previous / "harness").glob("*manifest.json"):
                 manifest = json.loads(path.read_text(encoding="utf-8"))
                 manifest["managed_directories"] = [item for item in manifest["managed_directories"]
                     if Path(item["target"]).name in original_names]
+                manifest["managed_directories"].append({
+                    "source": "src/codex/skills/ask-matt", "target": "skills/ask-matt",
+                })
                 path.write_text(json.dumps(manifest), encoding="utf-8")
             for platform in ("codex", "omp", "agy", "pi"):
                 with self.subTest(platform=platform):
@@ -76,18 +82,21 @@ class MattCatalogTests(unittest.TestCase):
                     with patch.object(installer, loader, return_value=old_manifest):
                         plan = installer.build_plan(home, previous, skipped_skills=["prototype"])
                         installer.apply_plan(home, plan["plan_id"], repo_root=previous, skipped_skills=["prototype"])
-                    self.assertEqual(19, len(installer._load_state(home)["directories"]))
+                    self.assertEqual(20, len(installer._load_state(home)["directories"]))
                     plan = installer.build_plan(home, ROOT)
                     self.assertEqual(["prototype"], plan["skipped_skills"])
-                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                    self.assertTrue(any(action["target"] == "skills/ask-matt" and action["status"] == "remove"
+                                        for action in plan["actions"]))
+                    with self.assertRaisesRegex(RuntimeError, "allow-removals"):
+                        installer.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, allow_removals=True)
                     state = installer._load_state(home)
                     current_manifest = json.loads(
                         (ROOT / "harness" / manifest_name).read_text(encoding="utf-8"))
                     self.assertEqual(len(current_manifest["managed_directories"]) - 1,
                                      len(state["directories"]))
-                    for name in ("ask-matt", "wayfinder", "teach", "chief-of-staff", "software-factory",
-                                 "setup-pre-commit"):
-                        self.assertTrue((home / "skills" / name / "SKILL.md").is_file())
+                    self.assertTrue((home / "skills/teach/SKILL.md").is_file())
+                    self.assertFalse((home / "skills/ask-matt").exists())
                     VERIFY.validate_snapshot(home / "skills" / VERIFY.SNAPSHOT)
                     self.assertTrue(all(a["status"] == "unchanged"
                                         for a in installer.build_plan(home, ROOT)["actions"]))
@@ -95,32 +104,30 @@ class MattCatalogTests(unittest.TestCase):
                     installer.rollback(home)
                     state = installer._load_state(home)
                     self.assertEqual(["prototype"], state["skipped_skills"])
-                    self.assertEqual(19, len(state["directories"]))
-                    self.assertFalse((home / "skills/ask-matt").exists())
-                    self.assertFalse((home / "skills/software-factory").exists())
+                    self.assertEqual(20, len(state["directories"]))
+                    self.assertEqual(retired.read_bytes(), (home / "skills/ask-matt/SKILL.md").read_bytes())
+                    self.assertFalse((home / "skills/teach").exists())
                     self.assertEqual(b"native provider", native.read_bytes())
 
-    def test_all_pinned_skills_and_resources_are_delivered(self):
+    def test_retained_resources_have_pinned_provenance(self):
         catalog = VERIFY.validate_repository(ROOT)
-        self.assertEqual(39, len(catalog["skills"]))
-        counts = {group: sum(s["group"] == group for s in catalog["skills"])
-                  for group in ("engineering", "productivity", "in-progress", "misc")}
-        self.assertEqual({"engineering": 20, "productivity": 7, "in-progress": 8, "misc": 4}, counts)
+        self.assertIn("skills/productivity/teach/SKILL.md", {item["upstream"] for item in catalog["files"]})
+        self.assertNotIn("skills", catalog)
 
     def test_snapshot_damage_cannot_pass_as_complete(self):
-        for damage in ("missing_resource", "changed_template", "unmapped_skill", "extra_entrypoint", "escape"):
+        for damage in ("missing_resource", "changed_template", "unmapped_resource", "extra_entrypoint", "escape"):
             with self.subTest(damage=damage), TemporaryDirectory() as temporary:
                 snapshot = Path(temporary) / "snapshot"
                 shutil.copytree(SOURCE, snapshot)
                 index = snapshot / "catalog.json"
                 catalog = json.loads(index.read_text(encoding="utf-8"))
                 if damage == "missing_resource":
-                    (snapshot / "skills/engineering/ask-matt/PHASE-BOUNDARIES.md").unlink()
+                    (snapshot / "skills/productivity/teach/MISSION-FORMAT.md").unlink()
                 elif damage == "changed_template":
                     path = snapshot / "skills/engineering/wizard/template.sh"
                     path.write_bytes(path.read_bytes() + b"echo changed\n")
-                elif damage == "unmapped_skill":
-                    catalog["skills"] = [s for s in catalog["skills"] if s["name"] != "wayfinder"]
+                elif damage == "unmapped_resource":
+                    catalog["files"] = catalog["files"][:-1]
                     index.write_text(json.dumps(catalog), encoding="utf-8")
                 elif damage == "extra_entrypoint":
                     (snapshot / "SKILL.md").write_text("unadapted entry", encoding="utf-8")

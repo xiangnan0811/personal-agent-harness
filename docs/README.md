@@ -27,8 +27,7 @@ requirements, and quick installation.
   reuse one authority and apply only authorized pointers and exclusions.
 - [Tool coverage](../src/codex/skills/project-adapter/references/tool-coverage.md):
   OMP, Codex, Claude Code, AGY, Pi, and T3 Code host discovery/equivalence
-  evidence. Source installers cover Codex/OMP/AGY/Pi; manual read-by-path is not
-  native discovery.
+  evidence for native discovery and explicitly labeled manual consumption.
 - [Specification](../src/codex/skills/work-governance/references/specification.md),
   [ticket slicing](../src/codex/skills/work-governance/references/ticket-slicing.md),
   [handoff](../src/codex/skills/work-governance/references/handoff.md), and
@@ -36,16 +35,15 @@ requirements, and quick installation.
   methods share existing authority rather than creating a second specification
   or changelog system.
 
-The [48-skill catalog](../README.md#what-it-provides) includes optional explicit
+The [shared catalog](../README.md#what-it-provides) includes optional explicit
 commands and model-eligible methods. Scratch is disposable project-local process
 output; `.agent-state/` is separate project-local continuation; memory/profile
 caches retain global defaults. See installation for selection and storage details.
 
-The [complete Matt catalog](../src/codex/skills/work-governance/references/matt-catalog.md)
-maps all 39 upstream skills, including experimental and frozen methods, to their
-local entrypoints and offline resources. The
-[compatibility rules](../src/codex/skills/work-governance/references/matt-compatibility.md)
-preserve native command names, current authority and task authorization.
+The [upstream notices](../src/codex/skills/work-governance/references/upstream-notices.md)
+record adopted Matt and pstack methods. The
+[legacy entrypoint map](../src/codex/skills/work-governance/references/matt-catalog.md)
+guides updates to active project references.
 
 ## Shared contract and acceptance cases
 
@@ -66,7 +64,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Installed skill references
 
-These are canonical shared sources used by all four installer manifests.
+These are canonical shared sources used by all five installer manifests.
 Installed references resolve from the loaded skill directory.
 
 - [Completion](../src/codex/skills/work-governance/references/completion.md):

@@ -31,7 +31,7 @@ restore the needed continuation material, never invent the prior agreement.
 
 Use uncertainty, dependencies and session needs, not file counts. Small work may
 execute directly. Medium work may remain in-session, use a spec or hand off
-directly. Large work may use spec → tickets → matt-implement/implement-spec. An
+directly. Large work may use spec → tickets → matt-implement. An
 explicit user route choice governs; none of these artifacts is a universal gate.
 
 For unfamiliar or large work, stage discovery and safe prototypes before dependent
@@ -42,10 +42,14 @@ approval pauses.
 
 When executing a dependency graph, validate missing/cyclic dependencies first,
 then work the ready frontier. Dispatch only separable, authorized scopes through
-supported host mechanisms; never overlap writers. Main owns shared contracts,
-integration and final evidence. Without suitable dispatch/isolation, execute the
+supported host mechanisms. Give each worker a baseline, disjoint write ownership,
+acceptance and return conditions. Main owns shared contracts, integration and
+final evidence. Without suitable dispatch/isolation, execute the
 same whole graph sequentially in the authorized workspace, not a reduced subset.
 Branch/worktree/commit/merge permissions are independent, not graph prerequisites.
+
+For comparative experiments, iterative optimization or an expressly unattended
+task, load [bounded runs](bounded-runs.md) for the applicable procedure.
 
 ## Planning and shared progress
 
@@ -64,6 +68,12 @@ and relevant uncommitted changes, decisions versus proposals, dependencies,
 completed work, verified/unrun checks, blockers, owner and next action together.
 Link existing specs and evidence rather than duplicating their contents. Update
 at material decisions, verification results and handoffs, not every edit.
+
+Apply a user correction to the current task as soon as it is understood. Mark the
+superseded decision, revisit dependent work and evidence, and carry the updated
+direction through authorized repairs. Keep the reason and evidence for a material
+choice in the existing work record if present. Promote a lasting decision only
+through the project's authorized documentation process.
 
 One executor maintains the shared record at a time. For pickup, use the exact
 record path or task identity; inspect the relevant scratch candidates if unknown,

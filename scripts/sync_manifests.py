@@ -2,8 +2,7 @@
 """Keep the platform manifests' managed skill directories in one place.
 
 `harness/manifest.json` (Codex) owns the canonical skill list. OMP, AGY,
-and Pi install the same generic skills and only differ in their extra entry
-surfaces (`managed_blocks` for OMP, AGY, and Pi). Their
+Pi and Claude Code install the same generic skills with host-specific blocks. Their
 `managed_directories` must therefore stay identical to the Codex list.
 
 Add or remove a skill in the Codex manifest, then run `--write` to propagate it,
@@ -21,12 +20,13 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 
 CANONICAL_PLATFORM = "codex"
-FOLLOWER_PLATFORMS = ("omp", "agy", "pi")
+FOLLOWER_PLATFORMS = ("omp", "agy", "pi", "claude")
 MANIFEST_RELATIVE = {
     "codex": "harness/manifest.json",
     "omp": "harness/omp-manifest.json",
     "agy": "harness/agy-manifest.json",
     "pi": "harness/pi-manifest.json",
+    "claude": "harness/claude-manifest.json",
 }
 
 

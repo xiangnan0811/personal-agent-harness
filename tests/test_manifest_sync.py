@@ -1,4 +1,4 @@
-"""Manifest synchronization: one canonical skill list, four platform manifests."""
+"""Manifest synchronization across the platform skill catalogs."""
 from __future__ import annotations
 
 import importlib.util
@@ -81,7 +81,7 @@ class ManifestSyncTests(unittest.TestCase):
     def test_write_preserves_platform_specific_fields(self) -> None:
         temporary, root = self.make_root()
         self.addCleanup(temporary.cleanup)
-        for name in ("omp-manifest.json", "agy-manifest.json", "pi-manifest.json"):
+        for name in ("omp-manifest.json", "agy-manifest.json", "pi-manifest.json", "claude-manifest.json"):
             with self.subTest(manifest=name):
                 before = json.loads((root / "harness" / name).read_text(encoding="utf-8"))
                 sync_manifests.write(root)

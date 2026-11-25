@@ -6,12 +6,10 @@ disable-model-invocation: true
 
 # Teach
 
-Read [compatibility](../work-governance/references/matt-compatibility.md), then the
-[complete pinned method](../work-governance/references/matt-skills/skills/productivity/teach/METHOD.md)
-and only its needed resources. Local rules below take precedence where they differ.
-
-Use the selected learning workspace and preserve existing lessons and learning
-records. The full method includes mission, sources, lessons, quizzes, reusable
-assets and learning-record formats. These are requested teaching deliverables,
-not disposable engineering scratch. Do not create a course in an unrelated
-repository or contact communities on the user's behalf.
+Start with what the learner needs to do. Explain through a concrete example and
+check understanding with a small exercise or retrieval prompt. For an explicit
+multi-session course, use the selected learning workspace and the optional
+[course method and formats](../work-governance/references/matt-skills/skills/productivity/teach/METHOD.md).
+Preserve existing lessons and learning records. Use HTML, recordings or shared
+assets when requested or useful to the authorized course. Keep a short
+explanation in conversation. External contact needs separate authorization.

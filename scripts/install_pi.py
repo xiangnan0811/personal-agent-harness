@@ -179,6 +179,7 @@ def _parked_dir(home: Path, action: dict[str, Any]) -> Path | None:
         return None
     target = ic._safe_target(home, action["target"])
     parked = target.with_name(f".{target.name}.harness-previous")
+    ic._assert_no_reparse_points(parked, "previous directory")
     return parked if parked.exists() else None
 
 
@@ -211,9 +212,10 @@ def _action_digest(home: Path, action: dict[str, Any], manifest: dict[str, Any] 
 
 
 def _assert_recoverable(
-    home: Path, actions: list[dict[str, Any]], manifest: dict[str, Any] | None = None
-) -> list[Path]:
-    parked_paths: list[Path] = []
+    home: Path, actions: list[dict[str, Any]], manifest: dict[str, Any] | None = None,
+    *, created: list[str] | tuple[str, ...] = (),
+) -> list[tuple[Path, Path | None]]:
+    parked_paths: list[tuple[Path, Path | None]] = []
     record_path = _transaction_path(home)
     record = ic._read_json(record_path) if record_path.exists() else {}
     backup = ic._lexical_absolute(Path(record["backup"])) if record.get("backup") else None
@@ -224,11 +226,16 @@ def _assert_recoverable(
         allowed = {action.get("current"), action.get("desired")}
         parked = _parked_dir(home, action)
         if parked is not None:
-            parked_paths.append(parked)
-            allowed.add(ic._tree_hash(parked, ignored_names=ignores))
-            allowed.add(None)
+            restore_live = current is None and ic._tree_hash(parked, ignored_names=ignores) in allowed
+            parked_paths.append((parked, ic._safe_target(home, action["target"]) if restore_live else None))
+            if restore_live:
+                allowed.add(None)
         if current in allowed:
             continue
+        if action["kind"] == "directory" and action["target"] in created:
+            target = ic._safe_target(home, action["target"])
+            if ic.unmanaged_paths(target, ignores) and not ic._tree_files(target, ignores):
+                continue
         stash = ic.recorded_unmanaged_stash(backup, stashes, action.get("target") or "")
         if (
             action.get("kind") == "directory"
@@ -240,16 +247,6 @@ def _assert_recoverable(
             f"Managed content changed since interruption; recovery refused: {action['target']}"
         )
     return parked_paths
-
-
-def _relocate_parked(backup: Path, parked_paths: list[Path]) -> None:
-    for parked in parked_paths:
-        retained = backup / "interrupted"
-        retained.mkdir(parents=True, exist_ok=True)
-        destination = retained / parked.name
-        if destination.exists():
-            shutil.rmtree(destination)
-        ic._replace_directory(parked, destination)
 
 
 def _unique_backup_dir(home: Path) -> Path:
@@ -499,6 +496,7 @@ def _append_retired_actions(
             continue
         path = ic._safe_target(home, target)
         current = ic._tree_hash(path, ignored_names=ignores) if path.exists() else None
+        unmanaged = bool(ic.unmanaged_paths(path, ignores))
         actions.append(
             {
                 "kind": "directory",
@@ -507,7 +505,8 @@ def _append_retired_actions(
                 "current": current,
                 "desired": None,
                 "expected": digest,
-                "status": "remove" if current == digest else "conflict",
+                "status": "remove" if current == digest and not unmanaged else "conflict",
+                **({"reason": "retired skill contains unmanaged entries"} if unmanaged else {}),
             }
         )
     for key, digest in state.get("blocks", {}).items():
@@ -641,7 +640,7 @@ def apply_plan(
                 target = ic._safe_target(home, action["target"])
                 if action["status"] == "remove":
                     if action["kind"] == "directory" and target.is_dir():
-                        shutil.rmtree(target)
+                        ic.retire_directory(target)
                     elif action["kind"] == "block" and target.is_file():
                         item = {
                             "begin": action["begin"],
@@ -703,8 +702,8 @@ def apply_plan(
         except BaseException as exc:
             try:
                 _write_transaction(home, backup, plan["actions"], restoring=True)
-                parked = [_parked_dir(home, action) for action in plan["actions"]]
-                _relocate_parked(backup, [path for path in parked if path is not None])
+                for parked, live in _assert_recoverable(home, plan["actions"], manifest, created=snapshot["created"]):
+                    ic.settle_parked_directory(backup, parked, live, preserve_names=_source_ignores(manifest))
                 _restore_backup(home, backup)
                 _apply_previous_state(home, previous_state)
                 _finish_transaction(home)
@@ -748,14 +747,17 @@ def _installed_matches_state(home: Path, state: dict[str, Any], manifest: dict[s
 
 def _restore_created_target(home: Path, backup: Path, relative: str, manifest: dict[str, Any]) -> None:
     target = ic._safe_target(home, relative)
+    ignores = _source_ignores(manifest)
+    if not target.exists():
+        _putback_unmanaged(home, backup, relative, ignores)
+        return
     if target.is_dir():
-        ignores = _source_ignores(manifest)
         stash = ic.unmanaged_stash_dir(backup, relative)
-        stored = ic.capture_unmanaged_for_restore(target, stash, ignores)
+        stored = ic.stash_unmanaged_entries(target, ignores, stash, refresh_managed_target=True)
         if stored is not None:
             _set_unmanaged_stash(home, relative, stored)
         if target.exists():
-            shutil.rmtree(target)
+            ic.retire_directory(target)
         _putback_unmanaged(home, backup, relative, ignores)
         return
     if not target.is_file():
@@ -862,20 +864,11 @@ def _restore_backup(home: Path, backup: Path) -> None:
     for relative, digest in snapshot.get("directories", {}).items():
         stored = backup / "directories" / relative
         target = ic._safe_target(home, relative)
-        stash = ic.unmanaged_stash_dir(backup, relative)
-        if target.is_dir():
-            parked = ic.capture_unmanaged_for_restore(target, stash, ignores)
-            if parked is not None:
-                _set_unmanaged_stash(home, relative, parked)
-        ic._copy_directory_atomic(stored, target, ignored_names=ignores, preserve_names=ignores)
+        ic._copy_directory_atomic(stored, target, ignored_names=ignores if target.exists() else None,
+                                  preserve_names=ignores)
         _putback_unmanaged(home, backup, relative, ignores)
         if ic._tree_hash(target, ignored_names=ignores) != ic._tree_hash(stored, ignored_names=ignores):
             raise InstallError(f"Restored directory verification failed: {relative}")
-    leftover = backup / "unmanaged"
-    if leftover.exists():
-        for stash in sorted({path.parent for path in leftover.rglob("*") if path.name in ignores}):
-            relative = stash.relative_to(leftover).as_posix()
-            _putback_unmanaged(home, backup, relative, ignores)
     for relative, digest in snapshot.get("files", {}).items():
         stored = backup / "files" / relative
         if not stored.is_file() or ic._sha256(stored.read_bytes()) != digest:
@@ -1007,8 +1000,10 @@ def recover(home: Path) -> dict[str, Any]:
         if not isinstance(actions, list):
             raise InstallError("Invalid transaction actions")
         _verify_snapshot(backup, metadata)
-        parked = _assert_recoverable(home, actions, metadata.get("manifest") or {})
-        _relocate_parked(backup, parked)
+        manifest = metadata.get("manifest") or {}
+        created = metadata.get("snapshot", {}).get("created", ())
+        for parked, live in _assert_recoverable(home, actions, manifest, created=created):
+            ic.settle_parked_directory(backup, parked, live, preserve_names=_source_ignores(manifest))
         _restore_backup(home, backup)
         _apply_previous_state(home, metadata.get("previous_state"))
         _finish_transaction(home)
@@ -1025,6 +1020,8 @@ def _print_plan(plan: dict[str, Any]) -> None:
     print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
     for action in plan["actions"]:
         suffix = f" [{action['begin']}]" if action["kind"] == "block" else ""
+        if reason := action.get("reason"):
+            suffix += f" ({reason})"
         print(f"- {action['status']:9} {action['kind']:9} {action['target']}{suffix}")
 
 

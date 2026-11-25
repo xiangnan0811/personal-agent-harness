@@ -7,11 +7,8 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout is source version **0.9.19**. The 48-entry catalog is available
-to all four installers; selected installations can contain fewer skills.
-Project setup procedures cover OMP, Codex, Claude Code, AGY, and Pi without a new
-global installer for Claude Code. Codex, OMP, AGY, and Pi installers are provided.
-Neither source editing nor setup inspection authorizes personal-home changes.
+This checkout targets **0.10.0**. All five installers share the same selected
+catalog. Project setup and home installation have separate scopes.
 
 ## Select a release
 
@@ -52,8 +49,7 @@ The Python installers still manage only their explicit tool homes. Successful
 procedure path to **stderr**; apply's JSON stdout remains parseable. The reminder
 does not establish project inspection or authorize edits. The executing agent
 performs that semantic work, also when all managed home actions are unchanged.
-Claude Code and other hosts use the same project procedure with their actual
-delivery/loading capabilities; no new global installer is implied.
+Verify the actual host's loading and precedence following the home operation.
 
 Report tool-home verification, project changes or inspected no-op, unresolved
 references/conflicts, and fresh-session loading evidence separately. Explicit
@@ -75,11 +71,15 @@ create that directory before planning. The harness does not install the coding
 tool or create its home; `plan` reports a platform-specific error for a missing
 directory and makes no changes.
 
-- First adoption of an existing managed target also requires `--adopt-existing`.
+- First adoption of an existing managed target also requires `--adopt-existing`,
+  including when its content already matches the candidate.
 - Later local changes to managed content are conflicts and are not overwritten.
 - Removing retired directories or marked blocks requires `--allow-removals` and
   the matching `--expected-plan`. Modified retired content is never removed
   automatically.
+- OMP, AGY and Pi report a retirement conflict when a skill contains unmanaged
+  entries such as `agents/`. Move the unmanaged content to a separately owned
+  location before replanning the retirement.
 - Overlapping, excluded, reserved, and non-canonical manifest targets are rejected
   before installation. Text outside managed blocks is preserved.
 
@@ -102,6 +102,40 @@ Windows PowerShell:
 python scripts/install_codex.py plan --codex-home "$HOME\.codex" --show-diff
 python scripts/install_codex.py apply --codex-home "$HOME\.codex" --expected-plan PLAN_ID
 ```
+
+### Claude Code
+
+Use the effective Claude Code config directory. The installer owns selected
+`skills/<name>` directories and a marked block in user `CLAUDE.md`. Settings,
+custom agents, commands, hooks, plugins and text outside the block belong to the user.
+
+```sh
+CLAUDE_PAH_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+python3 scripts/install_claude.py plan --claude-home "$CLAUDE_PAH_HOME" --show-diff
+python3 scripts/install_claude.py apply --claude-home "$CLAUDE_PAH_HOME" --expected-plan PLAN_ID
+python3 scripts/install_claude.py rollback --claude-home "$CLAUDE_PAH_HOME"
+```
+
+For PowerShell, set `$claudePahHome` from `$env:CLAUDE_CONFIG_DIR` or
+`Join-Path $HOME '.claude'`, then use `python` and `--claude-home "$claudePahHome"`.
+Use `recover` with the same home if an installation transaction was interrupted.
+
+The known 0.9.16 manual installation is recognized from its recorded source
+commit, tree hash algorithm and block markers. Plan verifies owned skill
+digests and the original managed block against the recorded baseline. A modified
+skill or block is a conflict. An unknown legacy schema, release or hash algorithm
+requires a separately verified baseline. The first managed backup includes the
+original manual state, skill payloads and block for rollback. Saved exclusions
+and unowned content remain in place. Review actual retirements and pass
+`--allow-removals` only for an approved plan. Afterward, check native user and
+project authority and invocation in a fresh session.
+
+Claude Code can discover and invoke a user skill while its native working-directory
+permissions still block `Read` on supporting files in the skill home. When a
+needed read is denied, approve that read interactively or use a session-scoped
+`--add-dir` for the needed skill directory with read-only tools in an authorized
+non-interactive check. Keep the active permission policy and record any missing
+reference. The installer does not grant file access.
 
 ### OMP
 
@@ -221,7 +255,7 @@ python scripts/install_pi.py apply --pi-home "$piHome" --expected-plan PLAN_ID
 
 ### T3 Code host
 
-T3 Code is a control surface, not a fifth installer target. All four installers
+T3 Code is a control surface. All five installers
 offer the optional `t3-code` skill for lightweight governance in T3 threads.
 It does not duplicate T3's host mechanics, replace per-provider adapters, or add
 T3 to required platforms. Skipping it leaves normal PAH routing intact. Read the
@@ -231,10 +265,9 @@ checks. `omp` remains standalone; no T3/ACP bridge is included.
 
 ## Select skills without replacing native providers
 
-The default catalog includes all 39 pinned Matt skills through 48 total harness
-entrypoints. See the [full name/status map](../../src/codex/skills/work-governance/references/matt-catalog.md).
-Experimental and frozen skills are included; their platform/dependency requirements
-still apply. Existing exclusions persist on upgrade. To restore every optional
+The default catalog delivers the integrated PAH workflow. Upgrades retire some
+legacy entrypoints. See the [migration map](../../src/codex/skills/work-governance/references/matt-catalog.md).
+Existing exclusions for retained names persist on upgrade. To restore every optional
 entrypoint, use `--all-skills` on both plan and apply. Skipping an entrypoint removes
 its discoverable wrapper; offline shared method resources remain available under
 the required reference owner so other methods do not lose their dependencies.
@@ -249,7 +282,7 @@ selection flags because they restore recorded state, not today's defaults.
 - Required shared-reference owners cannot be skipped: `work-governance`,
   `project-adapter`, `project-memory`, `independent-review`, `pre-commit-review`.
   Unknown, invalid, or path-like names are errors.
-- Without saved selection, all four installers include all skills, including
+- Without saved selection, all five installers include all skills, including
   on schema-1 upgrades. Harness `matt-handoff` and `matt-implement` are distinct
   from native `/handoff` and bundled `/implement`; both providers can remain
   available without aliases or replacement. Inspect any other provider overlaps
@@ -330,7 +363,8 @@ python3 scripts/install_codex.py rollback --codex-home "$HOME/.codex"
 ```
 
 For OMP, AGY, or Pi, use `install_omp.py` with `--omp-home`, `install_agy.py`
-with `--agy-home`, or `install_pi.py` with `--pi-home`. On Windows use `python`
+with `--agy-home`, `install_pi.py` with `--pi-home`, or `install_claude.py` with
+`--claude-home`. On Windows use `python`
 and the matching PowerShell home path.
 
 ### Backup protection and compatibility

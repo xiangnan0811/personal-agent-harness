@@ -6,10 +6,6 @@ disable-model-invocation: true
 
 # Matt Handoff
 
-Read [compatibility](../work-governance/references/matt-compatibility.md), then the
-[complete pinned method](../work-governance/references/matt-skills/skills/productivity/handoff/METHOD.md)
-and only its needed resources. Local rules below take precedence where they differ.
-
 Follow the [handoff method](../work-governance/references/handoff.md).
 Export only necessary agreement, current candidate/workspace evidence, authority
 pointers and next action to the separately protected recovery handoff location.

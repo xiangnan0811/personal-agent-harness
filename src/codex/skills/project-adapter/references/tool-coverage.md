@@ -1,6 +1,6 @@
 # Project tool coverage
 
-These are per-target inspection procedures, not a claim that all hosts were tested or that metadata fields are equivalent. Setup covers OMP, Codex, Claude Code, AGY, and Pi; only Codex, OMP, AGY, and Pi have source installers here. Use the target's observed help/diagnostics and authorized source labels; do not inspect unrelated credentials or full histories.
+Use the explicitly selected Codex, OMP, Claude Code, AGY or Pi installer and the target's observed help, diagnostics and source labels. Inspect only relevant sources and keep credentials and unrelated histories out of evidence.
 
 ## OMP
 
@@ -14,7 +14,7 @@ Use existing installer plan/apply interfaces for separately authorized delivery;
 
 ## Claude Code
 
-Inspect existing native project loading, ancestor instructions and source labels before adding an entrypoint. An existing `CLAUDE.md` can affect whether `AGENTS.md` fallback is selected. Fallback availability depends on the actual runtime/settings; never assume it or remove an entrypoint to force it. Reuse native loading of canonical authority when verified. Only a necessary authorized compatibility entrypoint should be a thin pointer. There is no new global Claude installer: reuse an available provider or establish exact host-supported delivery instructions from target diagnostics for separately authorized action.
+Use `install_claude.py` for separately authorized delivery. Pass the effective config directory with `--claude-home`. Skill discovery is native under `skills/<name>/SKILL.md`; the user block goes in `CLAUDE.md`. Inspect project and ancestor `CLAUDE.md`, imports and scoped rules before changing project entrypoints. Verify any `AGENTS.md` fallback with the actual runtime, or propose a thin authorized pointer to canonical authority. Discovery from initialization is distinct from ordinary-session loading and behavior.
 
 ## AGY
 

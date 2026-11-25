@@ -1,8 +1,10 @@
 from __future__ import annotations
 
 import copy
+import errno
 import importlib.util
 import json
+import shutil
 import sys
 import unittest
 from pathlib import Path
@@ -133,6 +135,156 @@ class SkillCoexistenceTests(unittest.TestCase):
                 installer.rollback(home)
                 for path, content in providers:
                     self.assertEqual(content, path.read_bytes())
+
+    def test_identical_foreign_content_still_requires_adoption(self) -> None:
+        cases = [(platform, installer, {}) for platform, installer in INSTALLERS.items()]
+        cases.append(("claude", INSTALLERS["codex"], {"platform": "claude"}))
+        for platform, installer, options in cases:
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                target = home / "skills/matt-handoff"
+                ignores = shutil.ignore_patterns("agents") if platform not in {"codex", "claude"} else None
+                shutil.copytree(ROOT / "src/codex/skills/matt-handoff", target, ignore=ignores)
+                plan = installer.build_plan(home, ROOT, **options)
+                action = next(action for action in plan["actions"] if action["target"] == "skills/matt-handoff")
+                self.assertEqual(action["current"], action["desired"])
+                self.assertEqual("adopt", action["status"])
+                with self.assertRaisesRegex(installer.InstallError, "adopt-existing"):
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, **options)
+                self.assertFalse((home / ".personal-agent-harness-state.json").exists())
+
+    def test_follower_retirement_keeps_unmanaged_subdirectories(self) -> None:
+        for platform in ("omp", "agy", "pi"):
+            installer = INSTALLERS[platform]
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                previous = self.install(installer, home)
+                personal = home / "skills/matt-handoff/agents/user.md"
+                personal.parent.mkdir()
+                personal.write_bytes(b"user content")
+                selection = ["matt-handoff"]
+                plan = installer.build_plan(home, ROOT, skipped_skills=selection)
+                action = next(action for action in plan["actions"] if action["target"] == "skills/matt-handoff")
+                self.assertEqual("conflict", action["status"])
+                with self.assertRaises(installer.InstallError):
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, skipped_skills=selection,
+                                         allow_removals=True)
+                self.assertEqual(b"user content", personal.read_bytes())
+                self.assertTrue((personal.parent.parent / "SKILL.md").is_file())
+                self.assertEqual(previous, installer._load_state(home))
+
+    def test_retirement_cleanup_interruption_is_recoverable(self) -> None:
+        for platform, installer in INSTALLERS.items():
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                previous = self.install(installer, home)
+                target = home / "skills/matt-handoff"
+                original_content = (target / "SKILL.md").read_bytes()
+                selection = ["matt-handoff"]
+                plan = installer.build_plan(home, ROOT, skipped_skills=selection)
+                original_remove = shutil.rmtree
+
+                def interrupt_cleanup(location, *args, **kwargs):
+                    if Path(location).name == f".{target.name}.harness-previous":
+                        (Path(location) / "SKILL.md").unlink()
+                        raise OSError("interrupted retirement cleanup")
+                    original_remove(location, *args, **kwargs)
+
+                shared = installer if platform == "codex" else installer.ic
+                original_replace = shared._replace_directory
+
+                def one_filesystem_only(source, destination):
+                    if source == target and destination.parent != target.parent:
+                        raise OSError(errno.EXDEV, "simulated skills mount")
+                    original_replace(source, destination)
+
+                with (patch.object(shutil, "rmtree", side_effect=interrupt_cleanup),
+                      patch.object(shared, "_replace_directory", side_effect=one_filesystem_only),
+                      patch.object(installer, "_restore_backup", side_effect=OSError("interrupted recovery"))):
+                    with self.assertRaises(installer.InstallError):
+                        installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, skipped_skills=selection,
+                                             allow_removals=True)
+                self.assertFalse(target.exists())
+                installer.recover(home)
+                self.assertEqual(original_content, (target / "SKILL.md").read_bytes())
+                self.assertEqual(previous, installer._load_state(home))
+
+    def test_recovery_merges_legacy_parked_unmanaged_files_without_overwriting_user_edits(self) -> None:
+        for platform in ("omp", "agy", "pi"):
+            installer = INSTALLERS[platform]
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                state = self.install(installer, home)
+                target = home / "skills/matt-handoff"
+                parked = target.with_name(f".{target.name}.harness-previous")
+                backup = Path(state["last_backup"])
+                metadata = installer.ic._read_json(backup / "metadata.json")
+                actions = installer._rollback_actions(state, metadata, backup)
+                installer._write_transaction(home, backup, actions, restoring=True)
+                target.rename(parked)
+                shutil.copytree(parked, target)
+                nested = Path("notes/agents")
+                for root in (parked, target):
+                    (root / nested).mkdir(parents=True)
+                (parked / nested / "missing.md").write_bytes(b"recover from parked tree")
+                (parked / nested / "edited.md").write_bytes(b"old content")
+                (target / nested / "edited.md").write_bytes(b"user edit")
+
+                original_replace = installer.ic._replace_directory
+
+                def one_filesystem_only(source, destination):
+                    if source == parked and backup in destination.parents:
+                        raise OSError(errno.EXDEV, "simulated skills mount")
+                    original_replace(source, destination)
+
+                with patch.object(installer.ic, "_replace_directory", side_effect=one_filesystem_only):
+                    installer.recover(home)
+                self.assertFalse(parked.exists())
+                self.assertFalse((target / "SKILL.md").exists())
+                self.assertEqual(b"recover from parked tree", (target / nested / "missing.md").read_bytes())
+                self.assertEqual(b"user edit", (target / nested / "edited.md").read_bytes())
+
+    def test_rollback_recovery_keeps_edits_after_stashing_nested_files(self) -> None:
+        for platform in ("omp", "agy", "pi"):
+            installer = INSTALLERS[platform]
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                self.install(installer, home)
+                skill = "skills/matt-handoff"
+                target = home / skill
+                user_file = target / "notes/agents/user.md"
+                user_file.parent.mkdir(parents=True)
+                user_file.write_bytes(b"old content")
+                original_retire = installer.ic.retire_directory
+                original_putback = installer._putback_unmanaged
+
+                def interrupt_before_retirement(path):
+                    if path == target:
+                        raise OSError("interrupted before retirement")
+                    original_retire(path)
+
+                def interrupt_after_retirement(root, backup, relative, ignores):
+                    if relative == skill:
+                        raise OSError("interrupted after retirement")
+                    original_putback(root, backup, relative, ignores)
+
+                with patch.object(installer.ic, "retire_directory", side_effect=interrupt_before_retirement):
+                    with self.assertRaisesRegex(installer.InstallError, "recover"):
+                        installer.rollback(home)
+                user_file.write_bytes(b"user edit after the first interruption")
+                with patch.object(installer, "_putback_unmanaged", side_effect=interrupt_after_retirement):
+                    with self.assertRaisesRegex(OSError, "interrupted after retirement"):
+                        installer.recover(home)
+                self.assertFalse(target.exists())
+
+                with patch.object(installer, "_apply_previous_state", side_effect=OSError("interrupted after putback")):
+                    with self.assertRaisesRegex(OSError, "interrupted after putback"):
+                        installer.recover(home)
+                self.assertEqual(b"user edit after the first interruption", user_file.read_bytes())
+                installer.recover(home)
+                self.assertEqual(b"user edit after the first interruption", user_file.read_bytes())
+                self.assertFalse((target / "SKILL.md").exists())
+                self.assertFalse((home / installer.TRANSACTION_NAME).exists())
 
     def test_schema_one_owned_old_targets_require_retirement_and_rollback_safety(self) -> None:
         for platform, installer in INSTALLERS.items():

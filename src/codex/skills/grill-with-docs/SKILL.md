@@ -6,10 +6,6 @@ disable-model-invocation: true
 
 # Grill With Docs
 
-Read [compatibility](../work-governance/references/matt-compatibility.md), then the
-[complete pinned method](../work-governance/references/matt-skills/skills/engineering/grill-with-docs/METHOD.md)
-and only its needed resources. Local rules below take precedence where they differ.
-
 Run only for an explicit invocation of this skill (such as its slash command)
 or an unambiguous natural-language request to grill, stress-test, or deeply
 challenge a design. An unresolved decision alone is not a trigger; ordinary

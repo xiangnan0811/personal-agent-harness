@@ -63,6 +63,9 @@ command/skill names and providers, authority pointers, storage/recovery, scratch
 verification and installation conventions as encountered. A newer default does
 not automatically invalidate a deliberate project requirement.
 
+For retired PAH entrypoints, consult `matt-catalog.md` before updating active
+references. Verify the replacement's invocation and authority in the target host.
+
 - **Proven inherited PAH rule:** markers, an explicit attribution, previous
   payload comparison or focused history can establish provenance. Update an
   obsolete copy or adaptation to the selected behavior, retaining unrelated

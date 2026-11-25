@@ -1,6 +1,8 @@
 # Question-driven prototype
 
-Use on an explicit prototype request to answer one stated design question with runnable disposable behavior. A prototype is nonproduction evidence, not a partially delivered production feature. [Upstream adaptation](upstream-notices.md).
+Use for an explicit prototype request or an authorized design experiment that
+needs runnable evidence. Answer one stated design question with disposable
+behavior. Treat the result as evidence about that question. [Upstream adaptation](upstream-notices.md).
 
 ## Bound the experiment
 

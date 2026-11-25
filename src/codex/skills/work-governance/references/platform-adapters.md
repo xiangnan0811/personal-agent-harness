@@ -6,10 +6,8 @@ the work router. Current platform capabilities and project instructions govern.
 
 For explicitly requested project setup and capability selection, read
 [tool coverage](../../project-adapter/references/tool-coverage.md) on demand.
-It covers OMP, Codex, Claude Code, AGY, and Pi without inventing a new global
-installer for Claude Code, and provides Codex, OMP, AGY, and Pi installers. Native
-metadata/discovery differences require target evidence, not an assumed
-equivalent directory or command name.
+All five targets have user-home installers. Verify each target's actual
+discovery and invocation behavior.
 
 ## OMP
 
@@ -80,6 +78,34 @@ Native capabilities are candidates, not automatic equivalents:
   [repository worktrees](repository-worktrees.md) unless overridden. Worktrees
   do not isolate databases, ports or other external effects.
 
+## Codex
+
+Use the selected Codex home and `skills/list` on the app server when available
+to inspect discovery and source paths. Explicit-only skills carry the native
+`agents/openai.yaml` invocation policy. Verify effective project authority and
+invocation in a fresh session. Honor the selected native Plan and permission
+settings. Use available native delegation only within the authorized scope.
+Choose a native read-only review surface only if it can cover the entire
+candidate and required independence. Otherwise use an authorized separately
+scoped review session, or report the gap. A native goal or session continuation
+does not establish permissions or resource limits for unattended work.
+
+## Claude Code
+
+Use `install_claude.py` with the effective `--claude-home` (`CLAUDE_CONFIG_DIR`
+or the native default). It owns one marked `CLAUDE.md` block and selected skill
+directories. Skills use Claude Code's native `disable-model-invocation` flag.
+Recheck native discovery and project `CLAUDE.md`, imports and local rules in a
+fresh session. Preserve settings, agents, plugins, hooks and commands.
+
+For explicitly authorized delegation, use the available native agent tools with
+the narrowest supported permissions and verify the result was independent and
+covered the actual candidate. Honor native Plan and permissions. Use a separately
+authorized repository worktree when required by the project. Native `/loop` or
+background sessions can run only a task confirmed under `bounded-runs.md` with
+verified scope, resource limits and stopping behavior. Otherwise run interactively
+or resume the project-local work record in a later session.
+
 ## AGY
 
 Global AGY customization lives in `~/.gemini/config` (`AGENTS.md` managed block
@@ -112,7 +138,7 @@ Use AGY CLI native capabilities within project contracts:
 
 Pi's agent home defaults to `~/.pi/agent`; `PI_CODING_AGENT_DIR` overrides it.
 Pass the effective path with `--pi-home`; the installer does not read that
-variable. Do not share an agent home with Codex, OMP, or AGY: the installers
+variable. Use a separate agent home: the installers
 detect a recorded platform and refuse to replace another platform's managed
 block in `plan`, `rollback`, and `recover`. If provenance is unknown and the
 recorded backup is unavailable, refuse rather than overwrite an entrypoint of

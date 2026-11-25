@@ -21,6 +21,7 @@ ENTRYPOINTS = {
     "omp": ["src/omp/agents-blocks/personal-agent-harness.md"],
     "agy": ["src/agy/agents-blocks/personal-agent-harness.md"],
     "pi": ["src/pi/agents-blocks/personal-agent-harness.md"],
+    "claude": ["src/claude/claude-blocks/personal-agent-harness.md"],
 }
 ROUTES = {
     "known_implementation": ["work-governance/SKILL.md",
@@ -59,10 +60,14 @@ ROUTES = {
                                  "work-governance/references/execution.md",
                                  "work-governance/references/completion.md",
                                  "work-governance/references/testing.md"],
-    "implementation_graph": ["implement-spec/SKILL.md",
+    "implementation_graph": ["matt-implement/SKILL.md",
                              "work-governance/references/ticket-slicing.md",
                              "work-governance/references/execution.md",
                              "work-governance/references/completion.md"],
+    "bounded_run": ["work-governance/references/execution.md",
+                    "work-governance/references/bounded-runs.md",
+                    "work-governance/references/development-scratch.md",
+                    "work-governance/references/completion.md"],
     "handoff": ["matt-handoff/SKILL.md", "work-governance/references/handoff.md",
                 "work-governance/references/execution.md",
                 "work-governance/references/private-state.md",
@@ -81,11 +86,18 @@ ROUTES = {
     "test_first": ["tdd/SKILL.md", "work-governance/references/testing.md",
                    "work-governance/references/development-scratch.md",
                    "work-governance/references/completion.md"],
+    "runtime_acceptance": ["work-governance/SKILL.md",
+                           "work-governance/references/completion.md",
+                           "work-governance/references/testing.md"],
     "architecture": ["improve-codebase-architecture/SKILL.md",
                      "work-governance/references/codebase-design.md",
                      "work-governance/references/completion.md"],
     "prototype": ["prototype/SKILL.md", "work-governance/references/prototype.md",
                   "work-governance/references/development-scratch.md"],
+    "teach": ["teach/SKILL.md"],
+    "teaching_course": ["teach/SKILL.md",
+                        "work-governance/references/matt-skills/skills/productivity/teach/METHOD.md"],
+    "wizard": ["wizard/SKILL.md"],
 }
 ASSUMPTIONS = {
     "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, independent-review trigger or scratch artifact operation.",
@@ -104,13 +116,18 @@ ASSUMPTIONS = {
     "ticketing": "Explicit ticket generation from an available approved spec; local scratch output, graph validation and execution constraints.",
     "implementation_from_spec": "Explicit authorized implementation from supplied authority; testing method selected, no new interview, discovery or scratch operation.",
     "implementation_graph": "Explicit whole-graph implementation with authority and tickets available; sequential execution is valid, no dispatch/worktree method assumed.",
+    "bounded_run": "Existing authorized execution uses a comparative experiment or task-confirmed unattended run; native dispatch and provider output are outside the count.",
     "handoff": "Explicit local handoff export; recovery safety and execution contract loaded, no JSON record created merely to export.",
     "retro": "Explicit read-only retrospective of supplied evidence; no report materialization, scratch operation or automatic edit.",
     "setup_project": "Explicit setup with tool coverage, scratch/recovery safety and completion; no framework retirement/adoption or cache-storage change.",
     "diagnosis": "Failure investigation selects regression feedback and local probe artifacts; completion loaded, no unrelated authority discovery.",
     "test_first": "Requested public-behavior red/green work with local fixtures; testing and completion loaded.",
+    "runtime_acceptance": "Known project requires repeatable runtime or invariant checks; project runners and outputs are additional.",
     "architecture": "Explicit read-only architecture survey using the design method; no refactor/testing or report materialization.",
     "prototype": "Explicit disposable local experiment only; no production cutover, so production completion is not loaded.",
+    "teach": "Explicit teaching in conversation, with no course files.",
+    "teaching_course": "Explicit multi-session course; selected formats and existing lessons are additional on-demand reads.",
+    "wizard": "Explicit human-only procedure; the optional Bash template is an additional read when useful.",
 }
 
 
@@ -123,18 +140,10 @@ def measure(root: Path, paths: list[str]) -> dict:
 
 
 def build_report(root: Path = ROOT) -> dict:
-    snapshot = root / SKILLS / "work-governance/references/matt-skills/catalog.json"
-    matt = json.loads(snapshot.read_text(encoding="utf-8"))["skills"] if snapshot.exists() else []
-    methods = {item["entrypoint"]: "work-governance/references/matt-skills/" + item["method"]
-               for item in matt}
-    routes_to_measure = dict(ROUTES)
-    for name in ("ask-matt", "wayfinder", "teach", "triage", "wizard"):
-        if name in methods:
-            routes_to_measure[name] = [name + "/SKILL.md"]
     platforms = {}
     for platform, entrypoints in ENTRYPOINTS.items():
         routes = {}
-        platform_routes = dict(routes_to_measure)
+        platform_routes = dict(ROUTES)
         if platform == "omp":
             platform_routes["configured_planning"] = [
                 "work-governance/SKILL.md", "work-governance/references/platform-adapters.md",
@@ -142,18 +151,11 @@ def build_report(root: Path = ROOT) -> dict:
                 "work-governance/references/development-scratch.md",
                 "work-governance/references/completion.md",
             ]
-        for name, original_relatives in platform_routes.items():
-            relatives = list(original_relatives)
-            for path in original_relatives:
-                method = methods.get(path.split("/")[0]) if path.endswith("/SKILL.md") else None
-                if method:
-                    relatives += ["work-governance/references/matt-compatibility.md", method]
+        for name, relatives in platform_routes.items():
             result = measure(root, entrypoints + [SKILLS + path for path in relatives])
             available = ([SKILLS + "work-governance/references/completion.md"]
                          if name in {"repair_review_reuse", "commit_reuse"} else [])
-            assumption = ASSUMPTIONS.get(name, "Selected Matt method with its complete pinned body and compatibility rules.")
-            if relatives != list(original_relatives):
-                assumption += " Includes mandatory Matt method reads; conditional resources and further selected skills are additional."
+            assumption = ASSUMPTIONS[name]
             result.update(assumptions=assumption,
                           already_available_files=available,
                           selected_plus_available_words=measure(root, result["files"] + available)["words"])

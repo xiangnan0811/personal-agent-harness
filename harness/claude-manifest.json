@@ -1,0 +1,146 @@
+{
+  "schema_version": 1,
+  "harness_version": "0.10.0",
+  "platform": "claude",
+  "managed_directories": [
+    {
+      "source": "src/codex/skills/pre-commit-review",
+      "target": "skills/pre-commit-review"
+    },
+    {
+      "source": "src/codex/skills/work-governance",
+      "target": "skills/work-governance"
+    },
+    {
+      "source": "src/codex/skills/grill-with-docs",
+      "target": "skills/grill-with-docs"
+    },
+    {
+      "source": "src/codex/skills/project-memory",
+      "target": "skills/project-memory"
+    },
+    {
+      "source": "src/codex/skills/project-adapter",
+      "target": "skills/project-adapter"
+    },
+    {
+      "source": "src/codex/skills/bounded-subagent-orchestration",
+      "target": "skills/bounded-subagent-orchestration"
+    },
+    {
+      "source": "src/codex/skills/t3-code",
+      "target": "skills/t3-code"
+    },
+    {
+      "source": "src/codex/skills/independent-review",
+      "target": "skills/independent-review"
+    },
+    {
+      "source": "src/codex/skills/trellis-requirement-routing",
+      "target": "skills/trellis-requirement-routing"
+    },
+    {
+      "source": "src/codex/skills/setup-project",
+      "target": "skills/setup-project"
+    },
+    {
+      "source": "src/codex/skills/to-spec",
+      "target": "skills/to-spec"
+    },
+    {
+      "source": "src/codex/skills/to-tickets",
+      "target": "skills/to-tickets"
+    },
+    {
+      "source": "src/codex/skills/matt-implement",
+      "target": "skills/matt-implement"
+    },
+    {
+      "source": "src/codex/skills/implement-spec",
+      "target": "skills/implement-spec"
+    },
+    {
+      "source": "src/codex/skills/matt-handoff",
+      "target": "skills/matt-handoff"
+    },
+    {
+      "source": "src/codex/skills/retro",
+      "target": "skills/retro"
+    },
+    {
+      "source": "src/codex/skills/diagnosing-bugs",
+      "target": "skills/diagnosing-bugs"
+    },
+    {
+      "source": "src/codex/skills/tdd",
+      "target": "skills/tdd"
+    },
+    {
+      "source": "src/codex/skills/codebase-design",
+      "target": "skills/codebase-design"
+    },
+    {
+      "source": "src/codex/skills/improve-codebase-architecture",
+      "target": "skills/improve-codebase-architecture"
+    },
+    {
+      "source": "src/codex/skills/prototype",
+      "target": "skills/prototype"
+    },
+    {
+      "source": "src/codex/skills/code-review",
+      "target": "skills/code-review"
+    },
+    {
+      "source": "src/codex/skills/domain-modeling",
+      "target": "skills/domain-modeling"
+    },
+    {
+      "source": "src/codex/skills/pr",
+      "target": "skills/pr"
+    },
+    {
+      "source": "src/codex/skills/research",
+      "target": "skills/research"
+    },
+    {
+      "source": "src/codex/skills/triage",
+      "target": "skills/triage"
+    },
+    {
+      "source": "src/codex/skills/wizard",
+      "target": "skills/wizard"
+    },
+    {
+      "source": "src/codex/skills/grilling",
+      "target": "skills/grilling"
+    },
+    {
+      "source": "src/codex/skills/teach",
+      "target": "skills/teach"
+    },
+    {
+      "source": "src/codex/skills/writing-for-agents",
+      "target": "skills/writing-for-agents"
+    }
+  ],
+  "managed_blocks": [
+    {
+      "source": "src/claude/claude-blocks/personal-agent-harness.md",
+      "target": "CLAUDE.md",
+      "begin": "<!-- personal-agent-harness:begin -->",
+      "end": "<!-- personal-agent-harness:end -->"
+    }
+  ],
+  "excluded_targets": [
+    "settings.json",
+    "settings.local.json",
+    "agents",
+    "commands",
+    "projects",
+    "plugins",
+    "hooks",
+    "tasks",
+    "backups"
+  ]
+}

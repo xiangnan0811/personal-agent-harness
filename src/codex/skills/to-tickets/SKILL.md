@@ -6,10 +6,6 @@ disable-model-invocation: true
 
 # To Tickets
 
-Read [compatibility](../work-governance/references/matt-compatibility.md), then the
-[complete pinned method](../work-governance/references/matt-skills/skills/engineering/to-tickets/METHOD.md)
-and only its needed resources. Local rules below take precedence where they differ.
-
 Follow [ticket slicing](../work-governance/references/ticket-slicing.md).
 Use the approved spec or settled current request; prefer a few complete outcomes,
 not layer-only chores. Carry acceptance, references, blockers and execution

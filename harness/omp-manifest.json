@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.9.19",
+  "harness_version": "0.10.0",
   "platform": "omp",
   "managed_directories": [
     {
@@ -88,10 +88,6 @@
       "target": "skills/prototype"
     },
     {
-      "source": "src/codex/skills/ask-matt",
-      "target": "skills/ask-matt"
-    },
-    {
       "source": "src/codex/skills/code-review",
       "target": "skills/code-review"
     },
@@ -108,72 +104,12 @@
       "target": "skills/research"
     },
     {
-      "source": "src/codex/skills/setup-matt-pocock-skills",
-      "target": "skills/setup-matt-pocock-skills"
-    },
-    {
       "source": "src/codex/skills/triage",
       "target": "skills/triage"
     },
     {
-      "source": "src/codex/skills/wayfinder",
-      "target": "skills/wayfinder"
-    },
-    {
       "source": "src/codex/skills/wizard",
       "target": "skills/wizard"
-    },
-    {
-      "source": "src/codex/skills/chief-of-staff",
-      "target": "skills/chief-of-staff"
-    },
-    {
-      "source": "src/codex/skills/claude-handoff",
-      "target": "skills/claude-handoff"
-    },
-    {
-      "source": "src/codex/skills/loop-me",
-      "target": "skills/loop-me"
-    },
-    {
-      "source": "src/codex/skills/setup-ts-deep-modules",
-      "target": "skills/setup-ts-deep-modules"
-    },
-    {
-      "source": "src/codex/skills/software-factory",
-      "target": "skills/software-factory"
-    },
-    {
-      "source": "src/codex/skills/writing-beats",
-      "target": "skills/writing-beats"
-    },
-    {
-      "source": "src/codex/skills/writing-fragments",
-      "target": "skills/writing-fragments"
-    },
-    {
-      "source": "src/codex/skills/writing-shape",
-      "target": "skills/writing-shape"
-    },
-    {
-      "source": "src/codex/skills/git-guardrails-claude-code",
-      "target": "skills/git-guardrails-claude-code"
-    },
-    {
-      "source": "src/codex/skills/migrate-to-shoehorn",
-      "target": "skills/migrate-to-shoehorn"
-    },
-    {
-      "source": "src/codex/skills/scaffold-exercises",
-      "target": "skills/scaffold-exercises"
-    },
-    {
-      "source": "src/codex/skills/setup-pre-commit",
-      "target": "skills/setup-pre-commit"
-    },
-    {
-      "source": "src/codex/skills/grill-me",
-      "target": "skills/grill-me"
     },
     {
       "source": "src/codex/skills/grilling",
@@ -182,14 +118,6 @@
     {
       "source": "src/codex/skills/teach",
       "target": "skills/teach"
-    },
-    {
-      "source": "src/codex/skills/to-questionnaire",
-      "target": "skills/to-questionnaire"
-    },
-    {
-      "source": "src/codex/skills/wait-what",
-      "target": "skills/wait-what"
     },
     {
       "source": "src/codex/skills/writing-for-agents",

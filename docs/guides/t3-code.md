@@ -23,19 +23,17 @@ relying on any observation below.
 
 ## Controller and provider architecture
 
-The optional shared `t3-code` skill is available through all four installers:
+The optional shared `t3-code` skill is available through all five installers:
 
 - **Codex:** default or shared `~/.codex`.
+- **Claude Code:** its actual config directory (`~/.claude` or `CLAUDE_CONFIG_DIR`).
 - **OMP:** standalone agent home only (`omp` is not a T3 provider here; no ACP
   bridge, stdio shim, or fork is included).
 - **AGY:** `~/.gemini/config` (linked into T3's Antigravity global skills).
 - **Pi:** the existing Pi agent home.
 
-Claude Code has no global installer here. Use the appropriate Claude Code
-provider setup for the actual config directory (`~/.claude` or a custom
-`CLAUDE_CONFIG_DIR`). Verify both the `t3-code` skill and the normal PAH rules and
-skills separately; placing `t3-code` there does not install the rest of PAH. Do
-not point one platform's installer at another platform's home.
+Verify the `t3-code` skill, normal PAH rules and skills in the selected provider's
+effective home. Use that provider's own installer.
 
 ### Controller selection and loading
 

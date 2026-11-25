@@ -19,6 +19,14 @@ Build an explicit coverage inventory before concluding; an issue label does not
 limit the review scope. Verify findings from current source or reproducible
 commands; history and summaries are supporting evidence only.
 
+Trace collateral effects through actual consumers, configuration, persistent
+state and recovery where the change can affect them. A reachable trigger traced
+from source to consequence can establish a defect. State separately whether it
+reproduced at runtime and what conditions remain unverified. Use only authorized
+read-only commands with understood side effects. Hand probes that would write,
+start services or reach external systems to an authorized executor; reassess
+their observed results against the same candidate and conditions.
+
 ## Review standard
 
 - Check specification synchronization and verification against

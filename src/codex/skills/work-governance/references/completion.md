@@ -5,7 +5,7 @@ No write authorization or router loading.
 
 ## Engineering judgment
 
-- Trace guarantees, callers, validation and contracts. Ground work in project behavior,
+- Trace guarantees, callers, data and operational effects. Ground work in project behavior,
   conventions and settled preferences; reuse suitable components, adapting when
   needed. Use valid internal guarantees; validate external input and data at new trust
   boundaries; handle optional states and concurrent invalidation.
@@ -24,8 +24,7 @@ No write authorization or router loading.
   repair invalid data, add unjustified coercion or scatter assertions, wrappers or panic.
   Contractual defaults, normal empty results and display degradation remain valid.
 
-No per-branch reports, scores, approvals or proof files. Review must not reintroduce
-unjustified complexity.
+Avoid per-branch reports, scores, approvals or proof files.
 
 ## Specification synchronization
 
@@ -43,7 +42,7 @@ name-only tests do not prove semantic agreement.
 Inspect an observable slice early, using available authorized test environments/data
 for representative cross-layer user paths. Check UI states, interactions, sizes and
 project conventions beyond lint/build; exercise affected backend failure, permission,
-idempotency and cross-service contract paths.
+idempotency and cross-service paths. Read `testing.md` for repeatable checks or invariants.
 
 Review the actual candidate: base-to-HEAD plus relevant staged, unstaged and untracked
 material. Findings lead with a trigger and user impact, then evidence, location and
@@ -53,8 +52,8 @@ independent-review policy without importing another host's requirements.
 Continue authorized coding, in-scope repairs, verification and applicable review until
 requirements/checks pass without material issues. Reports are not gates. Reinvestigate
 for new evidence, candidate/condition changes or explicit expansion, not extra
-confidence. Respect authorization and blockers; separate local checks from target
-acceptance, and do not pass missing required acceptance.
+confidence. Distinguish local checks, candidate verification, deployment and
+target acceptance. Respect authorization and block readiness on required gaps.
 
 Use observed or supplied candidate-bound results; investigate with relevant checks,
 not reruns merely to reconfirm a failure. Label inferences and unrun checks; never claim

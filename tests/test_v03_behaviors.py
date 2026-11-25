@@ -78,12 +78,12 @@ class V03BehaviorTests(unittest.TestCase):
         original_write = installer._atomic_write
         calls = 0
 
-        def fail_after_first(path: Path, data: bytes) -> None:
+        def fail_after_first(path: Path, data: bytes, **kwargs) -> None:
             nonlocal calls
             calls += 1
             if calls > 1:
                 raise OSError("injected apply failure")
-            original_write(path, data)
+            original_write(path, data, **kwargs)
 
         with mock.patch.object(installer, "_atomic_write", side_effect=fail_after_first):
             with self.assertRaises(installer.InstallError):

@@ -14,6 +14,7 @@ MANIFEST = ROOT / "harness" / "manifest.json"
 OMP_MANIFEST = ROOT / "harness" / "omp-manifest.json"
 AGY_MANIFEST = ROOT / "harness" / "agy-manifest.json"
 PI_MANIFEST = ROOT / "harness" / "pi-manifest.json"
+CLAUDE_MANIFEST = ROOT / "harness" / "claude-manifest.json"
 LIVE_SCENARIOS = ROOT / "harness" / "live-scenarios.json"
 CROSS_TOOL_CONTRACT = ROOT / "docs" / "contracts" / "cross-tool-adapter.md"
 CROSS_TOOL_SCENARIOS = ROOT / "harness" / "cross-tool-acceptance.json"
@@ -21,6 +22,7 @@ CROSS_TOOL_SCENARIOS = ROOT / "harness" / "cross-tool-acceptance.json"
 OMP_REVIEW_SOURCE = "src/omp/agents-blocks/personal-agent-harness.md"
 AGY_REVIEW_SOURCE = "src/agy/agents-blocks/personal-agent-harness.md"
 PI_REVIEW_SOURCE = "src/pi/agents-blocks/personal-agent-harness.md"
+CLAUDE_BLOCK_SOURCE = "src/claude/claude-blocks/personal-agent-harness.md"
 PLATFORM_REVIEW_TERMS = re.compile(
     r"双审|dual[\s-]+(?:model[\s-]+)?review|独立\s*GPT"
     r"|GPT\s*(?:\+|and|与|和|及)\s*Grok"
@@ -45,16 +47,17 @@ def normalized(text: str) -> str:
 def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -> list[str]:
     """Keep adapter-only instructions out of shared and other-platform payloads."""
     entrypoints = {
-        "omp": ("OMP", OMP_REVIEW_SOURCE),
-        "agy": ("AGY", AGY_REVIEW_SOURCE),
-        "pi": ("Pi", PI_REVIEW_SOURCE),
+        "omp": ("OMP", OMP_REVIEW_SOURCE, "AGENTS.md"),
+        "agy": ("AGY", AGY_REVIEW_SOURCE, "AGENTS.md"),
+        "pi": ("Pi", PI_REVIEW_SOURCE, "AGENTS.md"),
+        "claude": ("Claude Code", CLAUDE_BLOCK_SOURCE, "CLAUDE.md"),
     }
     violations = []
     for collection in ("managed_directories", "managed_files", "managed_blocks"):
         for item in manifest.get(collection, []):
-            for owner, (label, entrypoint) in entrypoints.items():
+            for owner, (label, entrypoint, target) in entrypoints.items():
                 if (platform == owner and collection == "managed_blocks"
-                        and item["source"] == entrypoint and item["target"] == "AGENTS.md"):
+                        and item["source"] == entrypoint and item["target"] == target):
                     break
                 if item["source"] == entrypoint:
                     violations.append(f"{platform}: {label} entrypoint outside its platform block")
@@ -150,6 +153,17 @@ def main() -> int:
     omp_manifest = json.loads(read(OMP_MANIFEST))
     agy_manifest = json.loads(read(AGY_MANIFEST))
     pi_manifest = json.loads(read(PI_MANIFEST))
+    claude_manifest = json.loads(read(CLAUDE_MANIFEST))
+    from install_codex import CLAUDE_MANUAL_BLOCK, _validate_manifest
+    _validate_manifest(claude_manifest, platform="claude")
+    if (claude_manifest.get("harness_version") != manifest["harness_version"]
+            or claude_manifest.get("managed_directories") != manifest["managed_directories"]):
+        fail("Claude Code manifest must share the canonical version and skill mappings")
+    if claude_manifest["managed_blocks"] != [{
+        "source": CLAUDE_BLOCK_SOURCE, "target": CLAUDE_MANUAL_BLOCK["file"],
+        "begin": CLAUDE_MANUAL_BLOCK["begin"], "end": CLAUDE_MANUAL_BLOCK["end"],
+    }]:
+        fail("Claude Code must own only its managed CLAUDE.md block")
     if omp_manifest.get("platform") != "omp":
         fail("OMP manifest platform must be omp")
     if agy_manifest.get("platform") != "agy":
@@ -184,6 +198,7 @@ def main() -> int:
         ("omp", omp_manifest),
         ("agy", agy_manifest),
         ("pi", pi_manifest),
+        ("claude", claude_manifest),
     ):
         violations = platform_review_rule_violations(ROOT, platform, payload)
         if violations:

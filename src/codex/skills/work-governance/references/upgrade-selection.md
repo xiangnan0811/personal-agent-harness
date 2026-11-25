@@ -38,10 +38,9 @@ candidate. Report partial results if project reconciliation fails after delivery
 Installer rollback restores only managed home content; project edits have their
 own pre-edit baseline and must be reconciled with any restored version.
 
-Codex/OMP/AGY/Pi retain their existing plan/apply interfaces. Claude Code and
-other hosts use observed supported delivery routes or explicitly labeled manual
-consumption; see [tool coverage](../../project-adapter/references/tool-coverage.md).
-No new installer, guessed configuration key or native-loading claim is implied.
+Codex, OMP, Claude Code, AGY and Pi use their explicit home installer interfaces.
+Verify effective loading using [tool coverage](../../project-adapter/references/tool-coverage.md).
+Label manual consumption separately from native loading.
 These are agent procedures; the installers do not analyze or rewrite project files.
 
 Source edits alone do not authorize installing upgrades or changing consumer

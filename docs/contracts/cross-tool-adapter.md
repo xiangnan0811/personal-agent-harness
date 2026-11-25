@@ -92,11 +92,10 @@ mandatory dual-provider policy. Independent review retains read-only scope,
 actual candidate coverage and evidence requirements; disclose missing required
 coverage rather than claiming another provider's identity.
 
-OMP, Codex, Claude Code, AGY, and Pi share project setup/authority/capability
-procedures, not a claimed universal discovery layout. Only Codex/OMP/AGY/Pi have
-installers here. Other delivery/effective loading needs target diagnostics,
-separate authorization and native acceptance. Manual read-by-path consumption is
-labeled manual, not native discovery. No source edit upgrades existing sessions.
+OMP, Codex, Claude Code, AGY and Pi share project procedures and provide
+host-specific installation. Verify native loading through target diagnostics,
+with separately authorized installation and fresh-session acceptance. Label
+read-by-path consumption as manual evidence.
 
 A host/control surface that drives several supported tools, such as T3 Code, is
 not another project platform and does not change `required_platforms`. Its host
@@ -424,12 +423,9 @@ Absent authority defaults to a proposed root `AGENTS.md`, not an automatically
 created second system. Capability evidence records effective sources, providers,
 overlaps, invocation/storage constraints and missing diagnostics.
 
-Setup procedures cover OMP, Codex, Claude Code, AGY, and Pi. Only Codex/OMP/AGY/Pi
-installers are included. Claude Code reuses verified
-available sources or separately authorized host-supported delivery established
-from target diagnostics. Unknown discovery means unavailable/unverified native
-coverage and explicit read-by-path manual consumption when possible, not invented
-configuration or global installers. Same-name commands do not prove equivalence.
+Setup and user-home delivery cover OMP, Codex, Claude Code, AGY and Pi.
+Verify selected and shadowed providers in the actual runtime. Report missing
+native evidence and identify any explicitly labeled manual consumption.
 
 ### 4. Native child-agent dispatch
 
@@ -561,7 +557,7 @@ sources remain coverage gaps. Report home installation, project reconciliation
 and native loading separately; do not equate installer success with project
 completion. Reconciliation is idempotent and preserves existing local changes.
 Home rollback and scoped project recovery are separate; never claim an atomic
-transaction across them. The four installers emit a source-procedure pointer
+transaction across them. The installers emit a source-procedure pointer
 on stderr after successful plan/apply commands (including no-op apply), preserving
 apply's JSON stdout. They do not scan or rewrite the invoking project themselves.
 
@@ -575,35 +571,25 @@ layer, but it is not the authority for the project's durable contracts.
 
 ### Selected skill delivery
 
-The four manifests declare the same available 48-skill catalog. Each installation
+The five manifests declare the same available skill catalog. Each installation
 can select a subset. Required reference owners are `work-governance`,
 `project-adapter`, `project-memory`, `independent-review` and `pre-commit-review`.
 Other skills may be excluded by explicit user/native-equivalence selection.
 Shared harness references remain under required owners, with closed acyclic installed
-links. The complete pinned Matt snapshot also stays under a required owner so
-optional entrypoint exclusion cannot strand a resource. Its original reference
-backlinks and output examples are validated separately from the harness load graph.
+links. PAH adopts selected Matt and pstack methods into those owners. Record
+adopted versions or commits, permissions and local adaptations in the
+[upstream notices](../../src/codex/skills/work-governance/references/upstream-notices.md).
+Future adoption is user-directed and may skip upstream versions. Checks verify
+retained offline assets and resource closure. Native entrypoints are deliberate
+and carry their effective invocation metadata. Use the
+[migration map](../../src/codex/skills/work-governance/references/matt-catalog.md)
+for retired names and their surviving work contracts.
 
-All 39 upstream skills are included: engineering, productivity, in-progress and
-frozen miscellaneous categories. Each has a callable entrypoint and the complete
-pinned method, scripts and templates. Experimental/frozen status is disclosed;
-availability does not certify platform execution or upstream maintenance. The
-[catalog](../../src/codex/skills/work-governance/references/matt-catalog.md) owns the
-source/name map and the
-[compatibility reference](../../src/codex/skills/work-governance/references/matt-compatibility.md)
-owns adaptations. No automatic setup, interview, remote tracker writes, publication,
-session reset, worker launch or configuration changes arise merely from loading a
-method. Existing task authorization and native policy govern these actions.
-`software-factory` is an experimental, explicit design method. Its design output
-does not grant permission to configure or run automation.
-Remote tracker adaptations bind commands to the selected host and repository or
-project. GitLab Wayfinder includes existing children with a `Part of #<map>`
-marker when issue links are absent.
-
-Snapshot entrypoints are renamed to METHOD.md and their Markdown links adjusted
-to prevent nested unadapted skill discovery. Original host descriptors are archival;
-local entrypoints carry the effective metadata. Checks verify all pinned blob hashes,
-entrypoint coverage and resource closure offline. No automatic upstream updater.
+Project-native verification owns repeatable behavior checks and formal models.
+Reports distinguish local feedback, candidate verification, deployment identity
+and target acceptance. Comparative experiments, optimization and unattended
+work use execution and existing progress. Confirm unattended scope, evidence,
+resources and stopping conditions for each real task before starting.
 
 Installer `plan/apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`; rollback/recover reject selection flags. Supplied names replace the
@@ -611,7 +597,7 @@ whole exclusion set; omission reuses saved selection. Unknown/path-like/required
 names are rejected; duplicate requested names normalize to sorted unique names.
 Valid retired names in saved selections are dropped when absent from the catalog.
 
-Without saved selection, all four installers include the full catalog on fresh
+Without saved selection, all five installers include the full catalog on fresh
 install and schema-1 upgrade. Harness `matt-handoff` and `matt-implement` use
 distinct names to preserve native `/handoff` and bundled `/implement`; no aliases
 claim those native names. Confirmed analogous provider collisions use distinct
@@ -628,12 +614,20 @@ schema/value and rollback restores it semantically unchanged. State-only migrati
 and selection changes cannot disappear as payload no-ops.
 
 Omitting an owned skill is retirement: show removal, require `--allow-removals`,
-and refuse local edits/missing retired content. Re-inclusion uses normal adoption
-and conflict rules. Rollback/recover use recorded actions/manifests, not today's
+and refuse local edits or missing retired content. OMP, AGY and Pi also refuse
+retirement while a skill directory contains unmanaged entries. Re-inclusion and
+first ownership of byte-identical foreign content use normal explicit adoption.
+Rollback/recover use recorded actions/manifests, not today's
 selection. Restoration and interruption guards cover current targets plus every
 backup-touched retired target. A target expected absent must remain absent, even
 if its new occupant is an empty directory or replacement native provider.
 OMP, AGY, and Pi retain block-granular restoration and unrelated text.
+Claude Code shares the Codex installation transaction with a distinct platform
+owner and managed `CLAUDE.md` block. Migration of the known manual baseline
+verifies its version, recorded hash algorithm, owned digests and block. Rollback
+restores the previous manual state and managed block bytes, preserving user text
+outside the block. Other Claude configuration and projects remain outside home
+installation.
 
 
 ### 8. One-time project adoption

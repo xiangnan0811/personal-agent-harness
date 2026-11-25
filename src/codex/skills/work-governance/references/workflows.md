@@ -27,12 +27,9 @@ OMP's dedicated Planner procedure is in [platform adapters](platform-adapters.md
 
 ## User-requested methods
 
-The [complete Matt catalog](matt-catalog.md) also exposes every upstream skill,
-including productivity, experimental and frozen methods. `ask-matt` reads relevant
-methods to recommend a route; `wayfinder` maps the whole destination, decision
-dependencies, unknowns and ready frontier before selecting work. These are optional
-entrypoints, not a second mandatory router. Use matt-compatibility.md when consuming
-their complete pinned methods.
+Use the [legacy entrypoint map](matt-catalog.md) to migrate active references.
+For uncertain large work, map the desired result, decisions, unknowns and
+dependencies before choosing the next ready action under execution.
 
 Invoke explicit methods through the host's supported command/skill mechanism,
 or read the installed method reference by path when native discovery is absent.
@@ -45,12 +42,12 @@ a tool literally named `Skill`.
 | `grill-with-docs` | Explicitly requested design stress-test: research first, explain examples, group eligible related decisions, summarize direction/major details/acceptance. Read-only unless separately authorized. |
 | `to-spec` | Synthesize agreed discussion and authority into a buildable behavior spec; expose genuinely open decisions rather than repeat the interview. |
 | `to-tickets` | Slice an approved request/spec into independently verifiable end-to-end units with references, blockers and an acyclic dependency graph. Process artifacts are scratch; tracker publication is separate. |
-| `matt-implement` | Execute the approved conversation, spec or ticket through code, relevant feedback, review and necessary repairs. No implicit commit/push. |
-| `implement-spec` | Complete the whole approved dependency graph, integrating its result; sequential execution is valid when authorized parallel dispatch is unavailable. |
+| `matt-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. `implement-spec` is a compatibility name. |
 | `matt-handoff` | Explicitly export compact continuation to the dedicated recovery handoff location; return its exact path/resume instruction without launching or clearing sessions. |
 | `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
 | `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |
 | `prototype` | Answer one design question with authorized disposable runnable behavior and visible state; report the answer and uncertainty, not a production feature claim. |
+| `teach` | Explain a concept with a concrete exercise, or continue an explicitly requested course in its existing workspace. |
 
 ## Model-eligible methods, when relevant
 

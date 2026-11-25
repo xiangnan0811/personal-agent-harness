@@ -127,13 +127,16 @@ original_copy, original_write, original_replace = i._copy_directory_atomic, i._a
 def copy(s,t):
     original_copy(s,t)
     if phase == "directory": os._exit(73)
-def write(p,d):
-    original_write(p,d)
+def write(p,d,**kwargs):
+    original_write(p,d,**kwargs)
     if (phase == "block" and p.name == "AGENTS.md") or (phase == "state" and p.name == i.STATE_NAME): os._exit(73)
 def replace(s,t):
     original_replace(s,t)
     if phase == "rename" and str(t).endswith(".harness-previous"): os._exit(73)
 i._copy_directory_atomic, i._atomic_write, i.os.replace = copy, write, replace
+if phase == "recover":
+    i._restore_backup = lambda *_args, **_kwargs: os._exit(73)
+    i.recover(home, repo)
 i.apply_plan(home, i.build_plan(home,repo)["plan_id"], repo_root=repo)
 '''
         result = subprocess.run([sys.executable, "-B", "-c", code, str(Path(installer.__file__).parent),
@@ -148,6 +151,8 @@ i.apply_plan(home, i.build_plan(home,repo)["plan_id"], repo_root=repo)
                 self.killed_upgrade(old, new, phase)
                 with self.assertRaisesRegex(installer.InstallError, "recover"):
                     installer.build_plan(self.home, new)
+                if phase == "rename":
+                    self.killed_upgrade(old, new, "recover")
                 installer.recover(self.home, new)
                 self.assertEqual("1.0.0", (self.home / "skills/a/SKILL.md").read_text())
                 self.assertEqual("1.0.0", installer._load_state(self.home)["harness_version"])
@@ -181,12 +186,12 @@ i.apply_plan(home, i.build_plan(home,repo)["plan_id"], repo_root=repo)
         self.apply(old)
         original = installer._atomic_write
         skipped = False
-        def skip_retirement_once(path, data):
+        def skip_retirement_once(path, data, **kwargs):
             nonlocal skipped
             if path.name == "AGENTS.md" and not skipped:
                 skipped = True
                 return
-            original(path, data)
+            original(path, data, **kwargs)
         with patch.object(installer, "_atomic_write", side_effect=skip_retirement_once):
             with self.assertRaisesRegex(installer.InstallError, "action verification"):
                 self.apply(new, allow_removals=True)
@@ -466,9 +471,9 @@ i.rollback(Path(sys.argv[2]), Path(sys.argv[3]))
         original_write = installer._atomic_write
         interrupted = False
 
-        def interrupt_after_state(path, data):
+        def interrupt_after_state(path, data, **kwargs):
             nonlocal interrupted
-            original_write(path, data)
+            original_write(path, data, **kwargs)
             if path.name == installer.STATE_NAME and not interrupted:
                 interrupted = True
                 raise KeyboardInterrupt()

@@ -6,11 +6,20 @@ Use real callers, observable contracts and demonstrated friction to place comple
 
 Trace representative callers, data/control flow, validation, state ownership and failure responsibilities in the named scope. Note where changes repeatedly spread, callers reproduce the same policy, or tests must know private wiring. Cite actual locations and consequences, not abstract code smells alone. Preserve valid internal guarantees and external compatibility; an unfamiliar safeguard is not dead weight.
 
+For a material change, follow shared paths to affected consumers, data readers
+and writers, config and permissions, migrations and recovery. Identify plausible
+collateral effects and specific checks for at-risk behavior. Challenge assumptions
+that could reverse the design with evidence or a concrete counterexample; bring
+only unresolved user-owned choices back to the user.
+
 Prefer locality and clear ownership. Put cohesive policy where its invariants can be maintained once, rather than forcing every caller to coordinate a protocol. Distinguish true external dependencies from internal details that can be hidden behind a useful boundary. Keep genuinely different policies separate; similarity of syntax is not sufficient reason to abstract.
 
 ## Compare only useful alternatives
 
 Try the boring direct change, deletion or simplification first. For a materially uncertain interface, sketch contrasting candidates with realistic call sites and error/state behavior. Compare caller burden, invariants, compatibility, testability, runtime cost and future change locality. A short interface that pushes coordination onto every caller may be shallower than a slightly larger cohesive one.
+
+If source reasoning leaves a decision-changing uncertainty, use the comparison
+procedure in [bounded runs](bounded-runs.md) with authorized prototypes.
 
 Use concrete variation already required by the project. Do not add hooks, generic frameworks, dependency wrappers or vocabulary replacements for imagined consumers. No fixed alternative count or mandatory three-agent design exercise. Use bounded read-only help only when evidence compression warrants it; decisions remain with the authorized owner.
 

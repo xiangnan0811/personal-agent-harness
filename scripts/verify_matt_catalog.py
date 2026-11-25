@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Verify the offline Matt snapshot, complete entrypoint coverage and resources."""
+"""Verify retained upstream assets and local source notices."""
 from __future__ import annotations
 
 import hashlib
@@ -10,11 +10,6 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 SNAPSHOT = Path("work-governance/references/matt-skills")
-
-
-def installed_path(upstream: str) -> str:
-    return re.sub(r"/agents/openai\.yaml$", "/UPSTREAM-OPENAI.yaml",
-                  re.sub(r"/SKILL\.md$", "/METHOD.md", upstream))
 
 
 def original_bytes(text: str) -> bytes:
@@ -30,7 +25,7 @@ def validate_snapshot(snapshot: Path) -> dict:
     for item in catalog["files"]:
         relative = PurePosixPath(item["path"])
         assert not relative.is_absolute() and ".." not in relative.parts
-        assert item["path"] == installed_path(item["upstream"])
+        assert item["path"] == re.sub(r"/SKILL\.md$", "/METHOD.md", item["upstream"])
         assert item["path"] not in paths and item["upstream"] not in sources
         paths.add(item["path"])
         sources.add(item["upstream"])
@@ -43,20 +38,6 @@ def validate_snapshot(snapshot: Path) -> dict:
     actual = {p.relative_to(snapshot).as_posix() for p in snapshot.rglob("*") if p.is_file()}
     assert actual == paths | {"catalog.json"}, "Snapshot inventory drift"
     assert "LICENSE" in paths, "Missing upstream license"
-    methods = {p for p in sources if p.endswith("/SKILL.md")}
-    mapped = set()
-    names, entrypoints = set(), set()
-    for skill in catalog["skills"]:
-        source = f"skills/{skill['group']}/{skill['name']}/SKILL.md"
-        assert source in methods and source not in mapped
-        mapped.add(source)
-        assert skill["method"] == installed_path(source)
-        assert skill["name"] not in names and skill["entrypoint"] not in entrypoints
-        names.add(skill["name"])
-        entrypoints.add(skill["entrypoint"])
-        assert skill["entrypoint"] == {"implement": "matt-implement", "handoff": "matt-handoff"}.get(
-            skill["name"], skill["name"])
-    assert methods == mapped, "An upstream skill lacks an entrypoint"
     assert not list(snapshot.rglob("SKILL.md")), "Nested unadapted skill discovery"
     validate_links(snapshot)
     return catalog
@@ -81,17 +62,14 @@ def validate_links(snapshot: Path) -> None:
 def validate_repository(root: Path = ROOT) -> dict:
     skills_root = root / "src/codex/skills"
     catalog = validate_snapshot(skills_root / SNAPSHOT)
-    manifest = json.loads((root / "harness/manifest.json").read_text(encoding="utf-8"))
-    available = {item["target"] for item in manifest["managed_directories"]}
-    for skill in catalog["skills"]:
-        name = skill["entrypoint"]
-        assert f"skills/{name}" in available, f"Not delivered: {name}"
-        entry = (skills_root / name / "SKILL.md").read_text(encoding="utf-8")
-        assert f"matt-skills/{skill['method']}" in entry, f"Unreachable method: {name}"
-        assert "matt-compatibility.md" in entry, f"Missing adaptation: {name}"
+    notices = (skills_root / SNAPSHOT.parent / "upstream-notices.md").read_text(encoding="utf-8")
+    assert f"{catalog['repository']}/tree/{catalog['commit']}" in notices, "Matt source is missing"
+    assert re.search(r"https://github\.com/cursor/plugins/tree/[0-9a-f]{40}/pstack\)", notices), "pstack source is missing"
+    assert "Copyright (c) 2026 Matt Pocock" in notices and "Copyright (c) 2026 Lauren Tan" in notices
+    assert "Permission is hereby granted" in notices, "Missing upstream license terms"
     return catalog
 
 
 if __name__ == "__main__":
     result = validate_repository()
-    print(f"Matt catalog: {len(result['skills'])} skills, {len(result['files'])} pinned files verified")
+    print(f"Upstream resources: {len(result['files'])} retained files verified")

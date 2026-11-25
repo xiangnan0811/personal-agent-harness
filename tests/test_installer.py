@@ -146,6 +146,7 @@ class InstallerTests(unittest.TestCase):
         (outside / "secret.txt").write_text("private\n", encoding="utf-8")
         self.make_directory_link(target / "__pycache__", outside)
         manifest = {
+            "platform": "codex",
             "managed_directories": [
                 {"source": "src/codex/skills/project-memory", "target": "skills/project-memory"}
             ],
@@ -457,12 +458,12 @@ class InstallerTests(unittest.TestCase):
         original_atomic_write = install_codex._atomic_write
         failed = False
 
-        def fail_state_once(path: Path, data: bytes) -> None:
+        def fail_state_once(path: Path, data: bytes, **kwargs) -> None:
             nonlocal failed
             if path.name == install_codex.STATE_NAME and not failed:
                 failed = True
                 raise OSError("simulated state write failure")
-            original_atomic_write(path, data)
+            original_atomic_write(path, data, **kwargs)
 
         install_codex._atomic_write = fail_state_once
         self.addCleanup(setattr, install_codex, "_atomic_write", original_atomic_write)

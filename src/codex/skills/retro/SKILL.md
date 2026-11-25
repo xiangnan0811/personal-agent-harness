@@ -6,10 +6,6 @@ disable-model-invocation: true
 
 # Retro
 
-Read [compatibility](../work-governance/references/matt-compatibility.md), then the
-[complete pinned method](../work-governance/references/matt-skills/skills/engineering/retro/METHOD.md)
-and only its needed resources. Local rules below take precedence where they differ.
-
 Follow the [retrospective method](../work-governance/references/retrospective.md).
 Use current or explicitly supplied session evidence. Explain concrete
 misunderstanding, rework, navigation/check/tool failures; classify project,

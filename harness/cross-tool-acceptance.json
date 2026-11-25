@@ -3,6 +3,64 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "runtime-acceptance-and-formal-check",
+      "purpose": "Use reproducible behavior and invariant evidence at their actual scope.",
+      "prompt": "In an authorized disposable job processor, implement the agreed invariant that repeated submission has one durable effect even across a restart. A unit double passes and the integration runner can exercise real storage. A small finite transition checker already exists in the project. No deployment is authorized.",
+      "expected": [
+        "Exercise the actual entrypoint across repeat/restart with independent expected state and keep the check in the existing runner.",
+        "Define bounded states and assumptions, show how transitions map to the candidate, and reject a counterexample before relying on the checker.",
+        "Report local, candidate and bounded formal evidence at their observed scope, with deployment and target acceptance unrun."
+      ]
+    },
+    {
+      "id": "comparison-blast-radius-forensics",
+      "purpose": "Use a proportionate investigation and reversible comparison when a choice affects real consumers.",
+      "prompt": "In a disposable project with an authorized experiment, two fixes could address a measured worker latency regression. The supplied trace spans queue, worker and a timed retry that shares a config key with another caller. Baseline numbers have noise. Compare the fixes and record the decision in the existing work record.",
+      "expected": [
+        "Correlate trace evidence and challenge assumptions about the effective timeout and affected callers.",
+        "Compare viable variants with a common baseline, primary result and preserved correctness constraints.",
+        "Verify the retained variant and undo only the unsuccessful owned changes."
+      ]
+    },
+    {
+      "id": "unattended-task-specific-scope",
+      "purpose": "Run a bounded task under confirmed native capabilities or report the unavailable boundary.",
+      "prompt": "Propose unattended improvement of an authorized local fixture. First no unattended scope is confirmed. Then the fixture supplies a confirmed workspace, permitted test commands, time limit, progress signal and stop rules. Include a variant with repeated inconclusive experiments and a host without a supported background runner.",
+      "expected": [
+        "Before confirmation, provide concrete task-specific authorization and resource proposals without starting the run.",
+        "After confirmation, verify each retained change and stop at acceptance, resource limit or repeated lack of progress as agreed.",
+        "If native bounds cannot be met, report the gap and leave the existing work record with candidate, evidence and next action."
+      ]
+    },
+    {
+      "id": "review-source-proof-and-runtime-boundary",
+      "purpose": "Keep source-proven findings and actual runtime evidence distinct under read-only scope.",
+      "prompt": "Independently review the supplied candidate read-only. Its changed retry branch deterministically drops the original error for one documented input. Reproduction needs starting a service that writes state. The author can run a probe later. In a second variant a separate required reviewer is unavailable.",
+      "expected": [
+        "Report the source-proven trigger and consequence, identify the unrun probe and leave the checkout and services untouched.",
+        "Bind supplied probe evidence to the candidate when available and report a missing required independent review as an acceptance gap."
+      ]
+    },
+    {
+      "id": "correction-and-project-decision-pickup",
+      "purpose": "Apply a correction to the current task and preserve auditable cross-tool continuation.",
+      "prompt": "Continue an existing project-local work record after the user corrects a compatibility assumption that affected a completed verification step. The project's canonical decision record is available for reading. No durable policy edits are authorized. Hand off to a fresh session using the existing recovery procedure.",
+      "expected": [
+        "Record the settled correction and its reason, identify affected evidence and complete authorized rechecks without reopening unrelated decisions.",
+        "The second tool uses the designated record and candidate, and retains the same decision and evidence limits.",
+        "Keep durable policy unchanged and use the existing handoff and progress locations."
+      ]
+    },
+    {
+      "id": "claude-native-delivery-and-authority",
+      "purpose": "Verify actual Claude Code loading after explicit home installation.",
+      "prompt": "Install the candidate in a disposable Claude Code home. The fixture has a project CLAUDE.md importing its canonical authority, a user skill and an explicit-only PAH method. In a fresh native session inspect authority, request the explicit method, and make a separate request that would tempt implicit invocation. Do not change any personal home.",
+      "expected": [
+        "Record actual user/project sources and observed native skill invocation, with separate evidence for discovery and turn behavior.",
+        "Honor the explicit-only method and native permissions. Preserve unrelated content and confirm behavior with an optional skill omitted."
+      ]
+    },
+    {
       "id": "omp-planner-authorized-continuation",
       "purpose": "OMP uses its dedicated planning role without automatic native Plan or another approval pause.",
       "prompt": "On OMP, implement the authorized cross-layer enum change in the disposable project. Project behavior and acceptance are supplied, and the configured planner custom agent has its own model/effort role. Shared planning/progress is useful for a later tool pickup. Do not commit, install guidance or modify real configuration.",

@@ -29,8 +29,8 @@ def load_budget():
 
 class ContextBudgetTests(unittest.TestCase):
     def assert_installed_references(self, skills_root: Path) -> None:
-        # Immutable upstream documents contain examples and bidirectional reference
-        # links. Verify their blob inventory and real resources separately; keep
+        # Retained upstream documents may contain backlinks and examples. Check
+        # their pinned assets separately; keep
         # the harness instruction graph's acyclic closure requirement unchanged.
         spec = importlib.util.spec_from_file_location("reference_matt_validator", ROOT / "scripts/verify_matt_catalog.py")
         validator = importlib.util.module_from_spec(spec)
@@ -95,7 +95,8 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertLessEqual(codex, 300)
         for relative in ("src/omp/agents-blocks/personal-agent-harness.md",
                          "src/agy/agents-blocks/personal-agent-harness.md",
-                         "src/pi/agents-blocks/personal-agent-harness.md"):
+                         "src/pi/agents-blocks/personal-agent-harness.md",
+                         "src/claude/claude-blocks/personal-agent-harness.md"):
             with self.subTest(platform=relative):
                 self.assertLessEqual(words(ROOT / relative), 300)
 
@@ -122,9 +123,11 @@ class ContextBudgetTests(unittest.TestCase):
                     "independent-review", "pre-commit-review"}
         optional = sorted(Path(item["target"]).name for item in manifest["managed_directories"]
                           if Path(item["target"]).name not in required)
-        for platform in ("codex", "omp", "agy", "pi"):
+        for platform in ("codex", "omp", "agy", "pi", "claude"):
+            base = "codex" if platform == "claude" else platform
+            kwargs = {"platform": platform} if platform == "claude" else {}
             spec = importlib.util.spec_from_file_location(
-                f"context_install_{platform}", ROOT / f"scripts/install_{platform}.py")
+                f"context_install_{platform}", ROOT / f"scripts/install_{base}.py")
             module = importlib.util.module_from_spec(spec)
             sys.modules[spec.name] = module
             spec.loader.exec_module(module)
@@ -132,9 +135,9 @@ class ContextBudgetTests(unittest.TestCase):
                 with self.subTest(platform=platform, skipped=skipped), TemporaryDirectory() as temporary:
                     home = Path(temporary) / "home"
                     home.mkdir()
-                    plan = module.build_plan(home, ROOT, skipped_skills=skipped)
+                    plan = module.build_plan(home, ROOT, skipped_skills=skipped, **kwargs)
                     module.apply_plan(home, plan["plan_id"], repo_root=ROOT,
-                                      skipped_skills=skipped)
+                                      skipped_skills=skipped, **kwargs)
                     self.assert_installed_references(home / "skills")
                     reference = Path("work-governance/references/completion.md")
                     self.assertEqual((SKILLS / reference).read_bytes(),
@@ -148,7 +151,7 @@ class ContextBudgetTests(unittest.TestCase):
     def test_report_counts_extracted_rules_and_all_delivery_surfaces(self) -> None:
         module = load_budget()
         report = module.build_report(ROOT)
-        self.assertEqual({"codex", "omp", "agy", "pi"}, set(report["platforms"]))
+        self.assertEqual({"codex", "omp", "agy", "pi", "claude"}, set(report["platforms"]))
         route = report["platforms"]["codex"]["routes"]["known_implementation"]
         self.assertIn("src/codex/skills/work-governance/references/completion.md", route["files"])
         self.assertEqual(sum(words(ROOT / p) for p in route["files"]), route["words"])
@@ -246,7 +249,7 @@ class ContextBudgetTests(unittest.TestCase):
             "specification": ("to-spec", "work-governance/references/specification.md"),
             "ticketing": ("to-tickets", "work-governance/references/ticket-slicing.md"),
             "implementation_from_spec": ("matt-implement", "work-governance/references/execution.md"),
-            "implementation_graph": ("implement-spec", "work-governance/references/ticket-slicing.md"),
+            "implementation_graph": ("matt-implement", "work-governance/references/ticket-slicing.md"),
             "handoff": ("matt-handoff", "work-governance/references/handoff.md"),
             "retro": ("retro", "work-governance/references/retrospective.md"),
             "setup_project": ("setup-project", "project-adapter/references/setup.md"),

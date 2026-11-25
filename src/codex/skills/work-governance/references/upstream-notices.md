@@ -1,22 +1,21 @@
 # Upstream notices and adaptation record
 
-The [complete Matt catalog](matt-catalog.md) records the pinned upstream revision,
-methods, and supporting files. Entrypoints load the compatibility rules before
-their selected method. Entry filenames and Markdown links are adjusted to keep
-native discovery on the local entrypoints. Original host descriptors are retained
-as archival `UPSTREAM-OPENAI.yaml` files. The snapshot inventory verifies original
-Git blob hashes after reversing link adjustment. Installed methods are available offline.
-The license below covers the pinned upstream material.
+PAH selectively adapts methods from [Matt Pocock Skills at d65391149](https://github.com/mattpocock/skills/tree/d65391149dbb5fe76478e76fa8d5122b2aa5a70e)
+and [Poteto pstack 0.15.48](https://github.com/cursor/plugins/tree/9e278fe4d4ecd8bfe98b1b79bf4be662efb338cc/pstack),
+cross-checked against [the portable packaging at 2a562168](https://github.com/backnotprop/pstack/tree/2a5621683e2bbb274efea8b52dd69f5beef6c25f).
+PAH owns installed behavior. Each future absorption is an explicit selection
+and may skip upstream versions. Installers need no upstream access.
 
-## Earlier engineering adaptation map
+## Matt methods
 
-This records the earlier selective integration and the engineering adaptations still
-retained. The complete catalog supersedes its coverage limits. All upstream paths
-below are relative to the pinned repository, not installed filesystem dependencies.
+Paths below identify upstream sources. PAH's local procedures are the installed
+methods. Only the multi-session teaching method and formats and the optional
+Bash wizard template retain upstream files. The teaching method uses `METHOD.md`
+to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 
 | Local method / destination | Upstream paths read | Recorded adaptation |
 | --- | --- | --- |
-| Workflow index | `skills/engineering/ask-matt/SKILL.md` | On-demand recipes, not a second router; no mandatory setup, interview or session reset. |
+| Workflow index | `skills/engineering/ask-matt/SKILL.md` | On-demand recipes under the existing router. |
 | Explicit grill and terminology routing | `skills/engineering/grill-with-docs/SKILL.md`; `skills/productivity/grilling/SKILL.md`; `skills/engineering/domain-modeling/SKILL.md` | Research facts, group unblocked decisions, explain concrete examples; no automatic interview, glossary writes or ceremonial reapproval. Existing authority and authorization control durable terms and major decisions. |
 | Specification | `skills/engineering/to-spec/SKILL.md` | Synthesize agreed behavior and open decisions; no repeated seam approval or automatic tracker publication. |
 | Ticket slicing | `skills/engineering/to-tickets/SKILL.md` | End-to-end slices and dependency frontier; project-local process artifacts, no default expand–contract shims or remote writes. |
@@ -35,23 +34,38 @@ below are relative to the pinned repository, not installed filesystem dependenci
 | Large-work discovery | `skills/engineering/wayfinder/SKILL.md` | Only decision dependencies and genuinely unknown in-scope areas, not a separate issue-map lifecycle. |
 | Harness authoring | `skills/productivity/writing-for-agents/SKILL.md`; `skills/productivity/writing-for-agents/SKILL-MECHANICS.md` | Progressive disclosure, single ownership and checkable completion; explicit/model metadata differences remain host-specific, not a zero-context-cost guarantee. |
 
-In-progress, frozen miscellaneous, teaching, questionnaire, wizard and re-explanation
-methods are now included. Inclusion does not authorize their configuration writes,
-external actions or background execution. The compatibility reference records
-those boundaries without removing their full method text or supporting resources.
+## pstack methods
+
+| Upstream method | PAH destination |
+| --- | --- |
+| Verify, real behavior, formal verification and Eval | `testing.md`, `completion.md` and the existing acceptance matrix. Project runners provide observable, reproducible checks. |
+| Blast Radius and Interrogate | `codebase-design.md`, `diagnosing-bugs.md` and `independent-review`. Trace reachable effects and challenge decision-changing assumptions. |
+| Arena and Hillclimb | `prototype.md` and `bounded-runs.md`. Compare on common conditions and keep verified improvements. |
+| Swarm and Autonomous Run | `execution.md` and `bounded-runs.md`. Use native bounded dispatch or serial execution with a shared work record. Confirm each unattended task before launch. |
+| Runtime Forensics | `diagnosing-bugs.md`. Correlate evidence from the observed run and keep proposed causal explanations distinct. |
+| TDD, Teach and Prototype | PAH's existing methods. Reuse the same behavioral feedback, bounded learning and runnable experiment routes. |
+| PR delivery and decision records | `pull-request.md`, `execution.md` and existing project authority. Reuse candidate evidence and record decision reasons where they govern future work. |
+| Correct and Reflect | `execution.md`, `retrospective.md` and existing project memory. Apply corrections in-session, then promote warranted long-lived improvements with authorization. |
+
+Other useful playbook and principle details are invoked through their matching
+PAH methods. Cursor packaging, upstream dispatch and workflow state, automatic
+external setup, and redundant wrappers are outside the installed payload.
 
 ## Pull-request attribution
 
 The pinned `skills/engineering/pr/CREDITS.md` credits **Dex Horthy / Humanlayer** for its Summary visual menu and placement guidance, described there as reproduced almost word for word. Preserve that attribution for the adapted presentation ideas here. No third-party original was fetched or copied separately, and its independent license was not established; this is not a claim of separate permission from that original.
 
-## Pinned upstream license
+## MIT notices
 
-The complete text of [LICENSE at the pinned revision](https://github.com/mattpocock/skills/blob/d65391149dbb5fe76478e76fa8d5122b2aa5a70e/LICENSE) follows verbatim:
+Matt Pocock Skills and pstack use the following MIT terms. The notices come from
+[Matt's LICENSE](https://github.com/mattpocock/skills/blob/d65391149dbb5fe76478e76fa8d5122b2aa5a70e/LICENSE)
+and [pstack's LICENSE](https://github.com/backnotprop/pstack/blob/2a5621683e2bbb274efea8b52dd69f5beef6c25f/LICENSE).
 
 ```text
 MIT License
 
 Copyright (c) 2026 Matt Pocock
+Copyright (c) 2026 Lauren Tan
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

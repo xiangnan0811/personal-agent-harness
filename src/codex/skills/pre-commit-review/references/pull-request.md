@@ -14,7 +14,7 @@ Within the project template, cover only applicable information:
 
 - **Why / what:** goal, changed behavior and intentional non-goals.
 - **Before / after:** concrete observable difference with its source or captured evidence; disclose unavailable target evidence.
-- **Verification:** actual commands/scenarios and results, reused evidence and meaningful unrun checks or limits.
+- **Verification:** actual commands/scenarios and results, including meaningful unrun checks. Distinguish local checks, integrated candidate behavior, observed deployment and target acceptance.
 - **Risk / blast radius:** affected consumers, permissions, compatibility, persistent data, rollout or failure paths.
 - **Reversibility:** how the change can be reverted, and any data or external effects that code rollback alone cannot undo. Do not claim reversibility without evidence.
 

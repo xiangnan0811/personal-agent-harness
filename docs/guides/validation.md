@@ -82,11 +82,10 @@ Native fixed-output limitations must be identified precisely in run evidence.
 invocation metadata, manifest-derived source skill ownership, and installed
 Markdown references, not exact prose sentences. `sync_manifests.py --check`
 compares available catalogs with canonical Codex; `--write` synchronizes them.
-The static gate also verifies the complete Matt snapshot's original blob hashes,
-all skill entrypoint mappings, license and resource closure. Snapshot documents
-contain valid backlinks and output examples; these use a separate validator while
-the harness's instruction links retain their acyclic closure check. Optional
-entrypoint exclusion preserves the required owner's offline resources.
+The static gate verifies retained upstream resource hashes, source notices and
+local resource closure. Retained upstream material can use backlinks and output
+examples. Harness instruction links retain their acyclic installed closure check
+with optional entrypoints excluded.
 Scoped Git attributes preserve snapshot LF bytes even with Windows autocrlf;
 the verifier does not normalize altered bytes to disguise content drift.
 Equal catalogs do not imply equal effective selections (users can exclude optional skills).
@@ -100,7 +99,7 @@ installer source.
 ## Instruction budgets
 
 `context_budget.py` reports exact selected file lists, UTF-8 bytes, and word
-counts for modeled routes on all four adapters, counting unique files. Byte
+counts for modeled routes on all five adapters, counting unique files. Byte
 totals preserve on-disk line endings, including CRLF; word counts use decoded
 UTF-8 text. Agreed source caps are:
 
@@ -138,7 +137,7 @@ comparison.
 ## Native acceptance and evidence limits
 
 Static checks and helper tests do not establish fresh-session compliance in
-Codex, OMP, AGY, Pi, or T3 Code threads. Native acceptance checks actual tool
+Codex, OMP, Claude Code, AGY, Pi, or T3 Code threads. Native acceptance checks actual tool
 events and loaded sources against claimed verification, rather than relying on a
 successful exit or the agent's final report alone. Report unavailable platforms
 and missing evidence explicitly.
@@ -198,28 +197,32 @@ semantic project acceptance. Installer CLI tests verify the reminder, parseable
 JSON, installed procedure closure and untouched project files; scenario delivery
 and deterministic tests do not prove model compliance or native loading.
 
-Installer fixtures test payload/reference closure and ownership in disposable
-Codex/OMP/AGY/Pi homes, including all optional skills excluded. They do not establish
-native behavior improvement. Candidate review must include base-to-HEAD and
+Installer fixtures test payload/reference closure and ownership in all five
+disposable tool homes, including all optional skills excluded. Candidate review
+must include base-to-HEAD and
 relevant staged, unstaged, and untracked files, not an empty HEAD-only diff.
 Review findings lead with a triggering scenario and user-visible consequence,
 then evidence, location, and remediation; distinguish defects from hypotheses
 and optional improvements. Native review routing follows the host's current
 policy rather than a hardcoded dual-model requirement in generic methods.
 
-Five-tool project setup covers OMP, Codex, Claude Code, AGY, and Pi; installer
-delivery covers Codex/OMP/AGY/Pi. Claude Code procedures or manual method reads
-are not claims of native discovery, installation, or ordinary-session acceptance.
+Evaluate changed methods using the same scenario and authorized fixtures on the
+selected hosts. Observe actual reads, writes, permissions, command outcomes and
+stopping conditions. Record the candidate, host version, effective permissions,
+and outcomes. Discovery diagnostics establish registration and source where the
+host exposes it. Ordinary-session behavior and independent review need their
+own observations. Retain unknown or unrun outcomes in the acceptance result.
 
-T3 Code is a host/control surface, not a fifth installer target. Source checks
+T3 Code is a host/control surface. Source checks
 cover conditional `t3-code` guidance and optional delivery, including installs
 that skip the skill. They do not prove that the active controller loaded the
 rules or the skill, that delegation is available, or that state can be resumed
 after worktree cleanup. Follow the [T3 acceptance checklist](t3-code.md#verification-checklist)
 for each controller setup you actually rely on.
 
-Check effective loading separately, including OMP `AGENTS.md` shadowing, AGY
-global config versus project entrypoints, and Pi same-directory
+Check effective loading separately, including OMP `AGENTS.md` shadowing, Claude
+Code user and project `CLAUDE.md` imports, AGY global config versus project
+entrypoints, and Pi same-directory
 `AGENTS.override.md` shadowing plus project-level override versus agent-home
 entrypoint loading. Tool differences and historical
 memory conflicts are advisories unless evidence establishes a violation of
@@ -229,6 +232,11 @@ authority/capability inspection, and the
 [project adoption procedure](../../src/codex/skills/project-adapter/references/adoption.md)
 when framework retirement is requested. Reuse existing documentation and
 authority; ordinary development requires neither setup nor migration records.
+
+For Claude Code, observe a supporting-file read during explicit skill invocation.
+If native working-directory policy blocks the read, record the denial and check
+the approved read path separately using the
+[installation guide](installation.md#claude-code).
 
 The pre-commit readiness gate assesses the actual candidate, spec synchronization,
 review, verification, and applicable acceptance. Valid unchanged evidence is
@@ -254,13 +262,16 @@ reserved run only:
   source ignored scratch can succeed; ignored siblings inside the target cannot.
 - Identity-link preview and rejected apply preserve exact stale core/extension
   bytes and create nothing; authorized association stays locked and same-store.
-- Plan/apply/unchanged-plan/rollback through all four CLIs in fixture homes.
+- Plan/apply/unchanged-plan/rollback through all five CLIs in fixture homes.
   Test persisted selection, changed-selection plan rejection, required/unknown
   exclusion refusal, schema-1 to schema-2 state-only upgrade and original-schema
   rollback. Default installation includes `matt-handoff`/`matt-implement` while
   preserving unmanaged native `handoff`/`implement` bytes and ownership. Explicit
   exclusion of a renamed target also preserves foreign content at that target;
   inclusion follows ordinary adoption conflicts.
+- Claude Code manual takeover covers owned hashes, legacy block conflicts,
+  saved exclusions, failed and interrupted transactions, and rollback to the
+  prior manual record. Preserve native skills, settings and outside-block text.
 - Managed omission requires authorized retirement and preserves edited content
   as a conflict. Restore removed content/state normally, then test occupied-target
   rollback refusal and interrupted-rollback recovery for OMP/AGY/Pi, including an

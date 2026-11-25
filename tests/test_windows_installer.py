@@ -177,7 +177,7 @@ class LongPathInstallationTests(unittest.TestCase):
         source = Path(__file__).resolve().parents[1]
         relative = Path(
             "directories/skills/work-governance/references/matt-skills/"
-            "skills/engineering/diagnosing-bugs/scripts/hitl-loop.template.sh"
+            "skills/productivity/teach/LEARNING-RECORD-FORMAT.md"
         )
         for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name), TemporaryDirectory() as temporary:

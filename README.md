@@ -1,8 +1,7 @@
 # Personal Agent Harness
 
 Personal, tool-neutral engineering workflow rules with small installers for
-**Codex, OMP, AGY, and Pi** and project setup procedures for **OMP, Codex, Claude
-Code, AGY, and Pi**. Clear authorized work proceeds directly; explicit interviews,
+**OMP, Codex, Claude Code, AGY, and Pi**. Clear authorized work proceeds directly; explicit interviews,
 specs, tickets, review, and recovery are used when useful, not as task prerequisites.
 
 Agree on direction and major details, then continue through implementation,
@@ -12,15 +11,12 @@ install guidance, change personal configuration, or authorize commits or release
 
 ## What it provides
 
-The shared catalog contains **48 skills**, covering **all 39 skills** in the pinned
-Matt Pocock repository, including productivity, experimental and frozen methods.
-See the [complete Matt catalog](src/codex/skills/work-governance/references/matt-catalog.md)
-for every name, source and status. Five reference owners are required by
+The shared workflow selectively integrates PAH, Matt Pocock Skills and pstack.
+The [source and adaptation notes](src/codex/skills/work-governance/references/upstream-notices.md)
+identify adopted revisions, methods and licenses. Five reference owners are required by
 all installers; other entries can be omitted after explicit user selection or
 verified native-equivalence selection. Availability in the catalog does not mean
 that every skill is installed or loaded on every task.
-
-The original harness methods remain available alongside the complete Matt catalog:
 
 | Skill | Purpose |
 | --- | --- |
@@ -37,7 +33,7 @@ The original harness methods remain available alongside the complete Matt catalo
 | `to-spec` | Turn agreed direction into a buildable behavioral specification. |
 | `to-tickets` | Slice approved work into complete, verifiable dependency-linked units. |
 | `matt-implement` | Execute an approved request, spec, or ticket through completion. |
-| `implement-spec` | Complete the whole approved graph, in parallel when safe or sequentially. |
+| `implement-spec` | Compatibility name for the whole-spec route of `matt-implement`. |
 | `matt-handoff` | Explicit compact continuation in dedicated project recovery storage. |
 | `retro` | Evidence-backed improvement proposals without automatic rule/config edits. |
 | `diagnosing-bugs` | Discriminating probes and responsible-cause repair using supplied failures. |
@@ -46,13 +42,10 @@ The original harness methods remain available alongside the complete Matt catalo
 | `improve-codebase-architecture` | Read-only assessment of concrete architecture friction. |
 | `prototype` | Disposable runnable experiment answering one stated design question. |
 
-`ask-matt` helps choose a method; `wayfinder` maintains the whole map of large
-uncertain work, its decisions, dependencies and ready frontier. Other additions
-include `research`, `triage`, `domain-modeling`, `teach`, `wizard`, `software-factory`
-and writing methods. Full methods and supporting resources ship
-offline and load on demand, under the [compatibility rules](src/codex/skills/work-governance/references/matt-compatibility.md).
-Previously this project selectively absorbed engineering ideas and omitted
-standalone entrypoints and non-engineering categories; that scope is superseded.
+Runtime acceptance and formal checks use the project's verification surface.
+Comparisons, iterative experiments and confirmed unattended work reuse execution
+and existing task records. Upgrades from earlier catalogs can use the
+[legacy entrypoint map](src/codex/skills/work-governance/references/matt-catalog.md).
 
 User-command methods are explicit-only. Diagnosis, testing, and design methods
 may be selected when relevant; host metadata and native invocation differ.
@@ -105,11 +98,8 @@ and version-sensitive details. `omp` remains standalone; no T3/ACP bridge is inc
 
 Setup inspects authority, verification, storage, and selected native capabilities
 before proposing concrete changes. It is not required before ordinary development.
-Five-tool setup coverage is a procedure, not a claim of five native installations:
-Claude Code has no global installer here. Reuse verified native
-providers; when discovery cannot be verified, report the gap and use explicitly
-labeled read-by-path method consumption where file access exists. The Codex,
-OMP, AGY, and Pi installers and adapters are provided.
+Verify discovery on the selected host in a fresh session. Where native discovery
+cannot be verified, report the gap and label any read-by-path consumption.
 
 ## Requirements
 
@@ -120,7 +110,7 @@ OMP, AGY, and Pi installers and adapters are provided.
 
 ## Quick install
 
-This source targets **`0.9.19`**, matching all four installer manifests. Verify
+This source targets **`0.10.0`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -150,6 +140,14 @@ python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent"
 python3 scripts/install_omp.py apply --omp-home "$HOME/.omp/agent" --expected-plan PLAN_ID
 ```
 
+### Claude Code
+
+```sh
+CLAUDE_PAH_HOME="${CLAUDE_CONFIG_DIR:-$HOME/.claude}"
+python3 scripts/install_claude.py plan --claude-home "$CLAUDE_PAH_HOME" --show-diff
+python3 scripts/install_claude.py apply --claude-home "$CLAUDE_PAH_HOME" --expected-plan PLAN_ID
+```
+
 ### AGY
 
 ```sh
@@ -175,7 +173,7 @@ python3 scripts/install_pi.py apply --pi-home "$PI_HOME" --expected-plan PLAN_ID
 
 `plan` and `apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`. Omitted flags reuse saved exclusions. Without saved selection,
-all four installers select all skills. Harness `matt-handoff` and `matt-implement`
+all five installers select all skills. Harness `matt-handoff` and `matt-implement`
 remain distinct from native `/handoff` and bundled `/implement`; native providers
 are not replaced. Explicit exclusions can select a verified alternative.
 Use the same selection for plan and apply. Required reference owners cannot be
