@@ -261,12 +261,19 @@ and inserts one marked block into the agent-home `AGENTS.md`. It does not edit
 `settings.json`, `auth.json`, `models.json`, `models-store.json`, `mcp.json`,
 `keybindings.json`, `trust.json`, `extensions/`, or installed packages.
 
-A same-directory `AGENTS.override.md` shadows `AGENTS.md`; the installer leaves
-that user-owned file untouched. Inspect the effective source and reconcile the
-managed block manually before assuming the harness entrypoint is active. Project
+A readable same-directory `AGENTS.override.md` takes precedence over `AGENTS.md`.
+Pi `plan` and `apply` print a notice on stderr when the target home contains an
+override file. The installer manages only the block in `AGENTS.md`. Compare
+the effective instructions with that block after upgrading. Project
 `.pi` settings, extensions, and skills require project trust, while discovered
 context files can load without it; treat nearer project instructions as the
 authority and do not copy user settings into the project.
+
+In Pi 1.6.1 a trusted project's `.pi/skills` entry can win a name collision
+with a user skill. To check a fresh session, inspect `sourceInfo.path` for
+`skill:pah-review` in the Pi RPC `get_commands` response. The standalone
+`loadSkills({includeDefaults: true, …})` helper scans user skills first and
+can report a different winner.
 
 Pi has no mandatory Plan mode or subagent system. Do not assume a `planner`
 role, native plan artifacts, or native task dispatch. Use an installed extension

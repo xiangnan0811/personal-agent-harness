@@ -1066,6 +1066,13 @@ def main(argv: list[str] | None = None) -> int:
             result = recover(args.pi_home) if args.command == "recover" else rollback(args.pi_home)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         if args.command in {"plan", "apply"}:
+            override = ic._lexical_absolute(args.pi_home) / "AGENTS.override.md"
+            if os.path.isfile(override):
+                print(
+                    f"Warning: Pi checks {override} before the managed AGENTS.md. "
+                    "Verify that the effective instructions include the current PAH guidance.",
+                    file=sys.stderr,
+                )
             ic.print_project_reconciliation_notice(REPO_ROOT)
         return 0
     except (InstallError, OSError, ValueError, KeyError, TypeError) as exc:

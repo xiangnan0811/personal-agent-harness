@@ -41,6 +41,27 @@ class InstallPiTests(unittest.TestCase):
         (home / "settings.json").write_text('{"keep": true}\n', encoding="utf-8")
         return temporary, home
 
+    def test_override_notice_is_advisory_and_preserves_apply_json(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        override = home / "AGENTS.override.md"
+        original = b"Personal instructions.\n"
+        for present in (False, True):
+            with self.subTest(present=present):
+                if present:
+                    override.write_bytes(original)
+                plan = install_pi.build_plan(home, ROOT)
+                for command in (["plan"], ["apply", "--expected-plan", plan["plan_id"]]):
+                    out, err = io.StringIO(), io.StringIO()
+                    with redirect_stdout(out), redirect_stderr(err):
+                        result = install_pi.main([*command, "--pi-home", str(home)])
+                    self.assertEqual(0, result, err.getvalue())
+                    self.assertEqual(present, "AGENTS.override.md" in err.getvalue())
+                    if command[0] == "apply":
+                        self.assertEqual(plan["plan_id"], json.loads(out.getvalue())["plan_id"])
+                if present:
+                    self.assertEqual(original, override.read_bytes())
+
     def test_plan_mismatch_leaves_fresh_home_unchanged(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)
