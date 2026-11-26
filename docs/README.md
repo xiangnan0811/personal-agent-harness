@@ -66,7 +66,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
-- [0.11.1 candidate](releases/0.11.1.md) — review and PR skill renames, Claude Code and AGY invocation.
+- [0.11.1](releases/0.11.1.md) — review and PR skill renames, host invocation and installer fixes.
 - [0.11.0](releases/0.11.0.md): skill consolidation and upgrade instructions.
 - [0.10.0](https://github.com/xiangnan0811/personal-agent-harness/releases/tag/0.10.0):
   selective fusion and Claude Code installer.
