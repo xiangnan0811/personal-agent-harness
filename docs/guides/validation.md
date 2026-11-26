@@ -105,7 +105,8 @@ UTF-8 text. Agreed source caps are:
 
 | Surface | Maximum words |
 | --- | ---: |
-| Each platform's combined always-on blocks | 300 |
+| Each platform's combined entrypoint block text | 300 |
+| Claude startup including both native imports | 1,100 |
 | Work-governance router | 450 |
 | Known direct implementation (governance + completion only) | 1,100 |
 | Full available skill catalog descriptions | 800 |
@@ -128,7 +129,13 @@ prompts and actual task evidence are additional native context.
 
 These are source-size measurements, not native session tokens. Project context,
 tool output, native loading, and repeated reads need separate observation.
-Reuse routes assume the completion reference is already current in context:
+The `startup` total includes both Claude imports. Every Claude route counts
+these files once, including direct specialist and reuse routes. For native
+acceptance, inspect the first outbound request of a fresh installed CLI
+session for body text from both files before any tool call. Use an ordinary
+implementation prompt without naming a skill. Check that additional reference
+bodies remain absent. A skill catalog entry alone cannot establish this.
+On the other hosts, reuse routes assume the completion reference is already current in context:
 selected-file counts exclude that earlier content, while the report also counts
 selected plus already available harness files. Use current absolute limits;
 there is no reproducible pre-refactor snapshot supporting the earlier percentage

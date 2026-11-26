@@ -17,6 +17,10 @@ constrains work. The harness defines the boundary between those two layers.
 ### Bounded instruction loading
 
 Platform entrypoints contain triggers and minimal authorization boundaries.
+Claude Code's managed user `CLAUDE.md` imports the installed work-governance
+body and its completion reference at startup, including for ordinary unnamed
+requests. Relative imports resolve within the selected Claude home. Their
+presence in context supplies the governance text before the first model action.
 For implementation, including small changes, load work-governance before editing
 unless already routed earlier in the session. A clear request or supplied project
 authority alone does not establish a prior route. New non-trivial investigations
@@ -37,7 +41,9 @@ Local reference paths remain valid in every installed adapter without the source
 repository, including when optional wrapper skills are omitted.
 
 Keep work-governance at most 450 whitespace-delimited words and each platform's
-combined always-on blocks at most 300, including titles and metadata. The complete
+combined entrypoint block text at most 300, including titles and metadata.
+Count Claude's two imports in its startup total (at most 1100 words) and once
+in every route. Other workflow references remain on demand. The complete
 known-project direct implementation path remains governance plus completion only,
 at most 1100 words per platform including its entrypoint. Explicit method-path
 totals are reported separately, not squeezed into the direct-route cap.

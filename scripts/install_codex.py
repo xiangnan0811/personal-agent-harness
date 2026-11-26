@@ -463,6 +463,10 @@ def _safe_target(codex_home: Path, relative: str) -> Path:
     return target
 
 
+def _skill_source_ignores(platform: str) -> set[str] | None:
+    return {"agents"} if platform == "claude" else None
+
+
 def _tree_hash(path: Path, ignored_names: set[str] | None = None) -> str | None:
     if not path.exists():
         return None
@@ -707,7 +711,7 @@ def build_plan(
         if not source.is_dir():
             raise InstallError(f"Missing managed source directory: {source}")
         target = _safe_target(codex_home, item["target"])
-        desired = _tree_hash(source, ignored_names={"agents"} if platform == "claude" else None)
+        desired = _tree_hash(source, ignored_names=_skill_source_ignores(platform))
         current = _tree_hash(target)
         expected = previous_directories.get(item["target"])
         actions.append(
@@ -1058,8 +1062,11 @@ def _text_for_diff(path: Path) -> list[str]:
         return [f"<binary sha256={_sha256(path.read_bytes())}>\n"]
 
 
-def _directory_diff(source: Path, target: Path, source_label: str, target_label: str) -> list[str]:
-    source_files = {item.relative_to(source).as_posix(): item for item in _tree_files(source)}
+def _directory_diff(source: Path, target: Path, source_label: str, target_label: str,
+                    *, platform: str = "codex") -> list[str]:
+    source_files = {
+        item.relative_to(source).as_posix(): item for item in _tree_files(source, _skill_source_ignores(platform))
+    }
     target_files = (
         {item.relative_to(target).as_posix(): item for item in _tree_files(target)}
         if target.exists()
@@ -1096,7 +1103,7 @@ def render_diff(codex_home: Path, plan: dict[str, Any], repo_root: Path = REPO_R
             item = next(item for item in manifest["managed_directories"] if item["target"] == action["target"])
             source = _safe_source(repo_root, item["source"])
             target = _safe_target(codex_home, item["target"])
-            output.extend(_directory_diff(source, target, item["source"], item["target"]))
+            output.extend(_directory_diff(source, target, item["source"], item["target"], platform=platform))
             continue
         item = next(
             item
@@ -1546,7 +1553,7 @@ def _apply_plan(
                 continue
             source = _safe_source(repo_root, item["source"])
             target = _safe_target(codex_home, item["target"])
-            _copy_directory_atomic(source, target, ignored_names={"agents"} if platform == "claude" else None)
+            _copy_directory_atomic(source, target, ignored_names=_skill_source_ignores(platform))
 
         grouped_blocks: dict[str, list[dict[str, Any]]] = {}
         for item in manifest["managed_blocks"]:

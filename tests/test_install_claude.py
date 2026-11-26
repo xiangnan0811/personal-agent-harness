@@ -117,6 +117,14 @@ class ClaudeInstallerTests(unittest.TestCase):
         self.assertIn(b"User content added after install.", self.rules.read_bytes())
         self.assertNotIn(installer.CLAUDE_MANUAL_BLOCK["begin"].encode(), self.rules.read_bytes())
 
+    def test_fresh_preview_filters_descriptors_only_for_claude(self):
+        preview = installer.render_diff(self.home, self.plan(), ROOT, platform="claude")
+        self.assertIn("+++ src/codex/skills/work-governance/SKILL.md", preview)
+        self.assertNotIn("/agents/openai.yaml", preview)
+        codex_plan = installer.build_plan(self.home, ROOT)
+        codex_preview = installer.render_diff(self.home, codex_plan, ROOT)
+        self.assertIn("+++ src/codex/skills/work-governance/agents/openai.yaml", codex_preview)
+
     def test_upgrade_of_owned_codex_descriptor_checks_edits_and_restores_bytes(self):
         self.apply(self.plan())
         target = "skills/work-governance"
@@ -132,7 +140,11 @@ class ClaudeInstallerTests(unittest.TestCase):
         with self.assertRaisesRegex(installer.InstallError, "modified managed content"):
             self.apply(self.plan())
         descriptor.write_bytes(old_bytes)
-        self.apply(self.plan())
+        plan = self.plan()
+        preview = installer.render_diff(self.home, plan, ROOT, platform="claude")
+        self.assertIn(f"--- {target}/agents/openai.yaml\n", preview)
+        self.assertIn("-" + old_bytes.decode().splitlines()[0] + "\n", preview)
+        self.apply(plan)
         self.assertFalse(descriptor.exists())
         self.assertTrue(self.apply(self.plan())["unchanged"])
         installer.rollback(self.home, ROOT, platform="claude")

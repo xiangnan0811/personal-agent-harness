@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout targets **0.11.1**. All five installers share the same selected
+This checkout targets **0.11.2**. All five installers share the same selected
 catalog. Project setup and home installation have separate scopes.
 
 ## Select a release
@@ -129,6 +129,12 @@ original manual state, skill payloads and block for rollback. Saved exclusions
 and unowned content remain in place. Review actual retirements and pass
 `--allow-removals` only for an approved plan. Afterward, check native user and
 project authority and invocation in a fresh session.
+
+The managed user `CLAUDE.md` imports `skills/work-governance/SKILL.md` and
+`skills/work-governance/references/completion.md` relative to the selected
+Claude home. A fresh Claude Code CLI session loads both before its first model
+request, including when you simply ask for a change. Other references load
+for the operation that needs them.
 
 PAH installs required `pah-review` and optional `pah-pr`. The upgrade plan
 retires PAH-owned `code-review` and `pr`, preserves a saved PR exclusion,

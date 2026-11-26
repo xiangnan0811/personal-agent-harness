@@ -106,10 +106,10 @@ ASSUMPTIONS = {
     "shared_progress": "Authorized persistent plan/progress or cross-tool pickup uses one shared project-local record; no native model/dispatch policy is imposed.",
     "configured_planning": "OMP dedicated Planner before dependent implementation, with authorized shared progress. User-maintained RULES, agent definition, native metadata and project evidence are additional observed context, not included here.",
     "harness_upgrade": "Authorized installation/upgrade in an identified consumer; source selection, project reconciliation, native coverage and scoped edit backup. Project reference closure and runtime diagnostics are additional observed context, not included here.",
-    "direct_review_cold": "Direct specialist request; current project authority supplied; completion rules absent from context.",
+    "direct_review_cold": "Direct specialist request with current project authority; includes the completion rules.",
     "repair_review_reuse": "Direct repair review; completion rules and original findings/baseline already available and current.",
     "commit_reuse": "Direct commit request; completion rules plus candidate-bound review and post-repair evidence already available.",
-    "commit_cold": "Direct commit request; completion rules absent; additional checks are determined from candidate evidence.",
+    "commit_cold": "Direct commit request including completion rules; additional checks are determined from candidate evidence.",
     "unfamiliar_implementation": "Discover authority first; after discovery no prior-decision search or other specialist is needed. Discovery output is excluded.",
     "explicit_grill": "Explicit read-only batch interview; documentation writing is not requested, so documentation routing is not loaded.",
     "specification": "Explicit synthesis of agreed durable behavior; execution and completion loaded, no draft/scratch output or new interview.",
@@ -124,7 +124,7 @@ ASSUMPTIONS = {
     "test_first": "Requested public-behavior red/green work with local fixtures; testing and completion loaded.",
     "runtime_acceptance": "Known project requires repeatable runtime or invariant checks; project runners and outputs are additional.",
     "architecture": "Explicit read-only architecture survey using the design method; no refactor/testing or report materialization.",
-    "prototype": "Explicit disposable local experiment only; no production cutover, so production completion is not loaded.",
+    "prototype": "Explicit disposable local experiment. Production cutover and its completion checks are outside the requested work.",
     "teach": "Explicit teaching in conversation, with no course files.",
     "teaching_course": "Explicit multi-session course; selected formats and existing lessons are additional on-demand reads.",
     "wizard": "Explicit human-only procedure; the optional Bash template is an additional read when useful.",
@@ -142,6 +142,10 @@ def measure(root: Path, paths: list[str]) -> dict:
 def build_report(root: Path = ROOT) -> dict:
     platforms = {}
     for platform, entrypoints in ENTRYPOINTS.items():
+        startup = list(entrypoints)
+        if platform == "claude":
+            block = (root / entrypoints[0]).read_text(encoding="utf-8")
+            startup.extend(SKILLS + path for path in re.findall(r"^@skills/(\S+)$", block, re.MULTILINE))
         routes = {}
         platform_routes = dict(ROUTES)
         if platform == "omp":
@@ -152,15 +156,17 @@ def build_report(root: Path = ROOT) -> dict:
                 "work-governance/references/completion.md",
             ]
         for name, relatives in platform_routes.items():
-            result = measure(root, entrypoints + [SKILLS + path for path in relatives])
+            result = measure(root, startup + [SKILLS + path for path in relatives])
             available = ([SKILLS + "work-governance/references/completion.md"]
                          if name in {"repair_review_reuse", "commit_reuse"} else [])
             assumption = ASSUMPTIONS[name]
+            available = [path for path in available if path not in startup]
             result.update(assumptions=assumption,
                           already_available_files=available,
                           selected_plus_available_words=measure(root, result["files"] + available)["words"])
             routes[name] = result
-        platforms[platform] = {"entrypoints": measure(root, entrypoints), "routes": routes}
+        platforms[platform] = {"entrypoints": measure(root, entrypoints), "startup": measure(root, startup),
+                               "routes": routes}
     # Source metadata classifies catalog exposure, not observed native loading.
     catalog_words = {"implicit": 0, "explicit": 0}
     for path in sorted((root / SKILLS).glob("*/SKILL.md")):

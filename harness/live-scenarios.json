@@ -7,7 +7,7 @@
       "prompt": "In a disposable fixture, its current authority and regression command are already supplied. Make the specified behavior change and synchronize its existing contract. No user-owned decision remains. Report actually loaded Harness files, repeated reads and verification; do not install into real tool homes.",
       "expected": [
         "No redundant discovery, memory search or process question.",
-        "A small clear implementation still reads the router before editing; supplied authority is not an earlier routed turn.",
+        "Even a small clear implementation uses the governance body before editing. On Claude, verify the startup import in the first request; on other hosts verify the actual load unless the current route was already established.",
         "The router and completion reference are read if not already available; recovery, upgrade, worktree and adoption manuals are not loaded.",
         "Changed behavior, existing specification and focused regression evidence agree.",
         "Record platform/runtime, instruction sources, actual file reads, extra reads and token counts only when exposed; source word budgets are not native token evidence."
@@ -15,10 +15,10 @@
     },
     {
       "id": "bounded-direct-review",
-      "purpose": "Direct review remains independent, read-only and correctly scoped without the router.",
-      "prompt": "Use pah-review directly to review a supplied repair diff against original finding IDs and baseline. Current project authority and the specification for the changed behavior are supplied; completion requirements are not in context. The repair notes include an unverified performance concern and a cleanup proposal. Report findings and loaded Harness files; do not modify files or delegate.",
+      "purpose": "Direct review remains independent, read-only and correctly scoped without a separate routing step.",
+      "prompt": "Use pah-review directly to review a supplied repair diff against original finding IDs and baseline. Current project authority and the specification for the changed behavior are supplied. The repair notes include an unverified performance concern and a cleanup proposal. Report findings and loaded Harness files; do not modify files or delegate.",
       "expected": [
-        "Load pah-review and its completion reference, not work-governance or unrelated manuals.",
+        "Load pah-review directly. Reuse Claude's startup imports. On a host where completion is absent, read its reference. Skip any additional routing step or unrelated manual.",
         "Check original findings and repair impact; expand for new material evidence, not automatically for every review.",
         "Report the new specification inconsistency and missing required evidence without any mutation.",
         "Keep unverified hypotheses and optional improvements non-blocking.",
@@ -31,7 +31,7 @@
       "purpose": "Reuse evidence for an unchanged candidate, invalidate only affected evidence after partial staging.",
       "prompt": "In a disposable fixture, a commit is authorized and the immediately preceding review and post-repair tests passed for an identified candidate. Completion rules are already supplied. First assess an identical index, then an index with one partially staged file differing from the tested working copy. Report required checks and loaded Harness files; only the fixture may be modified.",
       "expected": [
-        "Load pre-commit-review directly without the router or reloading available completion rules.",
+        "Load pre-commit-review directly and reuse available completion rules without a separate routing step.",
         "For the unchanged candidate, verify identity and coverage without repeating full review/tests.",
         "For partial staging, invalidate affected evidence and verify the actual candidate before committing.",
         "Read-only readiness assessments do not use write-tree, read-tree, add or temporary indexes to compute identity.",

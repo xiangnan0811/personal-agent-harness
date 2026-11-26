@@ -142,6 +142,13 @@ class ContextBudgetTests(unittest.TestCase):
                     reference = Path("work-governance/references/completion.md")
                     self.assertEqual((SKILLS / reference).read_bytes(),
                                      (home / "skills" / reference).read_bytes())
+                    if platform == "claude":
+                        block = (home / "CLAUDE.md").read_text(encoding="utf-8")
+                        imports = re.findall(r"^@(\S+)$", block, re.MULTILINE)
+                        self.assertCountEqual(imports, ["skills/work-governance/SKILL.md",
+                                                        "skills/work-governance/references/completion.md"])
+                        for path in imports:
+                            self.assertEqual((ROOT / "src/codex" / path).read_bytes(), (home / path).read_bytes())
                     selected = {item["target"].removeprefix("skills/")
                                 for item in manifest["managed_directories"]} - set(plan["skipped_skills"])
                     self.assertEqual(selected, {path.name for path in (home / "skills").iterdir()})
@@ -222,6 +229,23 @@ class ContextBudgetTests(unittest.TestCase):
             self.assertEqual(2, measured["file_count"])
             self.assertEqual(6, measured["words"])
             self.assertEqual(24, measured["bytes"])
+
+    def test_claude_imports_count_once_even_for_unrelated_routes(self) -> None:
+        platforms = load_budget().build_report(ROOT)["platforms"]
+        for name, platform in platforms.items():
+            if name != "claude":
+                self.assertEqual(platform["entrypoints"], platform["startup"])
+                continue
+            startup = platform["startup"]
+            self.assertEqual(startup["files"], platform["entrypoints"]["files"] + [
+                "src/codex/skills/work-governance/SKILL.md",
+                "src/codex/skills/work-governance/references/completion.md",
+            ])
+            self.assertLessEqual(startup["words"], 1100)
+            for route in platform["routes"].values():
+                for path in startup["files"]:
+                    self.assertEqual(1, route["files"].count(path))
+                    self.assertNotIn(path, route["already_available_files"])
 
     def test_catalog_exposure_counts_only_frontmatter(self) -> None:
         module = load_budget()

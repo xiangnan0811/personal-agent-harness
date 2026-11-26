@@ -66,6 +66,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.11.2](releases/0.11.2.md) — Claude startup governance and accurate install previews.
 - [0.11.1](releases/0.11.1.md) — review and PR skill renames, host invocation and installer fixes.
 - [0.11.0](releases/0.11.0.md): skill consolidation and upgrade instructions.
 - [0.10.0](https://github.com/xiangnan0811/personal-agent-harness/releases/tag/0.10.0):
