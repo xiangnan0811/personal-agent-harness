@@ -631,7 +631,7 @@ For implementation, load `work-governance` before edits unless already routed; u
 
 Use `project-adapter` when authority/checks are unknown, `project-memory` for unavailable prior decisions, and `grill-with-docs` only for explicit grill/stress-test requests. Ordinary clarification uses conversation/native questions; carry settled decisions forward. Use `pre-commit-review` before authorized commits; READY is not commit permission.
 
-Follow current OMP native review policy with `independent-review` for scope, candidate coverage and evidence. Keep required passes independent, reconcile findings, verify repairs and report actual coverage; this entrypoint adds no review lanes or provider requirements.
+Follow current OMP native review policy with `code-review` for scope, candidate coverage and evidence. Keep required passes independent, reconcile findings, verify repairs and report actual coverage; this entrypoint adds no review lanes or provider requirements.
 
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 

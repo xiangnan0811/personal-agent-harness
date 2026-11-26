@@ -42,7 +42,7 @@ a tool literally named `Skill`.
 | `grill-with-docs` | Explicitly requested design stress-test: research first, explain examples, group eligible related decisions, summarize direction/major details/acceptance. Read-only unless separately authorized. |
 | `to-spec` | Synthesize agreed discussion and authority into a buildable behavior spec; expose genuinely open decisions rather than repeat the interview. |
 | `to-tickets` | Slice an approved request/spec into independently verifiable end-to-end units with references, blockers and an acyclic dependency graph. Process artifacts are scratch; tracker publication is separate. |
-| `matt-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. `implement-spec` is a compatibility name. |
+| `pah-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. |
 | `matt-handoff` | Explicitly export compact continuation to the dedicated recovery handoff location; return its exact path/resume instruction without launching or clearing sessions. |
 | `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
 | `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |
@@ -62,7 +62,7 @@ implicit deep interview. Unknown project authority/checks use `project-adapter`;
 missing relevant prior decisions use `project-memory`; useful bounded read-only
 investigation uses `bounded-subagent-orchestration`. Existing Trellis projects
 retain their applicable routing until retirement is authorized. Review uses the
-host's native policy and `independent-review`; commit requests use
+host's native policy and `code-review`; commit requests use
 `pre-commit-review`, which never grants commit/release authority.
 
 ## Reference ownership and destinations

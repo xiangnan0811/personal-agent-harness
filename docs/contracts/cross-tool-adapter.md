@@ -52,7 +52,7 @@ simulated agents do not establish installed fresh-session compliance.
 
 Rule ownership: work-governance owns routing and execution.md owns implementation
 continuation; completion owns engineering judgment, specification synchronization,
-quality feedback and stopping; independent-review owns read-only scope and repair
+quality feedback and stopping; `code-review` owns read-only scope and repair
 review; pre-commit-review owns candidate identity, evidence reuse and authorized
 repair; project-memory owns retrieval; project-adapter owns discovery and its
 on-demand setup/adoption methods. Grill owns explicit interviews and decision-document
@@ -573,7 +573,7 @@ layer, but it is not the authority for the project's durable contracts.
 
 The five manifests declare the same available skill catalog. Each installation
 can select a subset. Required reference owners are `work-governance`,
-`project-adapter`, `project-memory`, `independent-review` and `pre-commit-review`.
+`project-adapter`, `project-memory`, `code-review` and `pre-commit-review`.
 Other skills may be excluded by explicit user/native-equivalence selection.
 Shared harness references remain under required owners, with closed acyclic installed
 links. PAH adopts selected Matt and pstack methods into those owners. Record
@@ -595,10 +595,14 @@ Installer `plan/apply` accept repeatable `--skip-skill NAME` or mutually exclusi
 `--all-skills`; rollback/recover reject selection flags. Supplied names replace the
 whole exclusion set; omission reuses saved selection. Unknown/path-like/required
 names are rejected; duplicate requested names normalize to sorted unique names.
-Valid retired names in saved selections are dropped when absent from the catalog.
+On upgrade from before 0.11.0, the saved optional `code-review` exclusion is
+retired as that skill becomes required. A saved exclusion of both
+`matt-implement` and `implement-spec` carries forward to `pah-implement`. Other
+valid retired names drop from the saved selection. Explicit selections use the
+current catalog and override saved choices.
 
 Without saved selection, all five installers include the full catalog on fresh
-install and schema-1 upgrade. Harness `matt-handoff` and `matt-implement` use
+install and schema-1 upgrade. Harness `matt-handoff` and `pah-implement` use
 distinct names to preserve native `/handoff` and bundled `/implement`; no aliases
 claim those native names. Confirmed analogous provider collisions use distinct
 harness names rather than overwriting or disabling native capabilities.
@@ -621,10 +625,13 @@ Rollback/recover use recorded actions/manifests, not today's
 selection. Restoration and interruption guards cover current targets plus every
 backup-touched retired target. A target expected absent must remain absent, even
 if its new occupant is an empty directory or replacement native provider.
-OMP, AGY, and Pi retain block-granular restoration and unrelated text.
+OMP, AGY, and Pi retain block-granular restoration and unrelated text. On POSIX,
+existing instruction files retain their modes. Current block backups store the
+original mode for restoration when an instruction file must be recreated.
 Claude Code shares the Codex installation transaction with a distinct platform
 owner and managed `CLAUDE.md` block. Migration of the known manual baseline
-verifies its version, recorded hash algorithm, owned digests and block. Rollback
+verifies its version, historical required owners, recorded hash algorithm, owned
+digests and block. Rollback
 restores the previous manual state and managed block bytes, preserving user text
 outside the block. Other Claude configuration and projects remain outside home
 installation.

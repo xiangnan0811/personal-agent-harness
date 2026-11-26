@@ -132,6 +132,23 @@ def main() -> int:
         fail("Unsupported manifest schema")
 
     catalog = validate_skill_catalog(ROOT, manifest)
+    from install_codex import REQUIRED_SKILLS
+    expected_skills = {
+        (name, "Required" if name in REQUIRED_SKILLS else "Optional",
+         "Explicit only" if re.search(r"(?m)^disable-model-invocation:\s*true\s*$",
+                                      text.split("---", 2)[1]) else "Model eligible")
+        for name, text in catalog.items()
+    }
+    documented_skills = re.findall(
+        r"(?m)^\| `([a-z0-9-]+)` \| (Required|Optional) \| (Explicit only|Model eligible) \| [^|]+ \|$",
+        read(ROOT / "docs/skills.md"),
+    )
+    if (not REQUIRED_SKILLS <= catalog.keys() or len(documented_skills) != len(catalog)
+            or set(documented_skills) != expected_skills):
+        fail("Documented skill catalog disagrees with the manifest or invocation policy")
+    readme_skills = set(re.findall(r"(?m)^\| `([a-z0-9-]+)` (?:\(required\) )?\|", read(ROOT / "README.md")))
+    if not readme_skills <= catalog.keys():
+        fail("README lists an unavailable skill")
 
     block_markers: set[str] = set()
     for item in manifest["managed_blocks"]:

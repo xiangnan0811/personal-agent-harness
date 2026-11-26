@@ -40,35 +40,32 @@ class MattCatalogTests(unittest.TestCase):
                                  target.read_bytes())
 
     def test_catalog_migration_preserves_selection_native_providers_and_rollback(self):
-        original_names = {
-            "pre-commit-review", "work-governance", "grill-with-docs", "project-memory",
-            "project-adapter", "bounded-subagent-orchestration", "independent-review",
-            "trellis-requirement-routing", "setup-project", "to-spec", "to-tickets",
-            "matt-implement", "implement-spec", "matt-handoff", "retro", "diagnosing-bugs",
-            "tdd", "codebase-design", "improve-codebase-architecture", "prototype", "ask-matt",
+        fixtures = ROOT / "tests/fixtures/0.10.0/skills"
+        retired = {path.name for path in fixtures.iterdir()} - {"code-review"}
+        historical_required = {"work-governance", "project-adapter", "project-memory",
+                               "independent-review", "pre-commit-review"}
+        selections = {
+            "codex": [],
+            "omp": ["code-review", "implement-spec", "matt-implement", "prototype"],
+            "agy": ["matt-implement", "prototype"],
+            "pi": ["code-review", "prototype"],
+            "claude": [],
         }
         with TemporaryDirectory() as temporary:
             previous = Path(temporary) / "previous"
             shutil.copytree(ROOT / "src", previous / "src")
             shutil.copytree(ROOT / "harness", previous / "harness")
-            retired = previous / "src/codex/skills/ask-matt/SKILL.md"
-            retired.parent.mkdir()
-            retired.write_bytes(b"previous managed method")
-            for path in (previous / "harness").glob("*manifest.json"):
-                manifest = json.loads(path.read_text(encoding="utf-8"))
-                manifest["managed_directories"] = [item for item in manifest["managed_directories"]
-                    if Path(item["target"]).name in original_names]
-                manifest["managed_directories"].append({
-                    "source": "src/codex/skills/ask-matt", "target": "skills/ask-matt",
-                })
-                path.write_text(json.dumps(manifest), encoding="utf-8")
-            for platform in ("codex", "omp", "agy", "pi"):
+            shutil.copytree(fixtures, previous / "src/codex/skills", dirs_exist_ok=True)
+            for platform, skipped in selections.items():
                 with self.subTest(platform=platform):
+                    base = "codex" if platform == "claude" else platform
                     spec = importlib.util.spec_from_file_location(
-                        f"matt_upgrade_{platform}", ROOT / f"scripts/install_{platform}.py")
+                        f"matt_upgrade_{platform}", ROOT / f"scripts/install_{base}.py")
                     installer = importlib.util.module_from_spec(spec)
                     sys.modules[spec.name] = installer
                     spec.loader.exec_module(installer)
+                    shared = installer if base == "codex" else installer.ic
+                    options = {"platform": "claude"} if platform == "claude" else {}
                     home = Path(temporary) / platform
                     home.mkdir()
                     native = home / "skills/handoff/SKILL.md"
@@ -76,37 +73,53 @@ class MattCatalogTests(unittest.TestCase):
                     native.write_bytes(b"native provider")
                     manifest_name = "manifest.json" if platform == "codex" else f"{platform}-manifest.json"
                     old_manifest = json.loads((previous / "harness" / manifest_name).read_text(encoding="utf-8"))
-                    # OMP/AGY/Pi bind their manifest location at module load; model
-                    # an earlier catalog without changing that production contract.
-                    loader = "_load_manifest" if platform == "codex" else "_manifest"
-                    with patch.object(installer, loader, return_value=old_manifest):
-                        plan = installer.build_plan(home, previous, skipped_skills=["prototype"])
-                        installer.apply_plan(home, plan["plan_id"], repo_root=previous, skipped_skills=["prototype"])
-                    self.assertEqual(20, len(installer._load_state(home)["directories"]))
-                    plan = installer.build_plan(home, ROOT)
-                    self.assertEqual(["prototype"], plan["skipped_skills"])
-                    self.assertTrue(any(action["target"] == "skills/ask-matt" and action["status"] == "remove"
-                                        for action in plan["actions"]))
+                    old_manifest["harness_version"] = "0.10.0"
+                    old_manifest["managed_directories"] = [
+                        item for item in old_manifest["managed_directories"] if item["target"] != "skills/pah-implement"
+                    ] + [{"source": f"src/codex/skills/{name}", "target": f"skills/{name}"} for name in sorted(retired)]
+                    loader = "_load_manifest" if base == "codex" else "_manifest"
+                    with (patch.object(installer, loader, return_value=old_manifest),
+                          patch.object(shared, "REQUIRED_SKILLS", historical_required)):
+                        plan = installer.build_plan(home, previous, skipped_skills=skipped, **options)
+                        installer.apply_plan(home, plan["plan_id"], repo_root=previous, skipped_skills=skipped, **options)
+                    state_path = home / installer.STATE_NAME
+                    before = json.loads(state_path.read_bytes())
+                    expected_skipped = set(skipped) - retired - {"code-review"}
+                    if {"matt-implement", "implement-spec"} <= set(skipped):
+                        expected_skipped.add("pah-implement")
+                    plan = installer.build_plan(home, ROOT, **options)
+                    self.assertEqual(sorted(expected_skipped), plan["skipped_skills"])
+                    self.assertEqual({f"skills/{name}" for name in retired - set(skipped)},
+                                     {a["target"] for a in plan["actions"] if a["status"] == "remove"})
+                    if "code-review" in skipped:
+                        foreign = home / "skills/code-review/SKILL.md"
+                        foreign.parent.mkdir()
+                        foreign.write_bytes(b"native review provider")
+                        collision = installer.build_plan(home, ROOT, **options)
+                        with self.assertRaisesRegex(RuntimeError, "adopt-existing"):
+                            installer.apply_plan(home, collision["plan_id"], repo_root=ROOT,
+                                                 allow_removals=True, **options)
+                        self.assertEqual(b"native review provider", foreign.read_bytes())
+                        foreign.unlink()
+                        foreign.parent.rmdir()
                     with self.assertRaisesRegex(RuntimeError, "allow-removals"):
-                        installer.apply_plan(home, plan["plan_id"], repo_root=ROOT)
-                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, allow_removals=True)
-                    state = installer._load_state(home)
-                    current_manifest = json.loads(
-                        (ROOT / "harness" / manifest_name).read_text(encoding="utf-8"))
-                    self.assertEqual(len(current_manifest["managed_directories"]) - 1,
-                                     len(state["directories"]))
-                    self.assertTrue((home / "skills/teach/SKILL.md").is_file())
-                    self.assertFalse((home / "skills/ask-matt").exists())
+                        installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, **options)
+                    self.assertEqual(before, json.loads(state_path.read_bytes()))
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, allow_removals=True, **options)
+                    state = json.loads(state_path.read_bytes())
+                    self.assertIn("skills/code-review", state["directories"])
+                    self.assertEqual("pah-implement" not in expected_skipped, "skills/pah-implement" in state["directories"])
+                    self.assertFalse({f"skills/{name}" for name in retired} & state["directories"].keys())
                     VERIFY.validate_snapshot(home / "skills" / VERIFY.SNAPSHOT)
                     self.assertTrue(all(a["status"] == "unchanged"
-                                        for a in installer.build_plan(home, ROOT)["actions"]))
+                                        for a in installer.build_plan(home, ROOT, **options)["actions"]))
                     self.assertEqual(b"native provider", native.read_bytes())
-                    installer.rollback(home)
-                    state = installer._load_state(home)
-                    self.assertEqual(["prototype"], state["skipped_skills"])
-                    self.assertEqual(20, len(state["directories"]))
-                    self.assertEqual(retired.read_bytes(), (home / "skills/ask-matt/SKILL.md").read_bytes())
-                    self.assertFalse((home / "skills/teach").exists())
+                    installer.rollback(home, **options)
+                    self.assertEqual(before, json.loads(state_path.read_bytes()))
+                    for target, digest in before["directories"].items():
+                        ignored = installer._source_ignores() if base != "codex" else None
+                        self.assertEqual(digest, shared._tree_hash(home / target, ignored_names=ignored))
+                    self.assertFalse((home / "skills/pah-implement").exists())
                     self.assertEqual(b"native provider", native.read_bytes())
 
     def test_retained_resources_have_pinned_provenance(self):

@@ -1,7 +1,7 @@
 # Completion contract
 
-Implementation/review/commit reuse this current reference; read when absent.
-No write authorization or router loading.
+Implementation, review and commit reuse this reference. Read it when absent.
+Reading it grants no write authorization and requires no router loading.
 
 ## Engineering judgment
 
@@ -15,10 +15,9 @@ No write authorization or router loading.
 - Preserve authentication, authorization, redaction, resource release, data
   integrity, transactions, real races, published client/data compatibility and
   explicit timeout/recovery requirements. Investigate unclear safeguards before removal.
-- Weigh reachable impact, failure modes and implementation, verification, operation
-  and maintenance costs. Fix required defects; add safeguards or restrictions only
-  when warranted. Distinguish known success/failure from genuinely unknown outcomes;
-  limit restrictions to affected work and continue independent work when safe.
+- Weigh impact, failure modes and delivery costs. Fix defects and justify
+  safeguards. Distinguish known outcomes from unknown ones. Limit restrictions
+  to affected work and continue independent work when safe.
   Evidence alone creates no automatic hardening obligation. Counts do not replace judgment.
 - Propagate errors by project convention: never disguise failure as success, silently
   repair invalid data, add unjustified coercion or scatter assertions, wrappers or panic.
@@ -47,7 +46,7 @@ idempotency and cross-service paths. Read `testing.md` for repeatable checks or 
 Review the actual candidate: base-to-HEAD plus relevant staged, unstaged and untracked
 material. Findings lead with a trigger and user impact, then evidence, location and
 remediation. Separate defects, hypotheses and optional improvements; follow native
-independent-review policy without importing another host's requirements.
+review policy without importing another host's requirements.
 
 Continue authorized coding, in-scope repairs, verification and applicable review until
 requirements/checks pass without material issues. Reports are not gates. Reinvestigate

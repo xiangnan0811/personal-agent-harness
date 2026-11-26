@@ -726,8 +726,8 @@ class ReviewRegressionTests(unittest.TestCase):
         (backup / "integrity.json").unlink(missing_ok=True)
         original_write = install_omp.ic._atomic_write
 
-        def write(path: Path, data: bytes) -> None:
-            original_write(path, data)
+        def write(path: Path, data: bytes, **kwargs) -> None:
+            original_write(path, data, **kwargs)
             if Path(path).name == "AGENTS.md":
                 raise OSError("interrupted after agents")
 

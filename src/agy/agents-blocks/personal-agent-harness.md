@@ -6,7 +6,7 @@ For implementation, load `work-governance` before edits unless already routed; u
 
 Use `project-adapter` when authority/checks are unknown, `project-memory` for unavailable prior decisions, and `grill-with-docs` only for explicit grill/stress-test requests. Do not auto-invoke skills with `disable-model-invocation: true`. Ordinary clarification uses conversation or `ask_question` after research; carry settled decisions forward. Use `pre-commit-review` before authorized commits; READY is not commit permission.
 
-Follow native review policy with `independent-review` for scope, candidate coverage and evidence. For read-only child passes, prefer the `research` subagent (`invoke_subagent`) with reactive wakeup and no polling.
+Follow native review policy with `code-review` for scope, candidate coverage and evidence. For read-only child passes, prefer the `research` subagent (`invoke_subagent`) with reactive wakeup and no polling.
 
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 

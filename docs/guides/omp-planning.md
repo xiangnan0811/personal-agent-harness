@@ -110,7 +110,7 @@ readiness and persistent-configuration rules. Apply these focused replacements:
 
 4. Update the reference-loading instruction to cover Planner, Native Plan and Slow
    as separate routes. Read Common plus the invoked route, not every route at once.
-   Keep Slow and intended-model independent-review requirements intact.
+   Keep the requirements for Slow and for independent review by the intended model.
 
 ## 4. Reconcile references/ORCHESTRATION.md
 

@@ -35,7 +35,7 @@ requirements, and quick installation.
   methods share existing authority rather than creating a second specification
   or changelog system.
 
-The [shared catalog](../README.md#what-it-provides) includes optional explicit
+The [complete shared catalog](skills.md) includes optional explicit
 commands and model-eligible methods. Scratch is disposable project-local process
 output; `.agent-state/` is separate project-local continuation; memory/profile
 caches retain global defaults. See installation for selection and storage details.
@@ -61,6 +61,14 @@ These descriptions are not evidence that native platform acceptance has run.
   migration choices, authority reuse, and post-adoption development.
 - [Implementation basis](decisions/0003-implementation-basis.md): identity,
   recovery, compatibility, and on-demand procedures accepted for the 0.9.0 source.
+- [Selective upstream adoption and skill ownership](decisions/0004-selective-skill-ownership.md):
+  Matt and pstack adaptations, consolidated entrypoints, and migration.
+
+## Release notes
+
+- [0.11.0](releases/0.11.0.md): skill consolidation and upgrade instructions.
+- [0.10.0](https://github.com/xiangnan0811/personal-agent-harness/releases/tag/0.10.0):
+  selective fusion and Claude Code installer.
 
 ## Installed skill references
 

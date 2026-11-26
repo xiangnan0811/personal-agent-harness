@@ -5,16 +5,15 @@ description: "Use before editing for a new implementation request, including sma
 
 # Work Governance
 
-Current instructions and nearer authority govern. Read-only stays read-only;
-routing grants no writes/framework. Specialists/children skip routing; authorized
-implementation delegation carries applicable constraints and acceptance conditions.
+Current instructions and nearer authority govern. Routing grants no writes or
+framework. Specialists and assigned children skip routing. Pass applicable
+constraints and acceptance conditions to authorized implementation workers.
 
 ## Establish only missing context
 
 - Unknown authority/checks: `$project-adapter`.
-- Unavailable relevant decisions: `$project-memory` before choices/questions, including
-  compatibility/fixed versions. Empty results require bounded discovery; errors
-  do not prove absence. Investigate code/contract conflicts.
+- Missing decisions or pins: use `$project-memory` before choosing or asking.
+  Investigate empty results, lookup failures and code/contract conflicts.
 
 ## Route and continue
 
@@ -29,12 +28,10 @@ implementation delegation carries applicable constraints and acceptance conditio
   Invoke `$grill-with-docs` only for an explicit grill/stress-test request, never
   automatically because a decision remains.
 
-Agreed direction plus implementation authorization means continue through coding,
-necessary repairs, verification and applicable native review, without routine
-approval pauses. Reports are not gates. Reask only for a material change that
-existing authority cannot settle; missing evidence calls for research.
-Use `$independent-review` when requested/required.
-Source edits do not authorize consumer upgrades or changes.
+Carry agreed, authorized work through coding, repairs, verification and native
+review. Reports need no approval. Research missing evidence. Reask only for a
+material change unresolved by current authority. Use `$code-review` when
+requested or required. Consumer upgrades need their own authorization.
 
 ## Completion and on-demand procedures
 

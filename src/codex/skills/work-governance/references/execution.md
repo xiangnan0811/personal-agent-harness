@@ -31,7 +31,7 @@ restore the needed continuation material, never invent the prior agreement.
 
 Use uncertainty, dependencies and session needs, not file counts. Small work may
 execute directly. Medium work may remain in-session, use a spec or hand off
-directly. Large work may use spec → tickets → matt-implement. An
+directly. Large work may use spec → tickets → pah-implement. An
 explicit user route choice governs; none of these artifacts is a universal gate.
 
 For unfamiliar or large work, stage discovery and safe prototypes before dependent

@@ -265,7 +265,7 @@ reserved run only:
 - Plan/apply/unchanged-plan/rollback through all five CLIs in fixture homes.
   Test persisted selection, changed-selection plan rejection, required/unknown
   exclusion refusal, schema-1 to schema-2 state-only upgrade and original-schema
-  rollback. Default installation includes `matt-handoff`/`matt-implement` while
+  rollback. Default installation includes `matt-handoff`/`pah-implement` while
   preserving unmanaged native `handoff`/`implement` bytes and ownership. Explicit
   exclusion of a renamed target also preserves foreign content at that target;
   inclusion follows ordinary adoption conflicts.

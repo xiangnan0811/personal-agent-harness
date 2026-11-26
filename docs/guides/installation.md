@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout targets **0.10.0**. All five installers share the same selected
+This checkout targets **0.11.0**. All five installers share the same selected
 catalog. Project setup and home installation have separate scopes.
 
 ## Select a release
@@ -172,7 +172,7 @@ python scripts/install_omp.py apply --omp-home "$HOME\.omp\agent" --expected-pla
 
 `/review`, `omp commit`, and `task` with `isolated: true` are candidates only
 when they preserve the required candidate scope, authorization, and evidence.
-Otherwise use `independent-review`, `pre-commit-review`, and Git. Isolated task
+Otherwise use `code-review`, `pre-commit-review`, and Git. Isolated task
 worktrees under `~/.omp/wt` do not meet the repository-local `.worktrees/<safe-name>`
 location policy. Tool-specific review orchestration stays in the OMP adapter.
 
@@ -267,7 +267,9 @@ checks. `omp` remains standalone; no T3/ACP bridge is included.
 
 The default catalog delivers the integrated PAH workflow. Upgrades retire some
 legacy entrypoints. See the [migration map](../../src/codex/skills/work-governance/references/matt-catalog.md).
-Existing exclusions for retained names persist on upgrade. To restore every optional
+Existing exclusions for retained optional names persist on upgrade. See the
+[0.11.0 migration notes](../releases/0.11.0.md) for changed skill ownership.
+To restore every optional
 entrypoint, use `--all-skills` on both plan and apply. Skipping an entrypoint removes
 its discoverable wrapper; offline shared method resources remain available under
 the required reference owner so other methods do not lose their dependencies.
@@ -280,10 +282,10 @@ selection flags because they restore recorded state, not today's defaults.
   exclusion set; they do not append to it. Duplicates normalize to sorted unique names.
 - `--all-skills` selects no exclusions, overriding a saved selection or default.
 - Required shared-reference owners cannot be skipped: `work-governance`,
-  `project-adapter`, `project-memory`, `independent-review`, `pre-commit-review`.
+  `project-adapter`, `project-memory`, `code-review`, `pre-commit-review`.
   Unknown, invalid, or path-like names are errors.
 - Without saved selection, all five installers include all skills, including
-  on schema-1 upgrades. Harness `matt-handoff` and `matt-implement` are distinct
+  on schema-1 upgrades. Harness `matt-handoff` and `pah-implement` are distinct
   from native `/handoff` and bundled `/implement`; both providers can remain
   available without aliases or replacement. Inspect any other provider overlaps
   before delivery; never overwrite unknown content to resolve a collision.
@@ -309,8 +311,8 @@ plan; repeat a new selection explicitly for first apply.
 
 Installation state now writes **schema 2** with `skipped_skills`. Schema 1 remains
 readable and upgrades without rewriting its original backup value. Valid retired
-optional names in saved exclusions are dropped against the current catalog;
-user-supplied unknown names are still errors. Selection/schema-only changes are
+optional names in saved exclusions are dropped after any release-specific
+migration. User-supplied unknown names are still errors. Selection/schema-only changes are
 saved even when payload actions are unchanged. Installation-state versions are
 separate from recovery-record and backup-format versions.
 
@@ -332,6 +334,10 @@ persistent transaction record that blocks another apply or rollback. Use
 `recover` with the same installer and target home to restore pre-operation
 managed content, then inspect a fresh plan. Recovery refuses unexpected managed
 edits and does not modify text outside managed blocks.
+
+On POSIX, existing instruction files keep their modes across block writes.
+When rollback or recovery recreates a removed file, current backups supply its
+recorded mode. A new managed instruction file defaults to `0600`.
 
 Recovery requires intact backup metadata before it moves an interrupted
 `.harness-previous` directory. If the metadata is missing or damaged, restore the

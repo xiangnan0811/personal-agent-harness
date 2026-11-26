@@ -18,12 +18,14 @@ all installers; other entries can be omitted after explicit user selection or
 verified native-equivalence selection. Availability in the catalog does not mean
 that every skill is installed or loaded on every task.
 
+Selected methods are shown below. See the [complete skill catalog](docs/skills.md).
+
 | Skill | Purpose |
 | --- | --- |
 | `work-governance` (required) | Short routing, authorization, execution, and completion contracts. |
 | `project-adapter` (required) | Discover existing authority, stack, and verification entrypoints. |
 | `project-memory` (required) | Retrieve pointers to current contracts and lasting decisions. |
-| `independent-review` (required) | Evidence-based, read-only review of the actual candidate. |
+| `code-review` (required) | Evidence-based, read-only review of the actual candidate. |
 | `pre-commit-review` (required) | Assess the actual commit candidate and reuse valid evidence. |
 | `grill-with-docs` | Explicit batch interview or design stress-test; never automatic clarification. |
 | `bounded-subagent-orchestration` | Bounded read-only investigation when useful and allowed. |
@@ -32,8 +34,7 @@ that every skill is installed or loaded on every task.
 | `setup-project` | Inspect, propose, and apply authorized project setup without duplicating authority. |
 | `to-spec` | Turn agreed direction into a buildable behavioral specification. |
 | `to-tickets` | Slice approved work into complete, verifiable dependency-linked units. |
-| `matt-implement` | Execute an approved request, spec, or ticket through completion. |
-| `implement-spec` | Compatibility name for the whole-spec route of `matt-implement`. |
+| `pah-implement` | Execute an approved request, ticket, or whole specification through completion. |
 | `matt-handoff` | Explicit compact continuation in dedicated project recovery storage. |
 | `retro` | Evidence-backed improvement proposals without automatic rule/config edits. |
 | `diagnosing-bugs` | Discriminating probes and responsible-cause repair using supplied failures. |
@@ -47,8 +48,8 @@ Comparisons, iterative experiments and confirmed unattended work reuse execution
 and existing task records. Upgrades from earlier catalogs can use the
 [legacy entrypoint map](src/codex/skills/work-governance/references/matt-catalog.md).
 
-User-command methods are explicit-only. Diagnosis, testing, and design methods
-may be selected when relevant; host metadata and native invocation differ.
+The [skill catalog](docs/skills.md) lists which skills require explicit invocation
+and which the model may select. Native invocation varies by host.
 Ordinary necessary clarification stays conversational and does not invoke a deep
 interview. Small work can remain in conversation; medium work may use a spec or
 handoff; large work may use a dependency graph. No mandatory tracker or journal.
@@ -110,7 +111,7 @@ cannot be verified, report the gap and label any read-by-path consumption.
 
 ## Quick install
 
-This source targets **`0.10.0`**, matching the five installer manifests. Verify
+This source targets **`0.11.0`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -173,7 +174,7 @@ python3 scripts/install_pi.py apply --pi-home "$PI_HOME" --expected-plan PLAN_ID
 
 `plan` and `apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`. Omitted flags reuse saved exclusions. Without saved selection,
-all five installers select all skills. Harness `matt-handoff` and `matt-implement`
+all five installers select all skills. Harness `matt-handoff` and `pah-implement`
 remain distinct from native `/handoff` and bundled `/implement`; native providers
 are not replaced. Explicit exclusions can select a verified alternative.
 Use the same selection for plan and apply. Required reference owners cannot be

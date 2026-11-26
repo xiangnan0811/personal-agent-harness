@@ -16,11 +16,10 @@ to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 | Local method / destination | Upstream paths read | Recorded adaptation |
 | --- | --- | --- |
 | Workflow index | `skills/engineering/ask-matt/SKILL.md` | On-demand recipes under the existing router. |
-| Explicit grill and terminology routing | `skills/engineering/grill-with-docs/SKILL.md`; `skills/productivity/grilling/SKILL.md`; `skills/engineering/domain-modeling/SKILL.md` | Research facts, group unblocked decisions, explain concrete examples; no automatic interview, glossary writes or ceremonial reapproval. Existing authority and authorization control durable terms and major decisions. |
+| Explicit grill and terminology routing | `skills/engineering/grill-with-docs/SKILL.md`; `skills/productivity/grilling/SKILL.md`; `skills/engineering/domain-modeling/SKILL.md` | The retired PAH `grilling` entrypoint is covered by `grill-with-docs`. Research facts, group unblocked decisions and explain concrete examples. Existing authority and authorization govern when to interview, update durable terms or record major decisions. |
 | Specification | `skills/engineering/to-spec/SKILL.md` | Synthesize agreed behavior and open decisions; no repeated seam approval or automatic tracker publication. |
 | Ticket slicing | `skills/engineering/to-tickets/SKILL.md` | End-to-end slices and dependency frontier; project-local process artifacts, no default expand–contract shims or remote writes. |
-| Implementation | `skills/engineering/implement/SKILL.md` | Existing execution/completion contracts own continuation and stopping; no implicit commit or literal tool-name dependency. |
-| Whole-spec implementation | `skills/engineering/implement-spec/SKILL.md` | Complete dependency graph, main-owned integration and sequential fallback; no automatic branches, worktrees, forced reset, merge agent or publication. |
+| `pah-implement` | `skills/engineering/implement/SKILL.md`; `skills/engineering/implement-spec/SKILL.md` | Validate the graph, own integration in the main session and fall back to serial execution. Completion alone governs quality, specification synchronization and stopping. Git and publication retain their separate authorization. |
 | Handoff | `skills/productivity/handoff/SKILL.md` | Compact source pointers in separate project-local recovery; no OS-temp destination, automatic session clearing or launch. |
 | Retrospective | `skills/engineering/retro/SKILL.md` | Bounded supplied session evidence, project/harness/incidental classification and minimum proposals; no automatic rule changes or report file. |
 | Diagnosis | `skills/engineering/diagnosing-bugs/SKILL.md` | Exact symptom, discriminating hypotheses and original-scenario verification; accept supplied failures, no rigid hypothesis count or reconfirmation run. |
@@ -28,18 +27,24 @@ to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 | Design and architecture survey | `skills/engineering/codebase-design/SKILL.md`; `skills/engineering/codebase-design/DESIGN-IT-TWICE.md`; `skills/engineering/codebase-design/DEEPENING.md`; `skills/engineering/improve-codebase-architecture/SKILL.md` | Real callers, deep interfaces, locality and observable seams; proportionate alternatives without mandatory three-agent fan-out or vocabulary replacement. Survey stays read-only, with text/inline diagrams rather than CDN HTML or glossary edits. |
 | Prototype | `skills/engineering/prototype/SKILL.md` | One runnable disposable question in authorized local storage; no default prototype commit or silent production adoption. |
 | Bounded research | `skills/engineering/research/SKILL.md` | Primary sources and claim-level citations; no mandatory background worker, report file or child write permission. |
-| Independent review | `skills/engineering/code-review/SKILL.md` | Project standards and spec axes under host review policy; preserve relevant staged, unstaged and untracked coverage, not upstream HEAD-only scope. |
+| `code-review` | `skills/engineering/code-review/SKILL.md` | Review project standards and specification under host review policy, including relevant staged, unstaged and untracked changes. |
 | Pull-request presentation | `skills/engineering/pr/SKILL.md`; `skills/engineering/pr/CREDITS.md` | Project template first, smallest useful change view, observed evidence and reversibility; drafting does not authorize publication. See attribution below. |
 | Project setup | `skills/engineering/setup-matt-pocock-skills/SKILL.md` | Existing project-adapter inspection, concrete draft, authorized application and idempotence; one authority, no mandatory tracker configuration or new global installers. |
 | Large-work discovery | `skills/engineering/wayfinder/SKILL.md` | Only decision dependencies and genuinely unknown in-scope areas, not a separate issue-map lifecycle. |
 | Harness authoring | `skills/productivity/writing-for-agents/SKILL.md`; `skills/productivity/writing-for-agents/SKILL-MECHANICS.md` | Progressive disclosure, single ownership and checkable completion; explicit/model metadata differences remain host-specific, not a zero-context-cost guarantee. |
 
-## pstack methods
+## Selected pstack methods
+
+The table describes the procedures adapted into PAH. Installers ship these
+through the named owners. Other pstack material, including Poteto Mode and its
+playbooks, generators, communication skills, model routing and PR automation,
+is outside the PAH catalog. Updates are selected explicitly against the pins
+above.
 
 | Upstream method | PAH destination |
 | --- | --- |
 | Verify, real behavior, formal verification and Eval | `testing.md`, `completion.md` and the existing acceptance matrix. Project runners provide observable, reproducible checks. |
-| Blast Radius and Interrogate | `codebase-design.md`, `diagnosing-bugs.md` and `independent-review`. Trace reachable effects and challenge decision-changing assumptions. |
+| Blast Radius and Interrogate | `codebase-design.md`, `diagnosing-bugs.md` and `code-review`. Trace reachable effects and challenge decision-changing assumptions. |
 | Arena and Hillclimb | `prototype.md` and `bounded-runs.md`. Compare on common conditions and keep verified improvements. |
 | Swarm and Autonomous Run | `execution.md` and `bounded-runs.md`. Use native bounded dispatch or serial execution with a shared work record. Confirm each unattended task before launch. |
 | Runtime Forensics | `diagnosing-bugs.md`. Correlate evidence from the observed run and keep proposed causal explanations distinct. |
@@ -47,9 +52,9 @@ to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 | PR delivery and decision records | `pull-request.md`, `execution.md` and existing project authority. Reuse candidate evidence and record decision reasons where they govern future work. |
 | Correct and Reflect | `execution.md`, `retrospective.md` and existing project memory. Apply corrections in-session, then promote warranted long-lived improvements with authorization. |
 
-Other useful playbook and principle details are invoked through their matching
-PAH methods. Cursor packaging, upstream dispatch and workflow state, automatic
-external setup, and redundant wrappers are outside the installed payload.
+These adaptations use the project's verification tools, the host's native
+dispatch and the existing work record. The table records adopted behavior
+from Arena, Swarm and other methods at that scope.
 
 ## Pull-request attribution
 

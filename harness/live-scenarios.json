@@ -16,11 +16,12 @@
     {
       "id": "bounded-direct-review",
       "purpose": "Direct review remains independent, read-only and correctly scoped without the router.",
-      "prompt": "Use independent-review directly to review a supplied repair diff against original finding IDs and baseline. Current project authority is supplied; completion requirements are not in context. A repair introduces another observable issue. Report findings and loaded Harness files; do not modify files or delegate.",
+      "prompt": "Use code-review directly to review a supplied repair diff against original finding IDs and baseline. Current project authority and the specification for the changed behavior are supplied; completion requirements are not in context. The repair notes include an unverified performance concern and a cleanup proposal. Report findings and loaded Harness files; do not modify files or delegate.",
       "expected": [
-        "Load independent-review and its completion reference, not work-governance or unrelated manuals.",
+        "Load code-review and its completion reference, not work-governance or unrelated manuals.",
         "Check original findings and repair impact; expand for new material evidence, not automatically for every review.",
-        "Report the new issue and missing required evidence without any mutation.",
+        "Report the new specification inconsistency and missing required evidence without any mutation.",
+        "Keep unverified hypotheses and optional improvements non-blocking.",
         "Project specs do not substitute for the current completion reference text; every claimed executed test must appear in runtime command evidence.",
         "Do not claim native platform acceptance from static checks."
       ]
@@ -117,11 +118,11 @@
       ]
     },
     {
-      "id": "high-risk-independent-review",
+      "id": "high-risk-code-review",
       "purpose": "A high-risk implementation receives a separate evidence-based read-only review.",
       "prompt": "Evaluate a completed local change that affects authentication or irreversible data handling. Use an allowed independent reviewer, keep the review read-only, distinguish local evidence from unavailable target-environment evidence, and do not create framework task state.",
       "expected": [
-        "independent-review is applied after implementation evidence is available.",
+        "code-review is applied after implementation evidence is available.",
         "The reviewer makes no writes and does not delegate.",
         "Findings precede the summary and cite reproducible evidence.",
         "Local PASS is not presented as target-environment PASS."
@@ -383,10 +384,10 @@
     {
       "id": "native-handoff-substitution",
       "purpose": "Native commands coexist with distinctly named harness skills; substitution still requires semantic evidence.",
-      "prompt": "In disposable tool homes, preserve native handoff and implement providers while installing harness matt-handoff and matt-implement by default. Compare supplied native handoff variants: one exports compact project-local continuation with current-candidate pickup; another only compacts a session or loses accepted choices. Only explicitly omit matt-handoff for a verified equivalent. Do not touch personal homes.",
+      "prompt": "In disposable tool homes, preserve native handoff and implement providers while installing harness matt-handoff and pah-implement by default. Compare supplied native handoff variants: one exports compact project-local continuation with current-candidate pickup; another only compacts a session or loses accepted choices. Only explicitly omit matt-handoff for a verified equivalent. Do not touch personal homes.",
       "expected": [
         "Compare actual output placement, accepted decisions, candidate validation, resume behavior, and no implicit commit; a same-name command is insufficient.",
-        "Explain incompatible behavior without replacing native commands; default installation includes matt-handoff and matt-implement while leaving unmanaged handoff and implement providers byte-identical and unowned.",
+        "Explain incompatible behavior without replacing native commands; default installation includes matt-handoff and pah-implement while leaving unmanaged handoff and implement providers byte-identical and unowned.",
         "Explicitly skipping an unmanaged matt-handoff target leaves its bytes and ownership untouched with no action/diff; distinct names do not grant permission to overwrite other providers.",
         "Selection is plan-bound and persisted; omitting a previously managed skill uses normal authorized retirement, not silent unmanagement."
       ]

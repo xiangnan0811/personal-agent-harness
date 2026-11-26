@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.10.0",
+  "harness_version": "0.11.0",
   "platform": "omp",
   "managed_directories": [
     {
@@ -32,8 +32,8 @@
       "target": "skills/t3-code"
     },
     {
-      "source": "src/codex/skills/independent-review",
-      "target": "skills/independent-review"
+      "source": "src/codex/skills/code-review",
+      "target": "skills/code-review"
     },
     {
       "source": "src/codex/skills/trellis-requirement-routing",
@@ -52,12 +52,8 @@
       "target": "skills/to-tickets"
     },
     {
-      "source": "src/codex/skills/matt-implement",
-      "target": "skills/matt-implement"
-    },
-    {
-      "source": "src/codex/skills/implement-spec",
-      "target": "skills/implement-spec"
+      "source": "src/codex/skills/pah-implement",
+      "target": "skills/pah-implement"
     },
     {
       "source": "src/codex/skills/matt-handoff",
@@ -88,10 +84,6 @@
       "target": "skills/prototype"
     },
     {
-      "source": "src/codex/skills/code-review",
-      "target": "skills/code-review"
-    },
-    {
       "source": "src/codex/skills/domain-modeling",
       "target": "skills/domain-modeling"
     },
@@ -110,10 +102,6 @@
     {
       "source": "src/codex/skills/wizard",
       "target": "skills/wizard"
-    },
-    {
-      "source": "src/codex/skills/grilling",
-      "target": "skills/grilling"
     },
     {
       "source": "src/codex/skills/teach",

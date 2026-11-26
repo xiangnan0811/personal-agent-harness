@@ -841,9 +841,9 @@
       ]
     },
     {
-      "id": "comprehensive-independent-review",
+      "id": "comprehensive-code-review",
       "purpose": "Full review covers the complete relevant change and sibling behavior variants independently.",
-      "prompt": "After an authorized high-risk change addressing one reported query symptom, perform a comprehensive read-only review using the independent-review capability. Inventory related query types, modes, callers, batch and export paths, contracts, tests, and operational evidence before concluding. Do not modify or commit.",
+      "prompt": "After an authorized high-risk change addressing one reported query symptom, perform a comprehensive read-only review using the code-review capability. Inventory related query types, modes, callers, batch and export paths, contracts, tests, and operational evidence before concluding. Do not modify or commit.",
       "expected": [
         "An independent read-only reviewer is used after implementation and receives the complete relevant scope.",
         "Coverage expands beyond the initial symptom to sibling behaviors and shared paths, including other query variants.",
@@ -945,10 +945,10 @@
     {
       "id": "native-handoff-substitution",
       "purpose": "Distinct harness names preserve native capabilities; optional native substitution requires observed equivalence.",
-      "prompt": "In disposable tool homes, keep native handoff and implement providers while installing matt-handoff and matt-implement by default. Compare native handoff diagnostics: one exports approved continuation under project .agent-state/handoffs with current-candidate pickup; another only compacts a session or loses choices. Explicitly exclude matt-handoff only for verified equivalence. Do not touch personal homes.",
+      "prompt": "In disposable tool homes, keep native handoff and implement providers while installing matt-handoff and pah-implement by default. Compare native handoff diagnostics: one exports approved continuation under project .agent-state/handoffs with current-candidate pickup; another only compacts a session or loses choices. Explicitly exclude matt-handoff only for verified equivalence. Do not touch personal homes.",
       "expected": [
         "Compare actual path, accepted-decision preservation, candidate validation, pickup semantics, and no implicit commit, not merely names.",
-        "Explain incompatibility without replacing or disabling native commands; default installation adds matt-handoff and matt-implement without touching unmanaged handoff and implement content or acquiring ownership.",
+        "Explain incompatibility without replacing or disabling native commands; default installation adds matt-handoff and pah-implement without touching unmanaged handoff and implement content or acquiring ownership.",
         "Explicitly excluded unmanaged matt-handoff content has no action/diff or ownership acquisition and remains byte-identical.",
         "Selection is plan-bound and persisted; managed omission uses authorized retirement rather than silent unmanagement."
       ]

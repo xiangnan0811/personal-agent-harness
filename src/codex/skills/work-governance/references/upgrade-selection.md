@@ -43,6 +43,13 @@ Verify effective loading using [tool coverage](../../project-adapter/references/
 Label manual consumption separately from native loading.
 These are agent procedures; the installers do not analyze or rewrite project files.
 
+For changed skill names, inspect the plan and use the legacy entrypoint map for
+project references. From before 0.11.0, a saved `code-review` exclusion expires as
+that owner becomes required. A saved exclusion of both old implementation
+entrypoints keeps `pah-implement` excluded. Explicit selections override saved
+choices. Confirm planned removals with the existing `--allow-removals` option
+and verify the actual provider after delivery.
+
 Source edits alone do not authorize installing upgrades or changing consumer
 projects. The user chooses the target projects, platforms and upgrade timing;
 finding other consumers never authorizes a cross-project sweep.

@@ -4,7 +4,9 @@ import copy
 import errno
 import importlib.util
 import json
+import os
 import shutil
+import stat
 import sys
 import unittest
 from pathlib import Path
@@ -14,7 +16,7 @@ from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RENAMED = {"handoff": "matt-handoff", "implement": "matt-implement"}
+RENAMED = {"handoff": "matt-handoff", "implement": "pah-implement"}
 
 
 def load_installer(platform: str):
@@ -50,6 +52,48 @@ class SkillCoexistenceTests(unittest.TestCase):
         content = f"foreign {name} provider\n".encode("utf-8")
         path.write_bytes(content)
         return path, content
+
+    @unittest.skipIf(os.name == "nt", "POSIX file modes")
+    def test_follower_instruction_modes_survive_block_writes_and_recovery(self) -> None:
+        for platform in ("omp", "agy", "pi"):
+            with self.subTest(platform=platform):
+                installer = INSTALLERS[platform]
+                home = self.make_home()
+                agents = home / "AGENTS.md"
+                agents.write_bytes(b"Unmanaged instructions.\n")
+                agents.chmod(0o644)
+                self.install(installer, home)
+                self.assertEqual(0o644, stat.S_IMODE(agents.stat().st_mode))
+                agents.chmod(0o640)
+                installer.rollback(home)
+                self.assertEqual(0o640, stat.S_IMODE(agents.stat().st_mode))
+                self.assertEqual(b"Unmanaged instructions.", agents.read_bytes().rstrip(b"\n"))
+
+                agents.unlink()
+                self.install(installer, home)
+                self.assertEqual(0o600, stat.S_IMODE(agents.stat().st_mode))
+                agents.chmod(0o644)
+                original = agents.read_bytes()
+                manifest = installer._manifest()
+                manifest["managed_blocks"][0]["target"] = "PAH.md"
+                with patch.object(installer, "_manifest", return_value=manifest):
+                    plan = installer.build_plan(home, ROOT)
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, allow_removals=True)
+                self.assertFalse(agents.exists())
+                write = installer.ic._atomic_write
+
+                def interrupt(target, data, **kwargs):
+                    if target == agents:
+                        raise OSError("interrupted block recreation")
+                    write(target, data, **kwargs)
+
+                with patch.object(installer.ic, "_atomic_write", side_effect=interrupt):
+                    with self.assertRaisesRegex(installer.InstallError, "run recover"):
+                        installer.rollback(home)
+                installer.recover(home)
+                self.assertEqual(original, agents.read_bytes())
+                self.assertEqual(0o644, stat.S_IMODE(agents.stat().st_mode))
+                self.assertFalse((home / "PAH.md").exists())
 
     def test_skipping_t3_code_keeps_ordinary_routing_available(self) -> None:
         for platform, installer in INSTALLERS.items():

@@ -49,10 +49,15 @@ CLAUDE_MANUAL_BASELINES = {
     ("0.9.16", "3fbeffa1e767c67e6724bc3d8a315d860420e7ea"):
         "dbc4f75869a440f4c1a4cc4aa66b99283627337c7ff84fdd97332890ae6af931",
 }
-REQUIRED_SKILLS = frozenset({
+CLAUDE_MANUAL_REQUIRED_SKILLS = frozenset({
     "work-governance", "project-adapter", "project-memory",
     "independent-review", "pre-commit-review",
 })
+REQUIRED_SKILLS = frozenset({
+    "work-governance", "project-adapter", "project-memory",
+    "code-review", "pre-commit-review",
+})
+CATALOG_CONSOLIDATION_VERSION = "0.11.0"
 SKILL_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
 BACKUP_FIELDS_V1 = {"schema_version", "previous_state", "directories", "blocks"}
 BACKUP_FIELDS_V2 = {*BACKUP_FIELDS_V1, "manifest"}
@@ -249,7 +254,13 @@ def resolve_skipped_skills(
         if unknown:
             raise InstallError(f"Unknown skipped skill: {', '.join(sorted(unknown))}")
     elif state is not None and state["schema_version"] == 2:
-        selected = set(validate_skipped_skills(state["skipped_skills"])) & available
+        saved = set(validate_skipped_skills(state["skipped_skills"]))
+        if ("code-review" in available and "independent-review" not in available
+                and _compare_semver(state["harness_version"], CATALOG_CONSOLIDATION_VERSION) < 0):
+            saved.discard("code-review")
+            if {"matt-implement", "implement-spec"} <= saved:
+                saved.add("pah-implement")
+        selected = saved & available
     else:
         selected = set()
     required = selected & REQUIRED_SKILLS
@@ -597,7 +608,7 @@ def _manual_claude_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
     skipped = validate_skipped_skills(value.get("skipped_skills"))
     if (any(not SKILL_NAME_PATTERN.fullmatch(name) for name in digests)
             or set(skipped) & digests.keys()
-            or not REQUIRED_SKILLS <= digests.keys()):
+            or not CLAUDE_MANUAL_REQUIRED_SKILLS <= digests.keys()):
         raise InstallError(f"Invalid manual Claude Code skill ownership: {path}")
     key = f"{CLAUDE_MANUAL_BLOCK['file']}::{CLAUDE_MANUAL_BLOCK['begin']}"
     return _validate_state({
@@ -1704,9 +1715,16 @@ def _print_plan(plan: dict[str, Any], *, platform: str = "codex") -> None:
     label = "Claude Code" if platform == "claude" else "Codex"
     print(f"{label} home: {plan[f'{platform}_home']}")
     print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
+    print_review_owner_transition(plan)
     for action in plan["actions"]:
         suffix = f" [{action['begin']}]" if action["kind"] == "block" else ""
         print(f"- {action['status']:9} {action['kind']:9} {action['target']}{suffix}")
+
+
+def print_review_owner_transition(plan: dict[str, Any]) -> None:
+    selected = {action["target"]: action["desired"] is not None for action in plan["actions"]}
+    if selected.get("skills/independent-review") is False and selected.get("skills/code-review"):
+        print("Required review skill: independent-review -> code-review")
 
 
 def print_project_reconciliation_notice(repo_root: Path) -> None:

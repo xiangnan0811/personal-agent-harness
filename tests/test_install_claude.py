@@ -29,16 +29,13 @@ class ClaudeInstallerTests(unittest.TestCase):
 
     def manual_installation(self):
         block = installer.CLAUDE_MANUAL_BLOCK
-        body = installer._block_text(block["begin"], block["end"], "Manual PAH rules.\n")
+        body = (ROOT / "tests/fixtures/0.9.16/claude-manual-block.md").read_text(encoding="utf-8").rstrip("\n")
         self.rules.write_bytes(f"Personal notes.\r\n\r\n{body}\r\n".encode())
-        version, commit = next(iter(installer.CLAUDE_MANUAL_BASELINES))
-        patched = patch.dict(installer.CLAUDE_MANUAL_BASELINES, {
-            (version, commit): installer._sha256(body.encode()),
-        })
-        patched.start()
-        self.addCleanup(patched.stop)
+        version, commit = "0.9.16", "3fbeffa1e767c67e6724bc3d8a315d860420e7ea"
+        self.assertEqual(installer.CLAUDE_MANUAL_BASELINES[version, commit], installer._sha256(body.encode()))
         digests = {}
-        for name in installer.REQUIRED_SKILLS | {"wayfinder"}:
+        for name in ("work-governance", "project-adapter", "project-memory",
+                     "independent-review", "pre-commit-review", "wayfinder"):
             directory = self.home / "skills" / name
             directory.mkdir()
             (directory / "SKILL.md").write_bytes(f"Previous {name}\n".encode())
@@ -54,7 +51,7 @@ class ClaudeInstallerTests(unittest.TestCase):
             "skill_digest_algorithm": "install_codex._tree_hash",
             "skill_digests": digests,
             "entrypoint_block": block,
-            "skipped_skills": ["trellis-requirement-routing"],
+            "skipped_skills": ["code-review", "trellis-requirement-routing"],
             "backup": "backups/manual",
         }
         self.state_path.write_bytes((" \n" + json.dumps(state) + "\r\n").encode())
@@ -77,8 +74,9 @@ class ClaudeInstallerTests(unittest.TestCase):
         if os.name != "nt":
             self.rules.chmod(0o640)
         plan = self.plan()
-        self.assertEqual(old["skipped_skills"], plan["skipped_skills"])
-        self.assertEqual(["skills/wayfinder"], [a["target"] for a in plan["actions"] if a["status"] == "remove"])
+        self.assertEqual(["trellis-requirement-routing"], plan["skipped_skills"])
+        self.assertEqual({"skills/independent-review", "skills/wayfinder"},
+                         {a["target"] for a in plan["actions"] if a["status"] == "remove"})
         with self.assertRaisesRegex(installer.InstallError, "allow-removals"):
             self.apply(plan)
         self.apply(plan, allow_removals=True)
@@ -88,6 +86,7 @@ class ClaudeInstallerTests(unittest.TestCase):
         self.assertEqual("claude", json.loads(self.state_path.read_text())["platform"])
         self.assertFalse((self.home / "skills/trellis-requirement-routing").exists())
         self.assertFalse((self.home / "skills/wayfinder").exists())
+        self.assertTrue((self.home / "skills/code-review/SKILL.md").is_file())
         with self.assertRaises(installer.InstallError):
             installer.build_plan(self.home, ROOT)
         self.assert_user_files()
@@ -131,7 +130,7 @@ class ClaudeInstallerTests(unittest.TestCase):
 
     def test_manual_edits_refuse_migration(self):
         self.manual_installation()
-        self.rules.write_bytes(self.rules.read_bytes().replace(b"Manual PAH rules.", b"Edited PAH rules."))
+        self.rules.write_bytes(self.rules.read_bytes().replace(b"Current instructions", b"Edited instructions"))
         skill = self.home / "skills/wayfinder/SKILL.md"
         skill.write_bytes(b"personal edits")
         plan = self.plan()

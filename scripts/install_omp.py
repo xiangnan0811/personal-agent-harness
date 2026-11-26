@@ -9,6 +9,7 @@ import importlib.util
 import json
 import os
 import shutil
+import stat
 import sys
 import uuid
 from datetime import UTC, datetime
@@ -622,6 +623,8 @@ def apply_plan(
                         home, {"target": action["target"], "begin": action["begin"], "end": action["end"]}
                     ),
                     "created_file": not target.exists(),
+                    **({"mode": stat.S_IMODE(target.stat().st_mode)}
+                       if os.name != "nt" and target.exists() else {}),
                 }
         metadata = {
             "schema_version": 1,
@@ -649,7 +652,7 @@ def apply_plan(
                         }
                         text = ic._remove_or_restore_block(ic._read_text_or_empty(target), item, None)
                         if text.strip():
-                            ic._atomic_write(target, text.encode("utf-8"))
+                            ic._atomic_write(target, text.encode("utf-8"), preserve_mode=True)
                         else:
                             target.unlink()
                     continue
@@ -672,7 +675,7 @@ def apply_plan(
                     }
                     text = ic._upsert_block(text, item, body)
                     target.parent.mkdir(parents=True, exist_ok=True)
-                    ic._atomic_write(target, text.encode("utf-8"))
+                    ic._atomic_write(target, text.encode("utf-8"), preserve_mode=True)
             new_state = {
                 "schema_version": 2,
                 "skipped_skills": skipped_skills,
@@ -720,6 +723,9 @@ def _verify_snapshot(backup: Path, metadata: dict[str, Any]) -> None:
     if metadata.get("previous_state") is not None:
         _validate_state(metadata["previous_state"], backup / "metadata.json")
     snapshot = metadata.get("snapshot", {})
+    for block in snapshot.get("blocks", {}).values():
+        if "mode" in block and (type(block["mode"]) is not int or not 0 <= block["mode"] <= 0o7777):
+            raise InstallError("Invalid file mode in block backup")
     for relative, digest in snapshot.get("directories", {}).items():
         stored = backup / "directories" / relative
         if ic._tree_hash(stored) != digest:
@@ -771,7 +777,7 @@ def _restore_created_target(home: Path, backup: Path, relative: str, manifest: d
         text = ic._remove_or_restore_block(text, item, None)
     if text.strip():
         target.parent.mkdir(parents=True, exist_ok=True)
-        ic._atomic_write(target, text.encode("utf-8"))
+        ic._atomic_write(target, text.encode("utf-8"), preserve_mode=True)
     elif target.exists():
         target.unlink()
 
@@ -885,7 +891,7 @@ def _restore_backup(home: Path, backup: Path) -> None:
             text = ic._remove_or_restore_block(text, item, previous)
         if text.strip():
             target.parent.mkdir(parents=True, exist_ok=True)
-            ic._atomic_write(target, text.encode("utf-8"))
+            ic._atomic_write(target, text.encode("utf-8"), preserve_mode=True)
         elif target.exists() and relative in snapshot.get("created", []):
             target.unlink()
     for info in snapshot.get("blocks", {}).values():
@@ -900,7 +906,7 @@ def _restore_backup(home: Path, backup: Path) -> None:
                 target.unlink()
         else:
             target.parent.mkdir(parents=True, exist_ok=True)
-            ic._atomic_write(target, text.encode("utf-8"))
+            ic._atomic_write(target, text.encode("utf-8"), preserve_mode=True, mode=info.get("mode"))
 
 
 def rollback(home: Path) -> dict[str, Any]:
@@ -1018,6 +1024,7 @@ def _print_plan(plan: dict[str, Any]) -> None:
     print(f"Harness version: {plan['harness_version']}")
     print(f"OMP agent directory: {plan['omp_home']}")
     print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
+    ic.print_review_owner_transition(plan)
     for action in plan["actions"]:
         suffix = f" [{action['begin']}]" if action["kind"] == "block" else ""
         if reason := action.get("reason"):

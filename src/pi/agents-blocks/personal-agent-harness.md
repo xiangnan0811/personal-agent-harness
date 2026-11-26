@@ -6,7 +6,7 @@ For implementation, load `work-governance` before edits unless already routed; u
 
 Use `project-adapter` when authority/checks are unknown, `project-memory` for unavailable prior decisions, and `grill-with-docs` only for explicit grill/stress-test requests. Do not auto-invoke skills with `disable-model-invocation: true`. Ordinary clarification uses conversation or native questions after research; carry settled decisions forward. Use `pre-commit-review` before authorized commits; READY is not commit permission.
 
-Pi ships without a mandatory Plan mode or subagent system. Use an installed extension only when its capabilities, dispatch limits and output handling are verified; otherwise keep planning and progress in the shared project scratch record and do not assume planner or subagent availability. Follow native review policy with `independent-review` for scope, candidate coverage and evidence.
+Pi ships without a mandatory Plan mode or subagent system. Use an installed extension only when its capabilities, dispatch limits and output handling are verified; otherwise keep planning and progress in the shared project scratch record and do not assume planner or subagent availability. Follow native review policy with `code-review` for scope, candidate coverage and evidence.
 
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 

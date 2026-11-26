@@ -69,7 +69,7 @@ Native capabilities are candidates, not automatic equivalents:
 - `task` may gather bounded read-only evidence. An implementation worker needs
   explicit authorization, write scope and platform capability.
 - `/review` must preserve required scope, independence and evidence; otherwise
-  use the independent-review skill or report unavailable independence.
+  use the code-review skill or report unavailable independence.
 - `omp commit` can split commits or edit changelogs. After pre-commit-review,
   use ordinary Git unless the native command is verified to preserve the exact
   candidate. Native-first is not native-mandatory.

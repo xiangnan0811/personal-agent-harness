@@ -120,7 +120,7 @@ class ContextBudgetTests(unittest.TestCase):
         # against excluded skills. All optional methods may be omitted together.
         manifest = json.loads((ROOT / "harness/manifest.json").read_text(encoding="utf-8"))
         required = {"work-governance", "project-adapter", "project-memory",
-                    "independent-review", "pre-commit-review"}
+                    "code-review", "pre-commit-review"}
         optional = sorted(Path(item["target"]).name for item in manifest["managed_directories"]
                           if Path(item["target"]).name not in required)
         for platform in ("codex", "omp", "agy", "pi", "claude"):
@@ -248,8 +248,8 @@ class ContextBudgetTests(unittest.TestCase):
             "explicit_grill": ("grill-with-docs", "grill-with-docs/references/decision-interview.md"),
             "specification": ("to-spec", "work-governance/references/specification.md"),
             "ticketing": ("to-tickets", "work-governance/references/ticket-slicing.md"),
-            "implementation_from_spec": ("matt-implement", "work-governance/references/execution.md"),
-            "implementation_graph": ("matt-implement", "work-governance/references/ticket-slicing.md"),
+            "implementation_from_spec": ("pah-implement", "work-governance/references/execution.md"),
+            "implementation_graph": ("pah-implement", "work-governance/references/ticket-slicing.md"),
             "handoff": ("matt-handoff", "work-governance/references/handoff.md"),
             "retro": ("retro", "work-governance/references/retrospective.md"),
             "setup_project": ("setup-project", "project-adapter/references/setup.md"),
