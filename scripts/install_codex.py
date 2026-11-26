@@ -19,6 +19,7 @@ import time
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -981,19 +982,32 @@ def _replace_directory(source: Path, target: Path) -> None:
 COPY_IGNORE_PATTERNS = ("__pycache__", "*.pyc", "*.pyo", ".DS_Store")
 
 
+def _checked_copy_exclusions(directory: str | Path, names: list[str], *,
+                             ignore_patterns: tuple[str, ...] = COPY_IGNORE_PATTERNS) -> set[str]:
+    parent = Path(directory)
+    _assert_no_reparse_points(parent, "directory copy source")
+    ignored = shutil.ignore_patterns(*ignore_patterns)(directory, names)
+    for name in names:
+        if name not in ignored and _is_reparse_point(parent / name):
+            raise InstallError(f"Refusing reparse-point in directory copy: {parent / name}")
+    return ignored
+
+
+def validate_preserved_entries(root: Path, names: set[str]) -> None:
+    """Check live content rollback will preserve before any target is retired."""
+    for relative in unmanaged_paths(root, names):
+        source = root / relative
+        _assert_no_reparse_points(source, "unmanaged preserved content")
+        pending = [source] if source.is_dir() else []
+        while pending:
+            directory = pending.pop()
+            entries = list(directory.iterdir())
+            ignored = _checked_copy_exclusions(directory, [entry.name for entry in entries])
+            pending.extend(entry for entry in entries if entry.name not in ignored and entry.is_dir())
+
+
 def _copy_tree(source: Path, target: Path, *, ignore_patterns: tuple[str, ...] = COPY_IGNORE_PATTERNS) -> None:
-    """Validate the entries being copied, including trees omitted from the managed digest."""
-    excluded = shutil.ignore_patterns(*ignore_patterns)
-
-    def check_entries(directory: str, names: list[str]) -> set[str]:
-        parent = Path(directory)
-        _assert_no_reparse_points(parent, "directory copy source")
-        ignored = excluded(directory, names)
-        for name in names:
-            if name not in ignored and _is_reparse_point(parent / name):
-                raise InstallError(f"Refusing reparse-point in directory copy: {parent / name}")
-        return ignored
-
+    check_entries = partial(_checked_copy_exclusions, ignore_patterns=ignore_patterns)
     shutil.copytree(source, target, symlinks=True, ignore=check_entries)
 
 

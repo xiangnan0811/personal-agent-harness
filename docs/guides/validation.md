@@ -146,8 +146,11 @@ For the OMP `0.11.1` migration, use the installer and default skill selection
 from the released `0.11.0` tag in a disposable profile. Apply the candidate
 plan with retirements enabled, check that `pah-review` and `pah-pr` replace the
 two old managed directories, and verify every action on the next plan is
-`unchanged`. Roll back and compare the skill files, `AGENTS.md` and state file
-with their pre-upgrade bytes. Reapply the candidate for the
+`unchanged`. Add a nested directory link under a retained skill's personal
+`agents/` directory. Check that rollback reports the link, both new skills and
+the instruction and state files retain their bytes, and no rollback transaction
+is created. Remove the test link. Roll back and compare the skill files,
+`AGENTS.md` and state file with their pre-upgrade bytes. Reapply the candidate for the
 [OMP fresh-session checks](installation.md#omp). In a second workspace with a
 different project-local `pah-review`, confirm the selected path and collision
 warning identify the two providers.

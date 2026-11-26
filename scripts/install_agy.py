@@ -743,6 +743,7 @@ def _installed_matches_state(home: Path, state: dict[str, Any], manifest: dict[s
         current = ic._tree_hash(target, ignored_names=ignores) if target.exists() else None
         if current != digest:
             raise InstallError(f"Locally modified managed content will not be overwritten: {relative}")
+        ic.validate_preserved_entries(target, ignores)
     for item in manifest.get("managed_blocks", []):
         key = _block_key(item)
         expected = state.get("blocks", {}).get(key)

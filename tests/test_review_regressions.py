@@ -1094,6 +1094,37 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertFalse((home / module.STATE_NAME).exists())
                 self.assertFalse((home / "AGENTS.md").exists())
 
+    def test_rollback_rejects_link_in_retained_skill_before_removing_new_skills(self) -> None:
+        for module, name in ((install_omp, "omp"), (install_agy, "agy"), (install_pi, "pi")):
+            with self.subTest(platform=name):
+                home = self.base / name
+                home.mkdir()
+                previous = module._manifest()
+                previous["harness_version"] = "0.11.0"
+                old_targets = {"skills/pah-review": "skills/code-review", "skills/pah-pr": "skills/pr"}
+                for item in previous["managed_directories"]:
+                    item["target"] = old_targets.get(item["target"], item["target"])
+                with mock.patch.object(module, "_manifest", return_value=previous):
+                    plan = module.build_plan(home, ROOT)
+                    module.apply_plan(home, plan["plan_id"], repo_root=ROOT)
+                upgrade = module.build_plan(home, ROOT)
+                module.apply_plan(home, upgrade["plan_id"], repo_root=ROOT, allow_removals=True)
+
+                sources = [home / path for path in ("skills/pah-review/SKILL.md", "skills/pah-pr/SKILL.md",
+                                                    "AGENTS.md", module.STATE_NAME)]
+                before = {path: path.read_bytes() for path in sources}
+                local = home / "skills/work-governance/agents/custom"
+                local.mkdir(parents=True)
+                link = local / "linked"
+                self.make_directory_link(link, home / "skills/pah-pr")
+                with mock.patch.object(module, "_write_transaction", wraps=module._write_transaction) as journal:
+                    with self.assertRaisesRegex(module.InstallError, "reparse-point"):
+                        module.rollback(home)
+                    journal.assert_not_called()
+                self.assertEqual(before, {path: path.read_bytes() for path in sources})
+                self.assertTrue(link.samefile(home / "skills/pah-pr"))
+                self.assertFalse((home / module.TRANSACTION_NAME).exists())
+
     def test_preserve_unmanaged_rejects_linked_agents(self) -> None:
         target = self.base / "skill"
         outside = self.base / "outside"
