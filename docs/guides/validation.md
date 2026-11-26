@@ -142,6 +142,16 @@ events and loaded sources against claimed verification, rather than relying on a
 successful exit or the agent's final report alone. Report unavailable platforms
 and missing evidence explicitly.
 
+For the OMP `0.11.1` migration, use the installer and default skill selection
+from the released `0.11.0` tag in a disposable profile. Apply the candidate
+plan with retirements enabled, check that `pah-review` and `pah-pr` replace the
+two old managed directories, and verify every action on the next plan is
+`unchanged`. Roll back and compare the skill files, `AGENTS.md` and state file
+with their pre-upgrade bytes. Reapply the candidate for the
+[OMP fresh-session checks](installation.md#omp). In a second workspace with a
+different project-local `pah-review`, confirm the selected path and collision
+warning identify the two providers.
+
 The `omp-planner-*` and `omp-manual-native-plan` cases cover configured Planner
 routing/effort, reuse and material replanning, failed/misrouted calls, read-only
 and decision boundaries, autonomous continuation and explicit native Plan. Shared

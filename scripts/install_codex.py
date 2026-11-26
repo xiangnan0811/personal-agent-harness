@@ -834,7 +834,7 @@ def settle_parked_directory(
             if exc.errno != errno.EXDEV:
                 raise
             _tree_files(parked)
-            shutil.copytree(parked, destination)
+            _copy_tree(parked, destination, ignore_patterns=())
             shutil.rmtree(parked)
 
 
@@ -897,12 +897,7 @@ def preserve_unmanaged_entries(
             _remove_fs_entry(restored, "unmanaged preserved content")
         restored.parent.mkdir(parents=True, exist_ok=True)
         if previous.is_dir():
-            shutil.copytree(
-                previous,
-                restored,
-                symlinks=True,
-                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store"),
-            )
+            _copy_tree(previous, restored)
         elif previous.is_file():
             shutil.copy2(previous, restored, follow_symlinks=False)
 
@@ -983,6 +978,25 @@ def _replace_directory(source: Path, target: Path) -> None:
     os.replace(source, target)
 
 
+COPY_IGNORE_PATTERNS = ("__pycache__", "*.pyc", "*.pyo", ".DS_Store")
+
+
+def _copy_tree(source: Path, target: Path, *, ignore_patterns: tuple[str, ...] = COPY_IGNORE_PATTERNS) -> None:
+    """Validate the entries being copied, including trees omitted from the managed digest."""
+    excluded = shutil.ignore_patterns(*ignore_patterns)
+
+    def check_entries(directory: str, names: list[str]) -> set[str]:
+        parent = Path(directory)
+        _assert_no_reparse_points(parent, "directory copy source")
+        ignored = excluded(directory, names)
+        for name in names:
+            if name not in ignored and _is_reparse_point(parent / name):
+                raise InstallError(f"Refusing reparse-point in directory copy: {parent / name}")
+        return ignored
+
+    shutil.copytree(source, target, symlinks=True, ignore=check_entries)
+
+
 def _copy_directory_atomic(
     source: Path,
     target: Path,
@@ -1002,13 +1016,7 @@ def _copy_directory_atomic(
         raise InstallError(f"Previous directory requires transaction recovery: {parked}")
     try:
         shutil.rmtree(temporary)
-        shutil.copytree(
-            source,
-            temporary,
-            ignore=shutil.ignore_patterns(
-                "__pycache__", "*.pyc", "*.pyo", ".DS_Store", *sorted(ignored_names or ())
-            ),
-        )
+        _copy_tree(source, temporary, ignore_patterns=(*COPY_IGNORE_PATTERNS, *sorted(ignored_names or ())))
         _assert_no_reparse_points(target, "managed target")
         if target.exists():
             if not target.is_dir():
@@ -1130,11 +1138,7 @@ def _backup_current(
             _tree_files(target)
             backup_target = backup_root / backup_relative
             backup_target.parent.mkdir(parents=True, exist_ok=True)
-            shutil.copytree(
-                target,
-                backup_target,
-                ignore=shutil.ignore_patterns("__pycache__", "*.pyc", "*.pyo", ".DS_Store"),
-            )
+            _copy_tree(target, backup_target)
 
     cached_text: dict[str, str] = {}
     for item in manifest["managed_blocks"]:

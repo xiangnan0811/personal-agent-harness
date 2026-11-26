@@ -1057,15 +1057,7 @@ class ReviewRegressionTests(unittest.TestCase):
                 agents = (home / "AGENTS.md").read_text(encoding="utf-8")
                 self.assertNotIn("personal-harness:begin", agents)
 
-    def test_preserve_unmanaged_rejects_linked_agents(self) -> None:
-        target = self.base / "skill"
-        outside = self.base / "outside"
-        dest = self.base / "dest"
-        target.mkdir()
-        outside.mkdir()
-        dest.mkdir()
-        (outside / "secret.txt").write_text("secret\n", encoding="utf-8")
-        link = target / "agents"
+    def make_directory_link(self, link: Path, outside: Path) -> None:
         if os.name == "nt":
             result = subprocess.run(
                 ["cmd.exe", "/d", "/c", "mklink", "/J", str(link), str(outside)],
@@ -1078,6 +1070,39 @@ class ReviewRegressionTests(unittest.TestCase):
             self.addCleanup(link.rmdir)
         else:
             link.symlink_to(outside, target_is_directory=True)
+
+    def test_backup_rejects_nested_link_in_unmanaged_agents_before_live_writes(self) -> None:
+        outside = self.base / "outside"
+        outside.mkdir()
+        marker = outside / "outside-marker.txt"
+        marker.write_bytes(b"outside fixture")
+        for module, name in ((install_omp, "omp"), (install_agy, "agy"), (install_pi, "pi")):
+            with self.subTest(platform=name):
+                home = self.base / name
+                skill = home / "skills/work-governance"
+                agents = skill / "agents/custom"
+                agents.mkdir(parents=True)
+                original = skill / "SKILL.md"
+                original.write_bytes(b"existing skill")
+                self.make_directory_link(agents / "linked", outside)
+                plan = module.build_plan(home, ROOT)
+                with self.assertRaisesRegex(module.InstallError, "reparse-point"):
+                    module.apply_plan(home, plan["plan_id"], adopt_existing=True, repo_root=ROOT)
+                self.assertFalse(any((home / module.ic.BACKUP_DIR_NAME).rglob(marker.name)))
+                self.assertEqual(b"existing skill", original.read_bytes())
+                self.assertFalse((home / module.TRANSACTION_NAME).exists())
+                self.assertFalse((home / module.STATE_NAME).exists())
+                self.assertFalse((home / "AGENTS.md").exists())
+
+    def test_preserve_unmanaged_rejects_linked_agents(self) -> None:
+        target = self.base / "skill"
+        outside = self.base / "outside"
+        dest = self.base / "dest"
+        target.mkdir()
+        outside.mkdir()
+        dest.mkdir()
+        (outside / "secret.txt").write_text("secret\n", encoding="utf-8")
+        self.make_directory_link(target / "agents", outside)
         with self.assertRaisesRegex(install_omp.InstallError, "reparse-point"):
             install_omp.ic.preserve_unmanaged_entries(target, dest, {"agents"})
         self.assertFalse((dest / "agents").exists())

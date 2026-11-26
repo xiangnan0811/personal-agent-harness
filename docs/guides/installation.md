@@ -178,6 +178,18 @@ python scripts/install_omp.py plan --omp-home "$HOME\.omp\agent"
 python scripts/install_omp.py apply --omp-home "$HOME\.omp\agent" --expected-plan PLAN_ID
 ```
 
+From the intended profile, run `omp skill list <workspace> --json`. Check
+`warnings` for duplicate names and inspect `filePath` for `pah-review`
+and, when selected, `pah-pr`. Each should resolve to the intended provider's
+`SKILL.md`. In a fresh OMP session in that workspace, open `/context` →
+`Instruction Files` and verify the profile's `AGENTS.md` contains the PAH block.
+
+OMP's native review command is `/review`. Installed skills use
+`/skill:<name>`. To check explicit invocation, run `/skill:grill-with-docs`
+with a design to stress-test. Its catalog entry has `hide: true` and remains
+available by slash command. In a separate fresh session, ask an ordinary
+clarifying question and confirm the interview workflow stays idle.
+
 `/review`, `omp commit`, and `task` with `isolated: true` are candidates only
 when they preserve the required candidate scope, authorization, and evidence.
 Otherwise use `pah-review`, `pre-commit-review`, and Git. Isolated task
