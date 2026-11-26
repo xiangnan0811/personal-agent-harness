@@ -18,7 +18,22 @@ Use `install_claude.py` for separately authorized delivery. Pass the effective c
 
 ## AGY
 
-Use the `install_agy.py` plan/apply interfaces for separately authorized delivery to the AGY config directory (conventionally `~/.gemini/config` via `--agy-home`). Inspect available plugin/skill source labels (`AGENTS.md`, `~/.gemini/config/skills`, `.agents/skills`, `skills.json`, `plugins.json`) and the target's documented discovery interface. Preserve built-in AGY skills and slash commands; command-oriented wrappers with `disable-model-invocation: true` remain explicit-only even when AGY exposes all descriptions. Native `--mode plan` artifacts follow AGY placement conventions while other tools' plan artifacts remain read-only, and controllable build/test/report/screenshot/script scratch stays project-local. Temporary `invoke_subagent` `Workspace: "branch"`/`"share"` workspaces do not substitute for repository-local `.worktrees/<safe-name>`. When CLI sandboxing restricts global cache paths, report the boundary or pass an authorized `--state-root` or `--adapter-root` outside the target checkout.
+Use `install_agy.py` for authorized delivery to the AGY config directory
+(`--agy-home`, conventionally `~/.gemini/config`). From the target workspace,
+inspect the effective skill name, path and `model_invocable` with
+`agy -p "/skills" --output-format json`. An explicit-only skill can be
+registered and hidden from the model catalog. Compare the selected path with
+the intended provider. CLI skills under `~/.gemini/antigravity-cli/skills/`
+and `~/.gemini/skills/` take precedence. Inspect workspace and config
+manifests, plugins and cross-tool `~/.agents/skills/` on supported versions.
+Rules accumulate from applicable project files, `AGENTS.md` and `GEMINI.md`
+under both `~/.gemini/` and `~/.gemini/config/`, and config's `rules/*.md`.
+
+Preserve built-in skills and slash commands. Native plans use AGY placement.
+Other tools' plans remain read-only and controllable scratch stays project-local.
+Temporary `invoke_subagent` branch/shared workspaces cannot replace repository
+worktrees. If sandboxing restricts global cache access, report the boundary or
+pass an authorized `--state-root` or `--adapter-root` outside the target checkout.
 
 ## Pi
 

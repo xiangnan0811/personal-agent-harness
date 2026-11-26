@@ -113,12 +113,36 @@ and `skills/<name>/SKILL.md`), while CLI runtime settings live in
 `~/.gemini/antigravity-cli/settings.json`. Do not edit `settings.json`,
 `mcp_config.json`, `hooks.json`, `plugins.json`, or `skills.json` during
 ordinary harness installation. Preserve built-in AGY skills and slash commands.
-Because AGY loads all skill descriptions without parsing `agents/openai.yaml`,
-do not auto-invoke skills marked `disable-model-invocation: true` unless the
-user explicitly requests them.
+
+AGY CLI 1.5.18 registers explicit-only skills as slash commands but hides them
+from the model's skill catalog (`model_invocable: false`). Honor native slash
+expansion. For an explicit request without expansion, including a design
+stress-test for `grill-with-docs`, resolve the exact name in the current
+workspace's `agy -p "/skills" --output-format json` (`command.data.skills`).
+Filter the JSON by name before returning command output to the model.
+Read the selected `path` within host permissions. If a sandbox prevents
+listing the same profile, report the failed lookup and suggest the native
+slash command. A successful listing without the name means the skill is
+unavailable there. Report unreadable files. A guessed sibling file could bypass
+an exclusion or load a different provider. Keep manual reads distinct from
+native slash expansion. Ordinary clarification never starts an interview.
+
+Check actual providers: CLI skills in `~/.gemini/antigravity-cli/skills/` and
+`~/.gemini/skills/` take priority even over workspace skills and survive
+manifest exclusions. CLI 1.5.16 added `~/.agents/skills/`, with Gemini skills
+winning same-name collisions. Check applicable repository personal folders,
+workspace `.agents/`, manifests and global config. Rules accumulate across
+applicable project files, `AGENTS.md` and `GEMINI.md` in both `~/.gemini/`
+and its `config/` directory, and `~/.gemini/config/rules/*.md`. Use
+`/skills reload` to refresh skill commands in an open TUI. Verify changed
+rules in a fresh session.
 
 Use AGY CLI native capabilities within project contracts:
 
+- When a Planner hands implementation to an Executor, load governance and
+  `references/completion.md` before handoff. Carry scope, authorization and
+  acceptance into the plan. Include `references/development-scratch.md` when
+  planning controllable temporary outputs. Preserve a planning-only request.
 - Native `--mode plan` / `/plan` artifacts follow AGY native conventions (such
   as `<appDataDir>/brain/<conversation-id>/`); other tools' native plan-mode
   artifacts may be inspected read-only and must never be modified or deleted.

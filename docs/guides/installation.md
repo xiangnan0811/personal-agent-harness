@@ -201,6 +201,24 @@ python scripts/install_agy.py plan --agy-home "$HOME\.gemini\config"
 python scripts/install_agy.py apply --agy-home "$HOME\.gemini\config" --expected-plan PLAN_ID
 ```
 
+From the intended CLI workspace, run `agy -p "/skills" --output-format json`.
+In `command.data.skills`, compare the entry's `name` and `path` with the
+intended installation. On CLI 1.5.18, `model_invocable: false` identifies a
+registered slash command hidden from the model's skill catalog. For an
+explicit natural-language request the managed rule points to that selected
+file. In an open TUI, `/skills reload` refreshes skill commands. Start a new
+session to verify the updated managed rule and actual workflow behavior.
+
+CLI skills in `~/.gemini/antigravity-cli/skills/` and `~/.gemini/skills/`
+outrank workspace and config skills, even with a manifest exclusion. The App
+does not read these two CLI roots. CLI 1.5.16 added `~/.agents/skills/`,
+where a same-name Gemini skill takes precedence. Check project instructions,
+repository personal folders and manifests as applicable. Global rules can
+also come from `AGENTS.md` and `GEMINI.md` under both `~/.gemini/` and
+`~/.gemini/config/`, plus `~/.gemini/config/rules/*.md`.
+See Google's [customization discovery](https://antigravity.google/docs/customization-discovery?tab=cli)
+and [CLI changelog](https://antigravity.google/docs/changelog).
+
 Native `--mode plan` / `/plan` artifacts follow AGY conventions while other
 tools' plan-mode artifacts remain strictly read-only; controllable build/test
 outputs, temporary reports, screenshots, and scripts still use project-local

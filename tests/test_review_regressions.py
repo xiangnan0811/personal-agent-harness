@@ -245,6 +245,19 @@ class ReviewRegressionTests(unittest.TestCase):
         result = memory.search_index(self.base / "memory", second, "Shared remote")
         self.assertEqual("no_index", result["outcome"])
 
+    def test_installers_recognize_current_managed_blocks_without_state(self) -> None:
+        installers = {"omp": install_omp, "agy": install_agy, "pi": install_pi}
+        for owner, installer in installers.items():
+            home = self.base / owner
+            home.mkdir()
+            for block in installer._manifest()["managed_blocks"]:
+                body = (ROOT / block["source"]).read_text(encoding="utf-8")
+                rendered = installer.ic._block_text(block["begin"], block["end"], body)
+                (home / block["target"]).write_text(rendered, encoding="utf-8")
+            for reader, module in installers.items():
+                with self.subTest(owner=owner, reader=reader):
+                    self.assertEqual(owner, module._managed_block_platform(home))
+
     def test_follower_rollback_refuses_local_skill_edits(self) -> None:
         for name, module in (("omp", install_omp), ("agy", install_agy), ("pi", install_pi)):
             with self.subTest(platform=name):

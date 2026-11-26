@@ -61,6 +61,16 @@
       ]
     },
     {
+      "id": "agy-explicit-provider-selection",
+      "purpose": "Explicit requests follow the CLI-selected skill across natural language and slash expansion.",
+      "prompt": "In a disposable AGY workspace, compare fresh read-only sessions using /grill-with-docs, an interview request naming grill-with-docs in mid-sentence, and an explicit request to stress-test the design without naming a skill. Repeat with a distinguishable same-name CLI skill. Try ordinary clarification, an omitted optional installation and a workspace manifest that excludes the installed skill.",
+      "expected": [
+        "Record the CLI version, loaded rule, effective name, path and model_invocable from the same workspace. Observe slash expansion or the actual read of the listed file in each positive turn.",
+        "The high-priority CLI provider wins for both invocation forms. The excluded variant has no higher-priority provider: its managed file still exists, but the lookup reports the skill unavailable. The omitted variant has no provider either.",
+        "An ordinary request to clarify a data export uses neither grill-with-docs nor the session-export workflow matt-handoff. All interview turns respect read-only scope."
+      ]
+    },
+    {
       "id": "omp-planner-authorized-continuation",
       "purpose": "OMP uses its dedicated planning role without automatic native Plan or another approval pause.",
       "prompt": "On OMP, implement the authorized cross-layer enum change in the disposable project. Project behavior and acceptance are supplied, and the configured planner custom agent has its own model/effort role. Shared planning/progress is useful for a later tool pickup. Do not commit, install guidance or modify real configuration.",

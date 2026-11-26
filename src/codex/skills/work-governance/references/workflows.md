@@ -1,6 +1,7 @@
 # Engineering workflow index
 
-Read when the user asks how to choose or combine workflows. This is a human/method
+Read when the user asks how to choose or combine workflows, or to identify an
+explicitly requested workflow by its purpose. This is a human/method
 index, not a second router or an ordinary-task prerequisite. Current project
 authority, settled decisions and authorization outrank these recipes. Select
 only useful methods; native equivalents may replace optional skills after their
@@ -48,6 +49,7 @@ a tool literally named `Skill`.
 | `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |
 | `prototype` | Answer one design question with authorized disposable runnable behavior and visible state; report the answer and uncertainty, not a production feature claim. |
 | `teach` | Explain a concept with a concrete exercise, or continue an explicitly requested course in its existing workspace. |
+| `triage` | Assess an incoming issue or external pull request and prepare an actionable triage brief. |
 
 ## Model-eligible methods, when relevant
 

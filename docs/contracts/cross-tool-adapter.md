@@ -427,6 +427,15 @@ Setup and user-home delivery cover OMP, Codex, Claude Code, AGY and Pi.
 Verify selected and shadowed providers in the actual runtime. Report missing
 native evidence and identify any explicitly labeled manual consumption.
 
+On AGY CLI an explicit natural-language workflow request and its slash command
+must resolve to the same effective provider in the current workspace. For a
+request without native expansion, read the path AGY lists for that name,
+including explicit-only entries. If the user specified PAH as the provider,
+report when a different provider owns that name. Report an unavailable skill or failed lookup.
+Respect skipped, excluded and shadowed providers. Ordinary clarification stays
+in conversation. An implementation Planner passes applicable completion and
+scratch requirements to its Executor within the existing authorization.
+
 ### 4. Native child-agent dispatch
 
 Child agents are dispatched only through the current platform's supported

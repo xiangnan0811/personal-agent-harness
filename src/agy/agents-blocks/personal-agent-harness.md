@@ -1,16 +1,18 @@
 # Personal agent harness
 
-Current project instructions and nearer rules govern; do not inherit another platform's runtime configuration. Preserve built-in AGY skills and slash commands.
+Current project instructions and nearer rules govern. Preserve native AGY configuration, built-in skills and slash commands.
 
-For implementation, load `work-governance` before edits unless already routed; use it also for substantial investigations. Direct specialist requests and assigned child roles use their own workflow. Follow work-governance's completion reference; after agreed direction and authorization, continue through coding, repairs, verification and review without routine approval pauses.
+Load `work-governance` for implementation planning, edits or substantial investigation unless already routed. Direct specialists and assigned children use their own workflow. Read work-governance's completion reference before implementation or Planner handoff. Carry acceptance and applicable scratch constraints forward. Continue authorized coding, repairs, verification and review without routine approvals.
 
-Use `project-adapter` when authority/checks are unknown, `project-memory` for unavailable prior decisions, and `grill-with-docs` only for explicit grill/stress-test requests. Do not auto-invoke skills with `disable-model-invocation: true`. Ordinary clarification uses conversation or `ask_question` after research; carry settled decisions forward. Use `pre-commit-review` before authorized commits; READY is not commit permission.
+Use `project-adapter` for unknown authority/checks and `project-memory` for missing decisions. For ordinary clarification, including unclear exports or overwrite permission, skip workflow and skill lookup. Research task facts, then ask conversationally or via `ask_question`. Preserve settled decisions.
 
-Follow native review policy with `code-review` for scope, candidate coverage and evidence. For read-only child passes, prefer the `research` subagent (`invoke_subagent`) with reactive wakeup and no polling.
+Explicit design stress-tests select `grill-with-docs`. Use `work-governance/references/workflows.md` only to identify a clearly requested workflow. For a requested explicit-only skill without CLI slash expansion, filter this workspace/profile's `agy -p "/skills" --output-format json` (`command.data.skills`) by exact name. Read the listed `path` even when `model_invocable` is false. Report missing entries or lookup failures.
+
+Follow native review policy with `code-review` for scope, candidate coverage and evidence. For read-only child passes, prefer the `research` subagent (`invoke_subagent`) with reactive wakeup and no polling. Use `pre-commit-review` before authorized commits; READY is not commit permission.
 
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 
-Read-only requests remain read-only. Do not create tasks, plans, journals or framework directories merely to classify work. Verify outcomes and synchronize affected specs. Keep controllable scratch project-local while allowing native plan-mode artifacts in host locations and keeping other tools' plan artifacts read-only; consult `references/development-scratch.md` before creating or cleaning scratch, and keep recovery separate. For AGY CLI diagnostics, native commands, subagents or worktrees, consult `references/platform-adapters.md`. Load other procedures only when relevant.
+Respect read-only scope. Avoid creating tasks, plans, journals or directories merely to classify work. Verify outcomes and synchronize affected specs. Keep controllable scratch project-local, native plans in host locations, other tools' plans read-only and recovery separate. Read `references/development-scratch.md` before creating or cleaning scratch. Consult `references/platform-adapters.md` for AGY CLI diagnostics, native commands, subagents or worktrees. Load procedures on demand.
 
 In T3 Code threads, read `t3-code` before routing if available.
 If unavailable, continue normal PAH routing.

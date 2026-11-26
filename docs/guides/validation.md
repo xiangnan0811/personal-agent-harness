@@ -157,6 +157,17 @@ reuse, compatibility questions, private discovery, bounded delegation,
 independent review, recovery, failed upgrades, memory maintenance, completion
 cleanup, and one-time project adoption.
 
+For `agy-explicit-provider-selection`, install the candidate into a disposable
+CLI profile. Run the slash command and the existing `explicit-batch-grill`,
+`natural-explicit-grill` and `ordinary-clarification-no-grill` prompts in
+separate fresh sessions. Repeat the positive prompts with a distinguishable
+same-name CLI provider. Test omission and manifest exclusion independently,
+with no other provider of that name. Capture the effective listing from each
+workspace and the turn's expansion or file reads. A successful `/skills`
+listing alone cannot verify an interview. In a configured two-stage session,
+also inspect an implementation handoff for scope, completion and applicable
+scratch constraints before the Executor starts.
+
 The `engineering-*` cases add nine positive/negative pairs using small anonymous
 materials. Run both sides of each pair: guarantees, defaults/degradation,
 compatibility, retries/races, hashes/artifacts, review advice, scope, stopping and
