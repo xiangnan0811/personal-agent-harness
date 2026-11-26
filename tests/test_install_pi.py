@@ -62,6 +62,47 @@ class InstallPiTests(unittest.TestCase):
                 if present:
                     self.assertEqual(original, override.read_bytes())
 
+    def test_adoption_notice_follows_validated_plan_and_requires_consent(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        native = home / "skills" / "pah-review" / "SKILL.md"
+        native.parent.mkdir(parents=True)
+        native.write_bytes(b"Native review provider.\n")
+
+        def run(*args: str) -> tuple[int, str, str]:
+            out, err = io.StringIO(), io.StringIO()
+            with redirect_stdout(out), redirect_stderr(err):
+                code = install_pi.main([*args, "--pi-home", str(home)])
+            return code, out.getvalue(), err.getvalue()
+
+        plan = install_pi.build_plan(home)
+        plan_id = plan["plan_id"]
+        notice = f"unmanaged content at {Path(plan['pi_home']) / 'skills' / 'pah-review'}"
+        code, output, err = run("plan")
+        self.assertEqual(0, code, err)
+        self.assertIn(notice, err)
+        self.assertIn(f"Plan ID: {plan_id}", output)
+        code, _, err = run("apply", "--expected-plan", "stale", "--adopt-existing")
+        self.assertEqual(2, code)
+        self.assertIn("Plan changed", err)
+        self.assertNotIn(notice, err)
+
+        apply = ("apply", "--expected-plan", plan_id)
+        code, _, err = run(*apply)
+        self.assertEqual(2, code)
+        self.assertIn("requires --adopt-existing", err)
+        self.assertIn(notice, err)
+        self.assertFalse((home / install_pi.STATE_NAME).exists())
+        self.assertEqual(b"Native review provider.\n", native.read_bytes())
+
+        code, output, err = run(*apply, "--adopt-existing")
+        self.assertEqual(0, code, err)
+        self.assertIn(notice, err)
+        self.assertEqual(plan_id, json.loads(output)["plan_id"])
+        self.assertEqual((ROOT / "src/codex/skills/pah-review/SKILL.md").read_bytes(), native.read_bytes())
+        install_pi.rollback(home)
+        self.assertEqual(b"Native review provider.\n", native.read_bytes())
+
     def test_plan_mismatch_leaves_fresh_home_unchanged(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)

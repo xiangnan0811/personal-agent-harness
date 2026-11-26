@@ -264,10 +264,12 @@ and inserts one marked block into the agent-home `AGENTS.md`. It does not edit
 A readable same-directory `AGENTS.override.md` takes precedence over `AGENTS.md`.
 Pi `plan` and `apply` print a notice on stderr when the target home contains an
 override file. The installer manages only the block in `AGENTS.md`. Compare
-the effective instructions with that block after upgrading. Project
-`.pi` settings, extensions, and skills require project trust, while discovered
-context files can load without it; treat nearer project instructions as the
-authority and do not copy user settings into the project.
+the effective instructions with that block after upgrading. If an unmanaged
+directory occupies a selected skill's target path, `plan` and `apply` identify
+the path on stderr. Review its contents before using `--adopt-existing` to
+install the PAH skill there. Project `.pi` settings, extensions, and skills require project trust,
+while discovered context files can load without it; treat nearer project
+instructions as the authority and do not copy user settings into the project.
 
 In Pi 1.6.1 a trusted project's `.pi/skills` entry can win a name collision
 with a user skill. To check a fresh session, inspect `sourceInfo.path` for

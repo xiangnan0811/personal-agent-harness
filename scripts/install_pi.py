@@ -566,6 +566,7 @@ def apply_plan(
     *,
     allow_removals: bool = False,
     skipped_skills: list[str] | None = None,
+    show_notices: bool = False,
 ) -> dict[str, Any]:
     # Reject stale plans and selection changes before even creating the lock file.
     plan = build_plan(home, repo_root, skipped_skills=skipped_skills)
@@ -577,6 +578,8 @@ def apply_plan(
         plan = build_plan(home, repo_root, skipped_skills=plan["skipped_skills"])
         if plan["plan_id"] != expected_plan:
             raise InstallError(f"Plan changed: expected {expected_plan}, current {plan['plan_id']}")
+        if show_notices:
+            _print_plan_notices(plan)
         conflicts = [action for action in plan["actions"] if action["status"] == "conflict"]
         if conflicts:
             targets = ", ".join(action["target"] for action in conflicts)
@@ -1033,6 +1036,27 @@ def _print_plan(plan: dict[str, Any]) -> None:
         print(f"- {action['status']:9} {action['kind']:9} {action['target']}{suffix}")
 
 
+def _print_plan_notices(plan: dict[str, Any]) -> None:
+    resolved_home = Path(plan["pi_home"])
+    override = resolved_home / "AGENTS.override.md"
+    if os.path.isfile(override):
+        print(
+            f"Warning: Pi checks {override} before the managed AGENTS.md. "
+            "Verify that the effective instructions include the current PAH guidance.",
+            file=sys.stderr,
+        )
+    for action in plan["actions"]:
+        if action["status"] != "adopt" or action["kind"] != "directory":
+            continue
+        target = resolved_home / action["target"]
+        print(
+            f"Warning: Pi already has unmanaged content at {target}. "
+            "Applying with --adopt-existing gives PAH ownership of this directory "
+            "and installs the PAH skill in its place.",
+            file=sys.stderr,
+        )
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("command", choices=("plan", "apply", "rollback", "recover"))
@@ -1051,6 +1075,7 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "plan":
             plan = build_plan(args.pi_home, skipped_skills=skipped_skills)
             _print_plan(plan)
+            _print_plan_notices(plan)
         elif args.command == "apply":
             if not args.expected_plan:
                 parser.error("apply requires --expected-plan")
@@ -1060,19 +1085,13 @@ def main(argv: list[str] | None = None) -> int:
                 args.adopt_existing,
                 allow_removals=args.allow_removals,
                 skipped_skills=skipped_skills,
+                show_notices=True,
             )
             print(json.dumps(result, ensure_ascii=False, indent=2))
         else:
             result = recover(args.pi_home) if args.command == "recover" else rollback(args.pi_home)
             print(json.dumps(result, ensure_ascii=False, indent=2))
         if args.command in {"plan", "apply"}:
-            override = ic._lexical_absolute(args.pi_home) / "AGENTS.override.md"
-            if os.path.isfile(override):
-                print(
-                    f"Warning: Pi checks {override} before the managed AGENTS.md. "
-                    "Verify that the effective instructions include the current PAH guidance.",
-                    file=sys.stderr,
-                )
             ic.print_project_reconciliation_notice(REPO_ROOT)
         return 0
     except (InstallError, OSError, ValueError, KeyError, TypeError) as exc:
