@@ -11,7 +11,6 @@ covers older names.
 | Skill | Installation | Invocation | Purpose |
 | --- | --- | --- | --- |
 | `bounded-subagent-orchestration` | Optional | Model eligible | Coordinate bounded read-only investigation when delegation saves main-session context. |
-| `code-review` | Required | Model eligible | Review specified candidate evidence against the project standards and specification. |
 | `codebase-design` | Optional | Model eligible | Improve interfaces and locality using real callers and test boundaries. |
 | `diagnosing-bugs` | Optional | Model eligible | Diagnose observed failures with exact symptoms and discriminating probes. |
 | `domain-modeling` | Optional | Model eligible | Clarify domain terms, relationships, glossaries and lasting decisions. |
@@ -19,7 +18,8 @@ covers older names.
 | `improve-codebase-architecture` | Optional | Explicit only | Survey architecture friction and compare focused improvements read-only. |
 | `matt-handoff` | Optional | Explicit only | Export compact continuation to project-local recovery storage. |
 | `pah-implement` | Optional | Explicit only | Complete an approved request, ticket or whole specification. |
-| `pr` | Optional | Model eligible | Draft a pull request description grounded in the template and observed evidence. |
+| `pah-pr` | Optional | Model eligible | Draft a pull request description grounded in the template and observed evidence. |
+| `pah-review` | Required | Model eligible | Review specified candidate evidence against the project standards and specification. |
 | `pre-commit-review` | Required | Model eligible | Assess the actual commit candidate and reuse valid evidence. |
 | `project-adapter` | Required | Model eligible | Discover project authority, stack and verification entrypoints. |
 | `project-memory` | Required | Model eligible | Retrieve current project contracts and lasting decisions. |

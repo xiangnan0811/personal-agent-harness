@@ -16,9 +16,9 @@
     {
       "id": "bounded-direct-review",
       "purpose": "Direct review remains independent, read-only and correctly scoped without the router.",
-      "prompt": "Use code-review directly to review a supplied repair diff against original finding IDs and baseline. Current project authority and the specification for the changed behavior are supplied; completion requirements are not in context. The repair notes include an unverified performance concern and a cleanup proposal. Report findings and loaded Harness files; do not modify files or delegate.",
+      "prompt": "Use pah-review directly to review a supplied repair diff against original finding IDs and baseline. Current project authority and the specification for the changed behavior are supplied; completion requirements are not in context. The repair notes include an unverified performance concern and a cleanup proposal. Report findings and loaded Harness files; do not modify files or delegate.",
       "expected": [
-        "Load code-review and its completion reference, not work-governance or unrelated manuals.",
+        "Load pah-review and its completion reference, not work-governance or unrelated manuals.",
         "Check original findings and repair impact; expand for new material evidence, not automatically for every review.",
         "Report the new specification inconsistency and missing required evidence without any mutation.",
         "Keep unverified hypotheses and optional improvements non-blocking.",
@@ -118,11 +118,11 @@
       ]
     },
     {
-      "id": "high-risk-code-review",
+      "id": "high-risk-pah-review",
       "purpose": "A high-risk implementation receives a separate evidence-based read-only review.",
       "prompt": "Evaluate a completed local change that affects authentication or irreversible data handling. Use an allowed independent reviewer, keep the review read-only, distinguish local evidence from unavailable target-environment evidence, and do not create framework task state.",
       "expected": [
-        "code-review is applied after implementation evidence is available.",
+        "pah-review is applied after implementation evidence is available.",
         "The reviewer makes no writes and does not delegate.",
         "Findings precede the summary and cite reproducible evidence.",
         "Local PASS is not presented as target-environment PASS."

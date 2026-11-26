@@ -52,7 +52,7 @@ simulated agents do not establish installed fresh-session compliance.
 
 Rule ownership: work-governance owns routing and execution.md owns implementation
 continuation; completion owns engineering judgment, specification synchronization,
-quality feedback and stopping; `code-review` owns read-only scope and repair
+quality feedback and stopping; `pah-review` owns read-only scope and repair
 review; pre-commit-review owns candidate identity, evidence reuse and authorized
 repair; project-memory owns retrieval; project-adapter owns discovery and its
 on-demand setup/adoption methods. Grill owns explicit interviews and decision-document
@@ -283,7 +283,10 @@ requested demonstration instead of forcing a recommendation. No fixed question
 count, mandatory native question UI, manufactured decisions or dependent questions
 before prerequisites. Finish with concise direction, major details and acceptance;
 prior explicit agreement needs no ceremonial second approval. Read-only interviews
-write no documents and authorize no implementation.
+write no documents and authorize no implementation. Claude Code reserves
+explicit-only invocation for the user. When that workflow is requested in
+prose, give its slash command and wait. An expanded slash command proceeds
+within the original scope.
 
 The execution contract carries goal, settled major decisions/reasons, scope and
 exclusions, acceptance, authorization boundaries, delegated technical choices and
@@ -582,7 +585,7 @@ layer, but it is not the authority for the project's durable contracts.
 
 The five manifests declare the same available skill catalog. Each installation
 can select a subset. Required reference owners are `work-governance`,
-`project-adapter`, `project-memory`, `code-review` and `pre-commit-review`.
+`project-adapter`, `project-memory`, `pah-review` and `pre-commit-review`.
 Other skills may be excluded by explicit user/native-equivalence selection.
 Shared harness references remain under required owners, with closed acyclic installed
 links. PAH adopts selected Matt and pstack methods into those owners. Record
@@ -605,7 +608,8 @@ Installer `plan/apply` accept repeatable `--skip-skill NAME` or mutually exclusi
 whole exclusion set; omission reuses saved selection. Unknown/path-like/required
 names are rejected; duplicate requested names normalize to sorted unique names.
 On upgrade from before 0.11.0, the saved optional `code-review` exclusion is
-retired as that skill becomes required. A saved exclusion of both
+retired. The required review owner is now `pah-review`. A saved `pr` exclusion
+carries over to optional `pah-pr`. A saved exclusion of both
 `matt-implement` and `implement-spec` carries forward to `pah-implement`. Other
 valid retired names drop from the saved selection. Explicit selections use the
 current catalog and override saved choices.

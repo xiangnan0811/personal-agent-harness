@@ -1,5 +1,5 @@
 interface:
-  display_name: "Code Review"
+  display_name: "PAH Review"
   short_description: "Review explicit scope with reproducible evidence"
 policy:
   allow_implicit_invocation: true

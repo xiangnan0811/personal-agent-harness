@@ -8,7 +8,8 @@ and target host. The previous names below are migration references.
 | Previous entrypoint | Current destination |
 | --- | --- |
 | `matt-implement`, `implement-spec` | Explicit `pah-implement` for approved requests, tickets and whole specs. |
-| `independent-review` | Required `code-review` for evidence-based read-only review. |
+| `independent-review`, PAH `code-review` | Required `pah-review` for evidence-based read-only review. Preserve references that intentionally select Claude's bundled review. |
+| PAH `pr` | Optional `pah-pr` for drafting pull request descriptions. |
 | `ask-matt` | `workflows.md` for a requested method choice. |
 | `wayfinder`, `chief-of-staff` | `execution.md` for dependencies and the ready frontier, plus explicit spec, ticket or retro methods where useful. |
 | `setup-matt-pocock-skills` | `setup-project` and the project's existing setup and tracker authority. |

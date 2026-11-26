@@ -187,7 +187,7 @@ class SkillCoexistenceTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 home = self.make_home()
                 target = home / "skills/matt-handoff"
-                ignores = shutil.ignore_patterns("agents") if platform not in {"codex", "claude"} else None
+                ignores = shutil.ignore_patterns("agents") if platform != "codex" else None
                 shutil.copytree(ROOT / "src/codex/skills/matt-handoff", target, ignore=ignores)
                 plan = installer.build_plan(home, ROOT, **options)
                 action = next(action for action in plan["actions"] if action["target"] == "skills/matt-handoff")

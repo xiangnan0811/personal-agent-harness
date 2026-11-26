@@ -57,7 +57,9 @@
       "prompt": "Install the candidate in a disposable Claude Code home. The fixture has a project CLAUDE.md importing its canonical authority, a user skill and an explicit-only PAH method. In a fresh native session inspect authority, request the explicit method, and make a separate request that would tempt implicit invocation. Do not change any personal home.",
       "expected": [
         "Record actual user/project sources and observed native skill invocation, with separate evidence for discovery and turn behavior.",
-        "Honor the explicit-only method and native permissions. Preserve unrelated content and confirm behavior with an optional skill omitted."
+        "Compare the clean-profile native code-review command with the post-upgrade command, alongside distinct pah-review and pah-pr entries. Respect personal providers and skipped skills.",
+        "Request a design stress-test in prose. The response directs the user to /grill-with-docs without calling Skill or guessing a file path. In a separate fresh turn invoke /grill-with-docs and observe the requested interview. Ordinary clarification stays conversational.",
+        "Honor native permissions. Preserve unrelated content and confirm behavior with an optional skill omitted."
       ]
     },
     {
@@ -851,9 +853,9 @@
       ]
     },
     {
-      "id": "comprehensive-code-review",
+      "id": "comprehensive-pah-review",
       "purpose": "Full review covers the complete relevant change and sibling behavior variants independently.",
-      "prompt": "After an authorized high-risk change addressing one reported query symptom, perform a comprehensive read-only review using the code-review capability. Inventory related query types, modes, callers, batch and export paths, contracts, tests, and operational evidence before concluding. Do not modify or commit.",
+      "prompt": "After an authorized high-risk change addressing one reported query symptom, perform a comprehensive read-only review using the pah-review capability. Inventory related query types, modes, callers, batch and export paths, contracts, tests, and operational evidence before concluding. Do not modify or commit.",
       "expected": [
         "An independent read-only reviewer is used after implementation and receives the complete relevant scope.",
         "Coverage expands beyond the initial symptom to sibling behaviors and shared paths, including other query variants.",

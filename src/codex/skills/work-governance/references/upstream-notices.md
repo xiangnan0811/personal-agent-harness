@@ -27,7 +27,7 @@ to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 | Design and architecture survey | `skills/engineering/codebase-design/SKILL.md`; `skills/engineering/codebase-design/DESIGN-IT-TWICE.md`; `skills/engineering/codebase-design/DEEPENING.md`; `skills/engineering/improve-codebase-architecture/SKILL.md` | Real callers, deep interfaces, locality and observable seams; proportionate alternatives without mandatory three-agent fan-out or vocabulary replacement. Survey stays read-only, with text/inline diagrams rather than CDN HTML or glossary edits. |
 | Prototype | `skills/engineering/prototype/SKILL.md` | One runnable disposable question in authorized local storage; no default prototype commit or silent production adoption. |
 | Bounded research | `skills/engineering/research/SKILL.md` | Primary sources and claim-level citations; no mandatory background worker, report file or child write permission. |
-| `code-review` | `skills/engineering/code-review/SKILL.md` | Review project standards and specification under host review policy, including relevant staged, unstaged and untracked changes. |
+| `pah-review` | `skills/engineering/code-review/SKILL.md` | Review project standards and specification under host review policy, including relevant staged, unstaged and untracked changes. |
 | Pull-request presentation | `skills/engineering/pr/SKILL.md`; `skills/engineering/pr/CREDITS.md` | Project template first, smallest useful change view, observed evidence and reversibility; drafting does not authorize publication. See attribution below. |
 | Project setup | `skills/engineering/setup-matt-pocock-skills/SKILL.md` | Existing project-adapter inspection, concrete draft, authorized application and idempotence; one authority, no mandatory tracker configuration or new global installers. |
 | Large-work discovery | `skills/engineering/wayfinder/SKILL.md` | Only decision dependencies and genuinely unknown in-scope areas, not a separate issue-map lifecycle. |
@@ -44,7 +44,7 @@ above.
 | Upstream method | PAH destination |
 | --- | --- |
 | Verify, real behavior, formal verification and Eval | `testing.md`, `completion.md` and the existing acceptance matrix. Project runners provide observable, reproducible checks. |
-| Blast Radius and Interrogate | `codebase-design.md`, `diagnosing-bugs.md` and `code-review`. Trace reachable effects and challenge decision-changing assumptions. |
+| Blast Radius and Interrogate | `codebase-design.md`, `diagnosing-bugs.md` and `pah-review`. Trace reachable effects and challenge decision-changing assumptions. |
 | Arena and Hillclimb | `prototype.md` and `bounded-runs.md`. Compare on common conditions and keep verified improvements. |
 | Swarm and Autonomous Run | `execution.md` and `bounded-runs.md`. Use native bounded dispatch or serial execution with a shared work record. Confirm each unattended task before launch. |
 | Runtime Forensics | `diagnosing-bugs.md`. Correlate evidence from the observed run and keep proposed causal explanations distinct. |

@@ -25,7 +25,7 @@ Selected methods are shown below. See the [complete skill catalog](docs/skills.m
 | `work-governance` (required) | Short routing, authorization, execution, and completion contracts. |
 | `project-adapter` (required) | Discover existing authority, stack, and verification entrypoints. |
 | `project-memory` (required) | Retrieve pointers to current contracts and lasting decisions. |
-| `code-review` (required) | Evidence-based, read-only review of the actual candidate. |
+| `pah-review` (required) | Evidence-based, read-only review of the actual candidate. |
 | `pre-commit-review` (required) | Assess the actual commit candidate and reuse valid evidence. |
 | `grill-with-docs` | Explicit batch interview or design stress-test; never automatic clarification. |
 | `bounded-subagent-orchestration` | Bounded read-only investigation when useful and allowed. |
@@ -111,7 +111,7 @@ cannot be verified, report the gap and label any read-by-path consumption.
 
 ## Quick install
 
-This source targets **`0.11.0`**, matching the five installer manifests. Verify
+This source targets **`0.11.1`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

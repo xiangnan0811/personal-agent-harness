@@ -41,15 +41,15 @@ class MattCatalogTests(unittest.TestCase):
 
     def test_catalog_migration_preserves_selection_native_providers_and_rollback(self):
         fixtures = ROOT / "tests/fixtures/0.10.0/skills"
-        retired = {path.name for path in fixtures.iterdir()} - {"code-review"}
+        retired = {path.name for path in fixtures.iterdir()}
         historical_required = {"work-governance", "project-adapter", "project-memory",
                                "independent-review", "pre-commit-review"}
         selections = {
             "codex": [],
-            "omp": ["code-review", "implement-spec", "matt-implement", "prototype"],
+            "omp": ["code-review", "implement-spec", "matt-implement", "pr", "prototype"],
             "agy": ["matt-implement", "prototype"],
             "pi": ["code-review", "prototype"],
-            "claude": [],
+            "claude": ["pr"],
         }
         with TemporaryDirectory() as temporary:
             previous = Path(temporary) / "previous"
@@ -75,7 +75,8 @@ class MattCatalogTests(unittest.TestCase):
                     old_manifest = json.loads((previous / "harness" / manifest_name).read_text(encoding="utf-8"))
                     old_manifest["harness_version"] = "0.10.0"
                     old_manifest["managed_directories"] = [
-                        item for item in old_manifest["managed_directories"] if item["target"] != "skills/pah-implement"
+                        item for item in old_manifest["managed_directories"]
+                        if item["target"] not in {"skills/pah-review", "skills/pah-pr", "skills/pah-implement"}
                     ] + [{"source": f"src/codex/skills/{name}", "target": f"skills/{name}"} for name in sorted(retired)]
                     loader = "_load_manifest" if base == "codex" else "_manifest"
                     with (patch.object(installer, loader, return_value=old_manifest),
@@ -84,30 +85,30 @@ class MattCatalogTests(unittest.TestCase):
                         installer.apply_plan(home, plan["plan_id"], repo_root=previous, skipped_skills=skipped, **options)
                     state_path = home / installer.STATE_NAME
                     before = json.loads(state_path.read_bytes())
-                    expected_skipped = set(skipped) - retired - {"code-review"}
+                    expected_skipped = set(skipped) - retired
+                    if "pr" in skipped:
+                        expected_skipped.add("pah-pr")
                     if {"matt-implement", "implement-spec"} <= set(skipped):
                         expected_skipped.add("pah-implement")
                     plan = installer.build_plan(home, ROOT, **options)
                     self.assertEqual(sorted(expected_skipped), plan["skipped_skills"])
                     self.assertEqual({f"skills/{name}" for name in retired - set(skipped)},
                                      {a["target"] for a in plan["actions"] if a["status"] == "remove"})
-                    if "code-review" in skipped:
-                        foreign = home / "skills/code-review/SKILL.md"
+                    foreign_files = []
+                    for old in {"code-review", "pr"} & set(skipped):
+                        foreign = home / "skills" / old / "SKILL.md"
                         foreign.parent.mkdir()
-                        foreign.write_bytes(b"native review provider")
-                        collision = installer.build_plan(home, ROOT, **options)
-                        with self.assertRaisesRegex(RuntimeError, "adopt-existing"):
-                            installer.apply_plan(home, collision["plan_id"], repo_root=ROOT,
-                                                 allow_removals=True, **options)
-                        self.assertEqual(b"native review provider", foreign.read_bytes())
-                        foreign.unlink()
-                        foreign.parent.rmdir()
+                        foreign.write_bytes(b"personal provider")
+                        foreign_files.append(foreign)
                     with self.assertRaisesRegex(RuntimeError, "allow-removals"):
                         installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, **options)
                     self.assertEqual(before, json.loads(state_path.read_bytes()))
                     installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, allow_removals=True, **options)
                     state = json.loads(state_path.read_bytes())
-                    self.assertIn("skills/code-review", state["directories"])
+                    self.assertIn("skills/pah-review", state["directories"])
+                    self.assertEqual("pr" not in skipped, "skills/pah-pr" in state["directories"])
+                    for foreign in foreign_files:
+                        self.assertEqual(b"personal provider", foreign.read_bytes())
                     self.assertEqual("pah-implement" not in expected_skipped, "skills/pah-implement" in state["directories"])
                     self.assertFalse({f"skills/{name}" for name in retired} & state["directories"].keys())
                     VERIFY.validate_snapshot(home / "skills" / VERIFY.SNAPSHOT)
@@ -115,6 +116,8 @@ class MattCatalogTests(unittest.TestCase):
                                         for a in installer.build_plan(home, ROOT, **options)["actions"]))
                     self.assertEqual(b"native provider", native.read_bytes())
                     installer.rollback(home, **options)
+                    for foreign in foreign_files:
+                        self.assertEqual(b"personal provider", foreign.read_bytes())
                     self.assertEqual(before, json.loads(state_path.read_bytes()))
                     for target, digest in before["directories"].items():
                         ignored = installer._source_ignores() if base != "codex" else None

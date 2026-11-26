@@ -104,9 +104,9 @@ class InstallerSafetyTests(unittest.TestCase):
         self.apply(old)
         original = installer._copy_directory_atomic
         calls = 0
-        def interrupt(source, target):
+        def interrupt(source, target, **options):
             nonlocal calls
-            original(source, target)
+            original(source, target, **options)
             calls += 1
             if calls == 1:
                 raise KeyboardInterrupt()
@@ -124,8 +124,8 @@ sys.path.insert(0, sys.argv[1])
 import install_codex as i
 home, repo, phase = Path(sys.argv[2]), Path(sys.argv[3]), sys.argv[4]
 original_copy, original_write, original_replace = i._copy_directory_atomic, i._atomic_write, i.os.replace
-def copy(s,t):
-    original_copy(s,t)
+def copy(s,t,**options):
+    original_copy(s,t,**options)
     if phase == "directory": os._exit(73)
 def write(p,d,**kwargs):
     original_write(p,d,**kwargs)

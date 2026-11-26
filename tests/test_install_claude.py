@@ -86,7 +86,8 @@ class ClaudeInstallerTests(unittest.TestCase):
         self.assertEqual("claude", json.loads(self.state_path.read_text())["platform"])
         self.assertFalse((self.home / "skills/trellis-requirement-routing").exists())
         self.assertFalse((self.home / "skills/wayfinder").exists())
-        self.assertTrue((self.home / "skills/code-review/SKILL.md").is_file())
+        self.assertTrue((self.home / "skills/pah-review/SKILL.md").is_file())
+        self.assertFalse((self.home / "skills/pah-review/agents/openai.yaml").exists())
         with self.assertRaises(installer.InstallError):
             installer.build_plan(self.home, ROOT)
         self.assert_user_files()
@@ -115,6 +116,27 @@ class ClaudeInstallerTests(unittest.TestCase):
         installer.rollback(self.home, ROOT, platform="claude")
         self.assertIn(b"User content added after install.", self.rules.read_bytes())
         self.assertNotIn(installer.CLAUDE_MANUAL_BLOCK["begin"].encode(), self.rules.read_bytes())
+
+    def test_upgrade_of_owned_codex_descriptor_checks_edits_and_restores_bytes(self):
+        self.apply(self.plan())
+        target = "skills/work-governance"
+        descriptor = self.home / target / "agents/openai.yaml"
+        descriptor.parent.mkdir()
+        old_bytes = (ROOT / "src/codex" / target / "agents/openai.yaml").read_bytes()
+        descriptor.write_bytes(old_bytes)
+        state = json.loads(self.state_path.read_bytes())
+        state["directories"][target] = installer._tree_hash(self.home / target)
+        self.state_path.write_text(json.dumps(state), encoding="utf-8")
+
+        descriptor.write_bytes(old_bytes + b"# personal edit\n")
+        with self.assertRaisesRegex(installer.InstallError, "modified managed content"):
+            self.apply(self.plan())
+        descriptor.write_bytes(old_bytes)
+        self.apply(self.plan())
+        self.assertFalse(descriptor.exists())
+        self.assertTrue(self.apply(self.plan())["unchanged"])
+        installer.rollback(self.home, ROOT, platform="claude")
+        self.assertEqual(old_bytes, descriptor.read_bytes())
 
     @unittest.skipIf(os.name == "nt", "POSIX file modes")
     def test_interrupted_fresh_rollback_recovers_rules_mode(self):
@@ -158,7 +180,8 @@ class ClaudeInstallerTests(unittest.TestCase):
         def interrupt(home, backup, actions):
             start(home, backup, actions)
             action = next(item for item in actions if item["target"] == "skills/work-governance")
-            installer._copy_directory_atomic(ROOT / action["source"], home / action["target"])
+            installer._copy_directory_atomic(ROOT / action["source"], home / action["target"],
+                                             ignored_names={"agents"})
             raise KeyboardInterrupt
 
         with patch.object(installer, "_start_transaction", side_effect=interrupt):

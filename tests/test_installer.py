@@ -63,7 +63,7 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue((home / "skills" / "project-memory" / "SKILL.md").is_file())
         self.assertTrue((home / "skills" / "project-adapter" / "SKILL.md").is_file())
         self.assertTrue((home / "skills" / "bounded-subagent-orchestration" / "SKILL.md").is_file())
-        self.assertTrue((home / "skills" / "code-review" / "SKILL.md").is_file())
+        self.assertTrue((home / "skills" / "pah-review" / "SKILL.md").is_file())
         self.assertEqual(
             (ROOT / "src/codex/skills/pre-commit-review/SKILL.md").read_bytes(),
             (home / "skills/pre-commit-review/SKILL.md").read_bytes(),
@@ -506,7 +506,7 @@ class InstallerTests(unittest.TestCase):
         self.assertTrue((home / "skills" / "project-memory").is_dir())
         self.assertTrue((home / "skills" / "project-adapter").is_dir())
         self.assertTrue((home / "skills" / "bounded-subagent-orchestration").is_dir())
-        self.assertTrue((home / "skills" / "code-review").is_dir())
+        self.assertTrue((home / "skills" / "pah-review").is_dir())
 
         changed_repo = Path(temporary.name) / "changed-harness"
         (changed_repo / "harness").mkdir(parents=True)
@@ -530,7 +530,7 @@ class InstallerTests(unittest.TestCase):
         self.assertFalse((home / "skills" / "project-memory").exists())
         self.assertFalse((home / "skills" / "project-adapter").exists())
         self.assertFalse((home / "skills" / "bounded-subagent-orchestration").exists())
-        self.assertFalse((home / "skills" / "code-review").exists())
+        self.assertFalse((home / "skills" / "pah-review").exists())
 
     def test_selection_helpers_preserve_catalog_and_validate_policy(self) -> None:
         manifest = install_codex._load_manifest(ROOT)
@@ -572,7 +572,15 @@ class InstallerTests(unittest.TestCase):
             manifest, state, None, platform="codex"))
         self.assertEqual([], install_codex.resolve_skipped_skills(manifest, state, [], platform="codex"))
         with self.assertRaisesRegex(install_codex.InstallError, "Required skills"):
-            install_codex.resolve_skipped_skills(manifest, state, ["code-review"], platform="codex")
+            install_codex.resolve_skipped_skills(manifest, state, ["pah-review"], platform="codex")
+
+    def test_released_pr_exclusion_moves_to_optional_pah_pr(self) -> None:
+        manifest = install_codex._load_manifest(ROOT, platform="claude")
+        state = {"schema_version": 2, "harness_version": "0.11.0", "skipped_skills": ["pr"]}
+        self.assertEqual(["pah-pr"], install_codex.resolve_skipped_skills(manifest, state, None, platform="claude"))
+        self.assertEqual([], install_codex.resolve_skipped_skills(manifest, state, [], platform="claude"))
+        with self.assertRaisesRegex(install_codex.InstallError, "Unknown skipped skill"):
+            install_codex.resolve_skipped_skills(manifest, state, ["pr"], platform="claude")
 
     def test_cli_selection_round_trip_and_rejections(self) -> None:
         temporary, home = self.make_home()

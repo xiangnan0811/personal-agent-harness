@@ -39,9 +39,9 @@ ROUTES = {
                         "project-adapter/references/tool-coverage.md",
                         "work-governance/references/development-scratch.md",
                         "work-governance/references/completion.md"],
-    "direct_review_cold": ["code-review/SKILL.md",
+    "direct_review_cold": ["pah-review/SKILL.md",
                            "work-governance/references/completion.md"],
-    "repair_review_reuse": ["code-review/SKILL.md"],
+    "repair_review_reuse": ["pah-review/SKILL.md"],
     "commit_reuse": ["pre-commit-review/SKILL.md"],
     "commit_cold": ["pre-commit-review/SKILL.md",
                     "work-governance/references/completion.md"],
@@ -100,7 +100,7 @@ ROUTES = {
     "wizard": ["wizard/SKILL.md"],
 }
 ASSUMPTIONS = {
-    "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, code-review trigger or scratch artifact operation.",
+    "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, pah-review trigger or scratch artifact operation.",
     "implementation_with_scratch": "Known project implementation creates or cleans development scratch; the operational reference is loaded on demand.",
     "known_investigation": "Current project authority is supplied; read-only investigation without a specialist role.",
     "shared_progress": "Authorized persistent plan/progress or cross-tool pickup uses one shared project-local record; no native model/dispatch policy is imposed.",

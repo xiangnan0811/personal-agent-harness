@@ -1,9 +1,9 @@
 ---
-name: code-review
+name: pah-review
 description: "Perform an evidence-based read-only review of an explicit code, configuration, branch, or behavior scope for correctness, security, performance, maintainability, compatibility, and test gaps."
 ---
 
-# Code Review
+# PAH Review
 
 Read the nearest instructions and review the explicit scope. Cite the fixed
 baseline and actual candidate. For a branch or completed worktree, include the

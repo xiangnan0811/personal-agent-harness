@@ -69,7 +69,7 @@ Native capabilities are candidates, not automatic equivalents:
 - `task` may gather bounded read-only evidence. An implementation worker needs
   explicit authorization, write scope and platform capability.
 - `/review` must preserve required scope, independence and evidence; otherwise
-  use the code-review skill or report unavailable independence.
+  use the pah-review skill or report unavailable independence.
 - `omp commit` can split commits or edit changelogs. After pre-commit-review,
   use ordinary Git unless the native command is verified to preserve the exact
   candidate. Native-first is not native-mandatory.
@@ -95,6 +95,13 @@ does not establish permissions or resource limits for unattended work.
 Use `install_claude.py` with the effective `--claude-home` (`CLAUDE_CONFIG_DIR`
 or the native default). It owns one marked `CLAUDE.md` block and selected skill
 directories. Skills use Claude Code's native `disable-model-invocation` flag.
+In Claude Code 2.1.332 a personal `code-review` skill shadows the bundled
+`/code-review`. PAH uses `pah-review` and `pah-pr` across hosts, leaving
+the unqualified command names to Claude and other providers. Check the
+active profile's slash menu for availability. For a prose request for an
+explicit-only workflow, direct the user to its slash command. Claude hides it
+from model invocation. A matching file in the config directory does not prove
+selection or override a host restriction.
 Recheck native discovery and project `CLAUDE.md`, imports and local rules in a
 fresh session. Preserve settings, agents, plugins, hooks and commands.
 

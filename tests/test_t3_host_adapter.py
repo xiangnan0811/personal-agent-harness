@@ -64,7 +64,7 @@ class T3HostAdapterTests(unittest.TestCase):
         self.assertIn("t3-code", names)
         self.assertNotIn("t3-code", {
             "work-governance", "project-adapter", "project-memory",
-            "code-review", "pre-commit-review",
+            "pah-review", "pre-commit-review",
         })
 
 

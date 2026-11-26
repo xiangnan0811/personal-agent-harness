@@ -55,7 +55,7 @@ CLAUDE_MANUAL_REQUIRED_SKILLS = frozenset({
 })
 REQUIRED_SKILLS = frozenset({
     "work-governance", "project-adapter", "project-memory",
-    "code-review", "pre-commit-review",
+    "pah-review", "pre-commit-review",
 })
 CATALOG_CONSOLIDATION_VERSION = "0.11.0"
 SKILL_NAME_PATTERN = re.compile(r"[a-z0-9]+(?:-[a-z0-9]+)*")
@@ -255,11 +255,12 @@ def resolve_skipped_skills(
             raise InstallError(f"Unknown skipped skill: {', '.join(sorted(unknown))}")
     elif state is not None and state["schema_version"] == 2:
         saved = set(validate_skipped_skills(state["skipped_skills"]))
-        if ("code-review" in available and "independent-review" not in available
+        if ("pah-implement" in available and "independent-review" not in available
+                and {"matt-implement", "implement-spec"} <= saved
                 and _compare_semver(state["harness_version"], CATALOG_CONSOLIDATION_VERSION) < 0):
-            saved.discard("code-review")
-            if {"matt-implement", "implement-spec"} <= saved:
-                saved.add("pah-implement")
+            saved.add("pah-implement")
+        if "pr" in saved and "pr" not in available and "pah-pr" in available:
+            saved.add("pah-pr")
         selected = saved & available
     else:
         selected = set()
@@ -705,7 +706,7 @@ def build_plan(
         if not source.is_dir():
             raise InstallError(f"Missing managed source directory: {source}")
         target = _safe_target(codex_home, item["target"])
-        desired = _tree_hash(source)
+        desired = _tree_hash(source, ignored_names={"agents"} if platform == "claude" else None)
         current = _tree_hash(target)
         expected = previous_directories.get(item["target"])
         actions.append(
@@ -1527,7 +1528,7 @@ def _apply_plan(
                 continue
             source = _safe_source(repo_root, item["source"])
             target = _safe_target(codex_home, item["target"])
-            _copy_directory_atomic(source, target)
+            _copy_directory_atomic(source, target, ignored_names={"agents"} if platform == "claude" else None)
 
         grouped_blocks: dict[str, list[dict[str, Any]]] = {}
         for item in manifest["managed_blocks"]:
@@ -1723,8 +1724,11 @@ def _print_plan(plan: dict[str, Any], *, platform: str = "codex") -> None:
 
 def print_review_owner_transition(plan: dict[str, Any]) -> None:
     selected = {action["target"]: action["desired"] is not None for action in plan["actions"]}
-    if selected.get("skills/independent-review") is False and selected.get("skills/code-review"):
-        print("Required review skill: independent-review -> code-review")
+    if selected.get("skills/pah-review"):
+        for previous in ("independent-review", "code-review"):
+            if selected.get(f"skills/{previous}") is False:
+                print(f"Required review skill: {previous} -> pah-review")
+                break
 
 
 def print_project_reconciliation_notice(repo_root: Path) -> None:

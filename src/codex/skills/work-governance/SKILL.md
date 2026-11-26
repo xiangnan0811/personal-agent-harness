@@ -30,7 +30,7 @@ constraints and acceptance conditions to authorized implementation workers.
 
 Carry agreed, authorized work through coding, repairs, verification and native
 review. Reports need no approval. Research missing evidence. Reask only for a
-material change unresolved by current authority. Use `$code-review` when
+material change unresolved by current authority. Use `$pah-review` when
 requested or required. Consumer upgrades need their own authorization.
 
 ## Completion and on-demand procedures

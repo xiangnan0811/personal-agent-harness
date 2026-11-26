@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout targets **0.11.0**. All five installers share the same selected
+This checkout targets **0.11.1**. All five installers share the same selected
 catalog. Project setup and home installation have separate scopes.
 
 ## Select a release
@@ -130,6 +130,14 @@ and unowned content remain in place. Review actual retirements and pass
 `--allow-removals` only for an approved plan. Afterward, check native user and
 project authority and invocation in a fresh session.
 
+PAH installs required `pah-review` and optional `pah-pr`. The upgrade plan
+retires PAH-owned `code-review` and `pr`, preserves a saved PR exclusion,
+and omits Codex's `agents/` descriptors from the new Claude payloads.
+In Claude Code 2.1.332 a personal skill named `code-review` takes the bundled
+command's place. Check the active profile's slash menu for the native review
+and PAH entries. For an explicit-only workflow such as `grill-with-docs`,
+type `/grill-with-docs` to invoke it. [Claude Code skill precedence and invocation](https://code.claude.com/docs/en/skills)
+
 Claude Code can discover and invoke a user skill while its native working-directory
 permissions still block `Read` on supporting files in the skill home. When a
 needed read is denied, approve that read interactively or use a session-scoped
@@ -172,7 +180,7 @@ python scripts/install_omp.py apply --omp-home "$HOME\.omp\agent" --expected-pla
 
 `/review`, `omp commit`, and `task` with `isolated: true` are candidates only
 when they preserve the required candidate scope, authorization, and evidence.
-Otherwise use `code-review`, `pre-commit-review`, and Git. Isolated task
+Otherwise use `pah-review`, `pre-commit-review`, and Git. Isolated task
 worktrees under `~/.omp/wt` do not meet the repository-local `.worktrees/<safe-name>`
 location policy. Tool-specific review orchestration stays in the OMP adapter.
 
@@ -285,10 +293,10 @@ checks. `omp` remains standalone; no T3/ACP bridge is included.
 
 The default catalog delivers the integrated PAH workflow. Upgrades retire some
 legacy entrypoints. See the [migration map](../../src/codex/skills/work-governance/references/matt-catalog.md).
-Existing exclusions for retained optional names persist on upgrade. See the
-[0.11.0 migration notes](../releases/0.11.0.md) for changed skill ownership.
-To restore every optional
-entrypoint, use `--all-skills` on both plan and apply. Skipping an entrypoint removes
+Existing exclusions for retained optional names persist on upgrade. The
+[0.11.1 migration notes](../releases/0.11.1.md) cover the review and PR
+renames. For earlier upgrades, see the [0.11.0 skill consolidation](../releases/0.11.0.md).
+To restore every optional entrypoint, use `--all-skills` on both plan and apply. Skipping an entrypoint removes
 its discoverable wrapper; offline shared method resources remain available under
 the required reference owner so other methods do not lose their dependencies.
 
@@ -300,7 +308,7 @@ selection flags because they restore recorded state, not today's defaults.
   exclusion set; they do not append to it. Duplicates normalize to sorted unique names.
 - `--all-skills` selects no exclusions, overriding a saved selection or default.
 - Required shared-reference owners cannot be skipped: `work-governance`,
-  `project-adapter`, `project-memory`, `code-review`, `pre-commit-review`.
+  `project-adapter`, `project-memory`, `pah-review`, `pre-commit-review`.
   Unknown, invalid, or path-like names are errors.
 - Without saved selection, all five installers include all skills, including
   on schema-1 upgrades. Harness `matt-handoff` and `pah-implement` are distinct

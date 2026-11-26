@@ -33,7 +33,9 @@ For uncertain large work, map the desired result, decisions, unknowns and
 dependencies before choosing the next ready action under execution.
 
 Invoke explicit methods through the host's supported command/skill mechanism,
-or read the installed method reference by path when native discovery is absent.
+or read the installed method reference by path when native discovery is absent
+and host policy permits it. On Claude Code direct a prose request for an
+explicit-only skill to the user-invoked slash command.
 Manual file consumption is not evidence of native discovery. No method assumes
 a tool literally named `Skill`.
 
@@ -64,7 +66,7 @@ implicit deep interview. Unknown project authority/checks use `project-adapter`;
 missing relevant prior decisions use `project-memory`; useful bounded read-only
 investigation uses `bounded-subagent-orchestration`. Existing Trellis projects
 retain their applicable routing until retirement is authorized. Review uses the
-host's native policy and `code-review`; commit requests use
+host's native policy and `pah-review`; commit requests use
 `pre-commit-review`, which never grants commit/release authority.
 
 ## Reference ownership and destinations
