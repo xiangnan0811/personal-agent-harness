@@ -48,7 +48,10 @@ class ContextBudgetTests(unittest.TestCase):
                 # Keep all other links subject to the existing local checks.
                 if urlsplit(link).scheme.lower() in ("http", "https"):
                     continue
-                target = (source.parent / link).resolve()
+                path, _, _ = link.partition("#")
+                if not path:
+                    continue  # A same-document anchor adds no file dependency.
+                target = (source.parent / path).resolve()
                 self.assertTrue(target.is_relative_to(skills_root.resolve()), link)
                 self.assertTrue(target.is_file(), f"{source}: {link}")
                 targets.append(target)
@@ -69,20 +72,23 @@ class ContextBudgetTests(unittest.TestCase):
             skills.mkdir()
             source = skills / "SKILL.md"
             reference = skills / "reference.md"
-            reference.write_text("Local reference", encoding="utf-8")
+            reference.write_text("## Lifecycle\n", encoding="utf-8")
             (root / "outside.md").write_text("Outside skills", encoding="utf-8")
             citations = "[HTTPS](https://example.invalid/release) [HTTP](http://example.invalid)\n"
-            source.write_text(citations + "[Local](reference.md)", encoding="utf-8")
+            source.write_text(
+                citations + "## Overview\n[Here](#overview) [Local](reference.md#lifecycle)",
+                encoding="utf-8",
+            )
             self.assert_installed_references(skills)
 
-            for link in ("missing.md", "../outside.md"):
+            for link in ("missing.md#lifecycle", "../outside.md#lifecycle"):
                 with self.subTest(link=link):
                     source.write_text(citations + f"[Local]({link})", encoding="utf-8")
                     with self.assertRaises(AssertionError):
                         self.assert_installed_references(skills)
 
-            source.write_text(citations + "[Local](reference.md)", encoding="utf-8")
-            reference.write_text("[Back](SKILL.md)", encoding="utf-8")
+            source.write_text(citations + "## Overview\n[Local](reference.md#lifecycle)", encoding="utf-8")
+            reference.write_text("## Lifecycle\n[Back](SKILL.md#overview)", encoding="utf-8")
             with self.assertRaisesRegex(AssertionError, "Circular installed reference"):
                 self.assert_installed_references(skills)
 
