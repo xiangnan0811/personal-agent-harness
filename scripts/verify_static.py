@@ -242,6 +242,11 @@ def main() -> int:
             "config.yml", "agents"}.issubset(omp_manifest["excluded_targets"]):
         fail("User-maintained OMP orchestration exclusions are missing")
 
+    if not {"config.json", "settings.json", "mcp_config.json", "hooks.json",
+            "plugins.json", "skills.json", "plugins", "hooks", "rules",
+            "agents", "brain"}.issubset(agy_manifest["excluded_targets"]):
+        fail("User-maintained AGY App/CLI exclusions are missing")
+
     if not {"settings.json", "auth.json", "trust.json", "sessions",
             "extensions", "npm", "agents"}.issubset(pi_manifest["excluded_targets"]):
         fail("User-maintained Pi agent-directory exclusions are missing")

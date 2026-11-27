@@ -18,22 +18,50 @@ Use `install_claude.py` for separately authorized delivery. Pass the effective c
 
 ## AGY
 
-Use `install_agy.py` for authorized delivery to the AGY config directory
-(`--agy-home`, conventionally `~/.gemini/config`). From the target workspace,
-inspect the effective skill name, path and `model_invocable` with
-`agy -p "/skills" --output-format json`. An explicit-only skill can be
-registered and hidden from the model catalog. Compare the selected path with
-the intended provider. CLI skills under `~/.gemini/antigravity-cli/skills/`
-and `~/.gemini/skills/` take precedence. Inspect workspace and config
-manifests, plugins and cross-tool `~/.agents/skills/` on supported versions.
-Rules accumulate from applicable project files, `AGENTS.md` and `GEMINI.md`
-under both `~/.gemini/` and `~/.gemini/config/`, and config's `rules/*.md`.
+Use `install_agy.py` for authorized delivery to the shared AGY config directory
+(`--agy-home`, conventionally `~/.gemini/config`; for Antigravity App SSH remote
+projects, install into the remote host's `~/.gemini/config`). Inspect effective
+providers by surface:
 
-Preserve built-in skills and slash commands. Native plans use AGY placement.
-Other tools' plans remain read-only and controllable scratch stays project-local.
-Temporary `invoke_subagent` branch/shared workspaces cannot replace repository
-worktrees. If sandboxing restricts global cache access, report the boundary or
-pass an authorized `--state-root` or `--adapter-root` outside the target checkout.
+- **Antigravity App:** Inspect project-effective rules, skills, plugins, and
+  custom agents in **Settings -> Projects -> `<project>` -> Customizations**
+  (multiple personal rule files can each appear as `user_global`), and inspect
+  global source paths/manifests in **Customizations -> Installed** (hover the
+  **Global** badge). The App ignores CLI-only `~/.gemini/antigravity-cli/skills/`
+  and `~/.gemini/skills/` roots and rereads rules/skills before each turn without
+  `/skills reload`. Direct generic prose requests for explicit-only skills to
+  `/<skill-name>` rather than treating `agy -p "/skills"` as App-authoritative or
+  guessing file paths; when the user specifies **PAH**, inspect workspace
+  customization sources (`personal_customization_dir`, `.agents/`, `skills.json`)
+  and report higher-priority shadowing, exclusions, or unverifiable global
+  selection rather than advising a shadowed/missing slash command as PAH.
+- **Antigravity CLI:** From the target workspace, inspect effective skill `name`,
+  `path`, and `model_invocable` with `agy -p "/skills" --output-format json`.
+  CLI skills under `~/.gemini/antigravity-cli/skills/` and `~/.gemini/skills/`
+  take precedence over workspace and config skills. Check cross-tool
+  `~/.agents/skills/` on supported CLI versions.
+
+On both surfaces, inspect workspace `.agents/`, manifests (`skills.json`,
+`rules.json`, `plugins.json`), plugins, and repository personal folders. Rules
+accumulate from applicable project files, `AGENTS.md` and `GEMINI.md` under both
+`~/.gemini/` and `~/.gemini/config/`, and `~/.gemini/config/rules/*.md`. Verify
+effective `research` agent selection before claiming execution-enforced
+read-only, no-network proof, because a same-name custom agent can override the
+built-in `research` subagent.
+
+Preserve built-in skills and slash commands. Native `/plan` (and CLI `--mode plan`)
+artifacts use AGY host placement with native approval boundaries; other tools'
+plans remain read-only and controllable scratch stays project-local. Neither
+temporary `invoke_subagent` branch/shared workspaces nor App's New Worktree Mode
+replaces repository-local `.worktrees/<safe-name>` without an explicit override;
+in multi-folder App Projects verify checkout roots and pass explicit `--project`.
+Distinguish two sandbox limits: if the sandbox blocks reading/executing installed
+helpers under `~/.gemini/config/skills/`, changing `--state-root` cannot launch
+the script (use an explicit permission grant or approved unsandboxed run); if
+the helper can run and only the default global cache is unwritable, use
+permission/unsandboxed approval or an authorized external `--state-root` outside
+the target checkout (both `project_memory.py` and `project_adapter.py` use
+`--state-root`).
 
 ## Pi
 

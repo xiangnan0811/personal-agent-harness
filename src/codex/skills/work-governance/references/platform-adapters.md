@@ -115,55 +115,113 @@ or resume the project-local work record in a later session.
 
 ## AGY
 
-Global AGY customization lives in `~/.gemini/config` (`AGENTS.md` managed block
-and `skills/<name>/SKILL.md`), while CLI runtime settings live in
-`~/.gemini/antigravity-cli/settings.json`. Do not edit `settings.json`,
-`mcp_config.json`, `hooks.json`, `plugins.json`, or `skills.json` during
-ordinary harness installation. Preserve built-in AGY skills and slash commands.
+Global AGY customization for both **Antigravity App** (desktop) and **Antigravity CLI**
+lives in `~/.gemini/config` (`AGENTS.md` managed block and `skills/<name>/SKILL.md`),
+while CLI runtime settings live in `~/.gemini/antigravity-cli/settings.json` and App
+settings live in the App UI and per-project settings. For App projects running over
+SSH on a remote Linux host, agents load `~/.gemini/config` from that remote host.
+Do not edit `config.json`, `settings.json`, `mcp_config.json`, `hooks.json`,
+`plugins.json`, `skills.json`, `rules/`, `plugins/`, or `agents/` during ordinary
+harness installation. Preserve built-in AGY skills and slash commands.
 
-AGY CLI 1.5.18 registers explicit-only skills as slash commands but hides them
-from the model's skill catalog (`model_invocable: false`). Honor native slash
-expansion. For an explicit request without expansion, including a design
-stress-test for `grill-with-docs`, resolve the exact name in the current
-workspace's `agy -p "/skills" --output-format json` (`command.data.skills`).
-Filter the JSON by name before returning command output to the model.
-Read the selected `path` within host permissions. If a sandbox prevents
-listing the same profile, report the failed lookup and suggest the native
-slash command. A successful listing without the name means the skill is
-unavailable there. Report unreadable files. A guessed sibling file could bypass
-an exclusion or load a different provider. Keep manual reads distinct from
-native slash expansion. Ordinary clarification never starts an interview.
+Explicit-only skills (`disable-model-invocation: true`) remain hidden from the
+model's skill catalog and are invoked explicitly via `/<skill-name>`. Honor native
+slash expansion on both surfaces; ordinary clarification never starts an interview:
 
-Check actual providers: CLI skills in `~/.gemini/antigravity-cli/skills/` and
-`~/.gemini/skills/` take priority even over workspace skills and survive
-manifest exclusions. CLI 1.5.16 added `~/.agents/skills/`, with Gemini skills
-winning same-name collisions. Check applicable repository personal folders,
-workspace `.agents/`, manifests and global config. Rules accumulate across
-applicable project files, `AGENTS.md` and `GEMINI.md` in both `~/.gemini/`
-and its `config/` directory, and `~/.gemini/config/rules/*.md`. Use
-`/skills reload` to refresh skill commands in an open TUI. Verify changed
-rules in a fresh session.
+- **Antigravity App:** Inspect project-effective rules, skills, plugins, and
+  custom agents in **Settings -> Projects -> `<project>` -> Customizations**
+  (note that multiple personal rule files—`AGENTS.md` and `GEMINI.md` under
+  `~/.gemini/` and `~/.gemini/config/`—each list as `user_global`), and inspect
+  global install paths/manifests in **Customizations -> Installed** (hover the
+  **Global** badge). The App rereads rules and skills before each turn without
+  `/skills reload`. It does **not** read the CLI-only
+  `~/.gemini/antigravity-cli/skills/` or `~/.gemini/skills/` roots. Unlike
+  Claude Code's startup imports, AGY App relies on the model following the
+  managed rule to read `work-governance` and `references/completion.md` before
+  editing. For a generic explicit-only workflow requested in prose without slash
+  expansion, direct the user to `/<skill-name>` (such as `/grill-with-docs` or
+  `/pah-implement`). When the user explicitly specifies **PAH** as the provider,
+  first inspect workspace customization sources up to the repository root
+  (`.gemini/config.json` `personal_customization_dir`, `.agents/` skills, and
+  `skills.json` `exclude`/`include_only`/`entries`/`inherits`): if a higher-priority
+  workspace or personal-folder skill shadows global PAH, or a manifest exclusion
+  hides it with no other provider, report that shadowing or unavailability
+  instead of advising `/<skill-name>` as PAH; if global installation or
+  effective selection cannot be verified in-session, disclose that limit and
+  point the user to **Settings -> Projects -> `<project>` -> Customizations**.
+  Do not treat `agy -p "/skills"` as App-authoritative (`agy` CLI may be absent,
+  blocked by the App's sandbox, or resolve CLI-only providers the App ignores),
+  and never guess a sibling file path that could bypass exclusions or shadowing.
+- **Antigravity CLI:** AGY CLI 1.5.18 registers explicit-only skills as slash
+  commands (`model_invocable: false`). For an explicit request without expansion,
+  resolve the exact name in the current workspace's
+  `agy -p "/skills" --output-format json` (`command.data.skills`). Filter the JSON
+  by name before returning command output to the model, and read the selected
+  `path` within host permissions. If a sandbox prevents listing the same profile,
+  report the failed lookup and suggest the native slash command. A successful
+  listing without the name means the skill is unavailable there. Report unreadable
+  files and keep manual reads distinct from native slash expansion. Use
+  `/skills reload` to refresh skill commands in an open TUI.
 
-Use AGY CLI native capabilities within project contracts:
+Check actual providers and rule sources: on CLI, `~/.gemini/antigravity-cli/skills/`
+and `~/.gemini/skills/` outrank workspace and config skills (even with manifest
+exclusions), and CLI 1.5.16+ adds `~/.agents/skills/` (Gemini skills win same-name
+collisions). On App, precedence is repository personal folder
+(`personal_customization_dir`) > workspace `.agents/` and manifests >
+`~/.gemini/config/` and personal manifests > built-in. Rules accumulate across
+applicable project files, `AGENTS.md` and `GEMINI.md` in both `~/.gemini/` and
+`~/.gemini/config/`, and `~/.gemini/config/rules/*.md`. Verify changed rules in a
+fresh session.
 
-- When a Planner hands implementation to an Executor, load governance and
-  `references/completion.md` before handoff. Carry scope, authorization and
-  acceptance into the plan. Include `references/development-scratch.md` when
-  planning controllable temporary outputs. Preserve a planning-only request.
-- Native `--mode plan` / `/plan` artifacts follow AGY native conventions (such
-  as `<appDataDir>/brain/<conversation-id>/`); other tools' native plan-mode
-  artifacts may be inspected read-only and must never be modified or deleted.
-  All other controllable temporary build/test outputs, reports, screenshots,
-  scripts and fixtures still use project-local `.tmp/agent/<unique-work-id>/`.
-- For bounded read-only exploration or independent review passes, prefer
-  `invoke_subagent` with the built-in `research` subagent (execution-enforced
-  read-only sandbox without network access) and rely on reactive wakeup rather
-  than polling loops.
-- `invoke_subagent` with `Workspace: "branch"` or `"share"` creates temporary
-  subagent workspaces managed by AGY, not durable repository worktrees. Follow
-  [repository worktrees](repository-worktrees.md) under
-  `<primary-checkout>/.worktrees/<safe-name>` (`git worktree add` plus running
-  `agy` in that worktree or `--add-dir`) unless overridden.
+Use AGY App and CLI native capabilities within project contracts:
+
+- When a Planner or App Orchestrator hands implementation to an Executor, load
+  governance and `references/completion.md` before handoff. Carry scope,
+  authorization, and acceptance into the plan. Include
+  `references/development-scratch.md` when planning controllable temporary outputs.
+  Preserve a planning-only request.
+- Native `/plan` (and CLI `--mode plan`) artifacts follow AGY native conventions
+  (such as `<appDataDir>/brain/<conversation-id>/`) and keep their native
+  read-only and approval boundaries (including App Artifact Review and `Proceed`).
+  Other tools' native plan-mode artifacts may be inspected read-only and must
+  never be modified or deleted. All other controllable temporary build/test
+  outputs, reports, screenshots, scripts, and fixtures still use project-local
+  `.tmp/agent/<unique-work-id>/`.
+- For bounded read-only exploration or independent review passes, prefer the
+  built-in `research` subagent (`invoke_subagent`) with reactive wakeup rather
+  than polling loops. Because a same-name custom agent in the repository
+  personal folder, workspace `.agents/agents/`, or `~/.gemini/config/agents/`
+  overrides the built-in `research` agent, verify the effective selected agent
+  and its actual permissions before claiming execution-enforced read-only,
+  no-network proof in independent review. Native `/grill-me` coexists with
+  `grill-with-docs` without collision. Multi-agent orchestrators (`/swarm`,
+  `/teamwork`, `/boost`, `/run-workflow`) and custom subagents stay opt-in
+  within current write scope; autonomous or scheduled runs (`/goal` and
+  `/schedule` on App and CLI, plus App-only `/automation`) require task-specific
+  confirmation under `bounded-runs.md`.
+- Neither `invoke_subagent` (`Workspace: "branch"` or `"share"`) nor Antigravity
+  App's **New worktree mode** substitutes for the repository-local
+  [repository worktrees](repository-worktrees.md) location
+  (`<primary-checkout>/.worktrees/<safe-name>`) without an explicit user or
+  project override. By default, create worktrees with `git worktree add` to that
+  path and add/open that worktree folder in the App Project (or run `agy` there /
+  pass `--add-dir` in CLI). Before relying on recovery across App worktree cleanup,
+  verify retention and pickup.
+- In Antigravity App multi-folder Projects, shell commands default to the first
+  listed folder. Verify the target checkout root before edits, tests, or scratch
+  writes, and always pass the intended repository explicitly with `--project` to
+  PAH helpers.
+- Under AGY App's Default/Auto terminal sandbox, shell commands are isolated to
+  project folders. Distinguish two failure modes and report the boundary
+  explicitly: (1) if the sandbox cannot read or execute installed helper scripts
+  under `~/.gemini/config/skills/.../scripts/`, changing `--state-root` cannot
+  launch the script—request an explicit permission grant (such as `read_file`
+  on the skills directory) or an approved unsandboxed run; (2) if the script can
+  run but the default global `project-memory` or `project-adapter` cache root is
+  inaccessible, request permission/unsandboxed approval for the default store or
+  pass an authorized external `--state-root` outside the protected target
+  checkout (both `project_memory.py` and `project_adapter.py` use
+  `--state-root`; never silently relocate state inside the target checkout).
 
 ## Pi
 

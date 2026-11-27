@@ -34,8 +34,10 @@ dependencies before choosing the next ready action under execution.
 
 Invoke explicit methods through the host's supported command/skill mechanism,
 or read the installed method reference by path when native discovery is absent
-and host policy permits it. On Claude Code direct a prose request for an
-explicit-only skill to the user-invoked slash command.
+and host policy permits it. On Claude Code, and for generic prose requests on
+AGY App, direct an explicit-only skill to the user-invoked slash command; when
+PAH is specifically requested on AGY App, check workspace shadowing/exclusions
+first and report shadowing or unavailability instead.
 Manual file consumption is not evidence of native discovery. No method assumes
 a tool literally named `Skill`.
 

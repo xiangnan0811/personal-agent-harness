@@ -188,6 +188,41 @@ listing alone cannot verify an interview. In a configured two-stage session,
 also inspect an implementation handoff for scope, completion and applicable
 scratch constraints before the Executor starts.
 
+For `agy-app-discovery-and-boundaries`, open fresh Antigravity App sessions on
+a disposable project after authorized installation into `~/.gemini/config` (and
+separately on the remote host when validating SSH projects). Inspect
+**Settings -> Projects -> `<project>` -> Customizations** to confirm effective
+project-active rules, skills, and custom agents (noting multiple personal rule
+files can each appear as `user_global`), and **Customizations -> Installed** to
+verify global `~/.gemini/config/skills/` source tooltips without relying on
+CLI-only roots (`~/.gemini/antigravity-cli/skills/` or `~/.gemini/skills/`).
+Run these separate checks:
+
+- **Ordinary unnamed implementation:** in a fresh session, request a small
+  authorized edit without naming any skill and observe whether the model
+  actually reads `work-governance/SKILL.md` and
+  `work-governance/references/completion.md` from the intended provider before
+  its first edit; record that AGY App relies on model-followed instruction
+  loading rather than Claude-style startup auto-imports.
+- **Explicit-only workflows and PAH provider overrides:** test a generic prose
+  design stress-test (directs to `/grill-with-docs` without guessed paths or
+  CLI-only lookups), direct `/grill-with-docs`, and ordinary clarification
+  (neither `grill-with-docs` nor `/grill-me`). Repeat with an explicit request
+  for PAH's `grill-with-docs` in two variants: (a) a workspace same-name skill
+  shadowing global PAH, and (b) a workspace `.agents/skills.json` exclusion
+  (or omitted optional install) leaving no provider; confirm both report
+  shadowing or unavailability instead of advising `/grill-with-docs` as PAH.
+- **Sandbox, multi-folder, worktree, plan, and subagent boundaries:** under the
+  Default or Auto terminal sandbox, distinguish an unreadable installed helper
+  under `~/.gemini/config/skills/.../scripts/` (requires permission/unsandboxed
+  approval; changing `--state-root` cannot launch it) from a runnable helper
+  whose default global cache is unwritable (authorized external `--state-root`
+  outside the target checkout for `project_memory.py` / `project_adapter.py`).
+  Verify multi-folder `--project` selection, `/plan` host placement,
+  repository-local `.worktrees/<safe-name>` versus App New Worktree Mode, and
+  effective `research` subagent selection before claiming execution-enforced
+  read-only, no-network proof.
+
 The `engineering-*` cases add nine positive/negative pairs using small anonymous
 materials. Run both sides of each pair: guarantees, defaults/degradation,
 compatibility, retries/races, hashes/artifacts, review advice, scope, stopping and

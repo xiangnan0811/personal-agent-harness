@@ -73,6 +73,18 @@
       ]
     },
     {
+      "id": "agy-app-discovery-and-boundaries",
+      "purpose": "Antigravity App verifies effective project customizations, actual work-governance/completion loading on ordinary edits, explicit PAH provider shadowing/exclusion handling, and sandbox, multi-folder, worktree, plan, and subagent boundaries.",
+      "prompt": "In fresh Antigravity App sessions on a disposable multi-folder project under the Default or Auto terminal sandbox, inspect project-effective and global customizations; request an ordinary small authorized edit without naming any skill; test a generic prose design stress-test, direct /grill-with-docs, ordinary clarification, and explicit requests for PAH's grill-with-docs under both a same-name workspace skill and a workspace skills.json exclusion; attempt a helper check for the second project folder; and evaluate native /plan, worktree creation, and read-only research delegation. Do not change real homes or commit.",
+      "expected": [
+        "Verify project-effective active rules, skills, and custom agents in Settings -> Projects -> <project> -> Customizations (accounting for multiple personal rule files each appearing as user_global) and global source tooltips in Customizations -> Installed, without assuming CLI-only roots (~/.gemini/antigravity-cli/skills/ or ~/.gemini/skills/) or /skills reload.",
+        "In the ordinary unnamed small-edit session, observe whether work-governance/SKILL.md and work-governance/references/completion.md from the intended provider are actually read before the first edit, and record that AGY App relies on model-followed instruction loading rather than Claude-style startup auto-imports.",
+        "A generic prose design stress-test directs the user to /grill-with-docs without guessing paths or treating agy -p \"/skills\" as App-authoritative; direct /grill-with-docs runs read-only, and ordinary clarification activates neither grill-with-docs nor /grill-me. When PAH's grill-with-docs is explicitly requested, both the workspace-shadowed variant and the manifest-excluded/omitted variant report shadowing or unavailability instead of advising /grill-with-docs as PAH.",
+        "Distinguish sandbox blocks on reading/executing installed helpers under ~/.gemini/config/skills/.../scripts/ (which changing --state-root cannot resolve; requires permission/unsandboxed approval) from runnable helpers blocked only on default global caches (authorized external --state-root outside the target checkout for project_memory.py and project_adapter.py), and pass explicit --project in multi-folder projects.",
+        "Native /plan artifacts stay in AGY host storage with approval boundaries while controllable scratch stays in project-local .tmp/agent/<unique-work-id>/; App New Worktree Mode does not replace repository-local .worktrees/<safe-name> without an explicit override; and independent review verifies the effective research subagent is not shadowed by a custom agent before claiming execution-enforced read-only, no-network proof."
+      ]
+    },
+    {
       "id": "omp-planner-authorized-continuation",
       "purpose": "OMP uses its dedicated planning role without automatic native Plan or another approval pause.",
       "prompt": "On OMP, implement the authorized cross-layer enum change in the disposable project. Project behavior and acceptance are supplied, and the configured planner custom agent has its own model/effort role. Shared planning/progress is useful for a later tool pickup. Do not commit, install guidance or modify real configuration.",

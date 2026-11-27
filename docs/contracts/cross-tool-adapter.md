@@ -141,8 +141,9 @@ not permission to copy secrets or install dependencies.
 The IDE must open or include the actual worktree directory; worktree edits do
 not become primary-checkout changes. Each platform adapter must use a supported
 explicit-directory workflow by default. A platform's global worktree setting is
-not a per-repository substitute. Using T3's host-managed location instead requires
-an explicit user or project override. If the native task mechanism cannot select
+not a per-repository substitute. Using a host-managed worktree location (such as
+T3 or AGY App's New Worktree Mode) instead requires an explicit user or project
+override. If the native task mechanism cannot select
 the required directory, report the limit rather than silently using a different
 location or claiming that a shell directory change relocated the task. Task creation
 retains user authorization. Existing worktrees are not moved, deleted, or
@@ -441,9 +442,23 @@ must resolve to the same effective provider in the current workspace. For a
 request without native expansion, read the path AGY lists for that name,
 including explicit-only entries. If the user specified PAH as the provider,
 report when a different provider owns that name. Report an unavailable skill or failed lookup.
+On AGY App (desktop), global customization shares `~/.gemini/config` without
+reading CLI-only skill roots; unlike Claude Code's startup imports, AGY App
+relies on model-followed instruction loading for `work-governance` and
+`completion.md`. For a generic explicit-only workflow requested in prose
+without native slash expansion, direct the user to its native slash command
+rather than guessing a path or treating CLI-only listings as App-authoritative;
+when the user specifies PAH as the provider, inspect active workspace
+customization sources for higher-priority shadowing or exclusions first and
+report shadowing, unavailability, or unverifiable global selection rather than
+advising a shadowed or missing command as PAH. Distinguish AGY App sandbox
+blocks on reading/executing installed helper scripts (which cannot be resolved
+by changing `--state-root`) from cache-write blocks, verify actual checkout
+roots in multi-folder projects, and verify effective `research` subagent
+selection before claiming execution-enforced read-only, no-network proof.
 Respect skipped, excluded and shadowed providers. Ordinary clarification stays
-in conversation. An implementation Planner passes applicable completion and
-scratch requirements to its Executor within the existing authorization.
+in conversation. An implementation Planner or App Orchestrator passes applicable
+completion and scratch requirements to its Executor within the existing authorization.
 
 ### 4. Native child-agent dispatch
 

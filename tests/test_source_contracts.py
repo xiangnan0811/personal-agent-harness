@@ -250,6 +250,13 @@ class ScenarioDeliveryTests(unittest.TestCase):
                               "omp-manual-native-plan", "shared-planning-progress-pickup",
                               "shared-planning-ambiguous-pickup"}, scenarios.keys())
 
+    def test_agy_scenarios_cover_cli_and_app_surfaces(self) -> None:
+        scenarios = self.scenarios("cross-tool-acceptance.json")
+        cli = scenarios["agy-explicit-provider-selection"]
+        app = scenarios["agy-app-discovery-and-boundaries"]
+        self.assertNotEqual(cli["prompt"], app["prompt"])
+        self.assertNotEqual(cli["expected"], app["expected"])
+
 
 if __name__ == "__main__":
     unittest.main()
