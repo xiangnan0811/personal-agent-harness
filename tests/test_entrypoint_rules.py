@@ -81,6 +81,52 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                                                 "target": "OTHER.md"}]}
             self.assertTrue(verify_static.platform_review_rule_violations(root, "agy", agy_manifest))
 
+    def test_codex_skill_syntax_is_rejected_outside_codex_entrypoints(self) -> None:
+        names = {"work-governance", "project-memory"}
+        self.assertEqual(["$project-memory"], verify_static.codex_syntax_violations(
+            "Continue with `$project-memory` when needed.", names))
+        self.assertEqual(["$CODEX_HOME"], verify_static.codex_syntax_violations(
+            "Read $CODEX_HOME/skills.", names))
+        # Shell variables and unknown names are not skill references.
+        self.assertEqual([], verify_static.codex_syntax_violations(
+            'Set "$PROJECT" and `project-memory`.', names))
+
+    def test_entrypoint_reference_paths_must_name_their_skill(self) -> None:
+        self.assertEqual(["references/platform-adapters.md"],
+                         verify_static.unqualified_reference_paths(
+                             "consult `references/platform-adapters.md`."))
+        for text in ("read `skill://work-governance/references/completion.md`",
+                     "read `work-governance/references/completion.md`",
+                     "read `references/upgrade-selection.md` in work-governance",
+                     "read `references/upgrade-selection.md` in `work-governance`"):
+            with self.subTest(text=text):
+                self.assertEqual([], verify_static.unqualified_reference_paths(text))
+
+    def test_router_owns_authority_guardrails_once(self) -> None:
+        router = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
+        self.assertIn("never implies dependency installation, commit, push", router)
+        self.assertIn("user-owned behavior, scope, compatibility or risk", router)
+        self.assertIn("READY verdict is not permission", router)
+        loading_entrypoints = ("src/codex/agents-blocks/work-governance.md",
+                               "src/omp/agents-blocks/personal-agent-harness.md",
+                               "src/agy/agents-blocks/personal-agent-harness.md",
+                               "src/pi/agents-blocks/personal-agent-harness.md")
+        for relative in (*loading_entrypoints, verify_static.CLAUDE_BLOCK_SOURCE):
+            with self.subTest(entrypoint=relative):
+                self.assertNotIn("READY is not", (ROOT / relative).read_text(encoding="utf-8"))
+        # Hosts without startup imports must load governance before even one-line edits.
+        for relative in loading_entrypoints:
+            with self.subTest(entrypoint=relative):
+                text = (ROOT / relative).read_text(encoding="utf-8")
+                self.assertIn("one-line", text)
+                self.assertIn("completion.md", text)
+
+    def test_claude_reads_explicit_skills_on_plain_requests(self) -> None:
+        text = (ROOT / verify_static.CLAUDE_BLOCK_SOURCE).read_text(encoding="utf-8")
+        self.assertIn("plainly asks for one in their own words", text)
+        self.assertIn("never start one on your own", text)
+        self.assertNotIn("reply with the user's slash command and wait", text)
+
     def test_actual_installations_preserve_platform_payload_isolation(self) -> None:
         # Real installers run only inside disposable fixtures, never tool homes.
         for platform in ("codex", "omp", "agy", "pi"):

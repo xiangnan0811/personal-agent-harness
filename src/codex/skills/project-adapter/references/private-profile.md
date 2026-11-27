@@ -2,7 +2,9 @@
 
 The adapter store defaults to
 `~/.local/state/personal-agent-harness/project-adapters/`, or the matching
-`$XDG_STATE_HOME` location. It remains outside the protected target checkout
+`$XDG_STATE_HOME` location; a set `PERSONAL_AGENT_HARNESS_HOME` takes
+precedence over both. Recovery state (`private_work_state.py`) deliberately
+ignores both overrides. It remains outside the protected target checkout
 (or supplied non-Git project directory), including when invoked from a module.
 The root cannot contain the target project either. An explicitly selected cache
 may live in another checkout's proven ignored/untracked subtree, such as
@@ -42,8 +44,11 @@ they are read only as fallbacks, so a profile written by an earlier version
 stays usable when it is the single matching candidate, while multiple
 candidates require explicit resolution. An explicit id is itself hashed and is
 never written to the profile. Moving a project or associating two clones
-requires the explicit identity-link helper described in the source README.
-Links store only keys, not paths, and never merge records.
+requires the sibling `work-governance/scripts/link_identity.py` helper: preview
+with `--kind adapter --project <path> --previous-key <previous_key>`, then rerun
+with `--apply --expected-key <key shown by the preview>` once confirmed. Links
+store only keys, not paths, and never merge records. A symlinked or
+reparse-point `--project` path is refused.
 
 One profile is limited to 32 KiB. A store accepts at most 200 profiles and 2 MiB.
 Discovery replaces the profile for the same project key instead of appending
@@ -62,7 +67,8 @@ Result meanings:
 - `issues`: the stored profile is invalid or unreadable. Report the problem;
   `discover` also refuses a damaged profile rather than overwriting it.
 - `needs_link`: a legacy remote/root-commit profile needs an explicit identity
-  association. The result supplies its `previous_key`; do not link automatically.
+  association. The result supplies its `previous_key` and a `hint` naming the
+  link command above; do not link automatically.
 - `created` / `updated`: discovery wrote a new profile or replaced a valid one.
 - command error with exit code 2: private discovery failed; do not claim that
   the repository has no instructions or verification entrypoints. Invalid cached

@@ -2,7 +2,9 @@
 
 All five installers share this available catalog. Required skills carry shared
 contracts. Optional skills can be excluded. Invocation reflects PAH's source
-policy. See the [installation guide](guides/installation.md) for host behavior
+policy: an explicit-only skill never starts on the model's own initiative, but
+you can invoke it with its slash command or by plainly asking for it in your own
+words (AGY App still needs the slash command). See the [installation guide](guides/installation.md) for host behavior
 and the [workflow index](../src/codex/skills/work-governance/references/workflows.md)
 for combining methods. The
 [legacy entrypoint map](../src/codex/skills/work-governance/references/matt-catalog.md)

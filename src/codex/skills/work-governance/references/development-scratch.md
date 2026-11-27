@@ -48,8 +48,11 @@ their own placement contracts. Never relocate existing user artifacts automatica
    Within authorized write scope, add a precise root-anchored `.gitignore` rule:
    `/.tmp/` for a dedicated base, or `/tmp/agent/` for a mixed-use base. Verify
    with `git check-ignore`; never hide tracked material, untrack existing files,
-   or overwrite ignore rules. Read-only scope does not permit creating a base
-   or editing `.gitignore`; report an unmet prerequisite.
+   or overwrite ignore rules. When editing the tracked `.gitignore` is outside
+   the authorized change (for example on a protected default branch), the same
+   rule in the local, untracked `.git/info/exclude` serves instead. Read-only
+   scope does not permit creating a base or editing either file; report an
+   unmet prerequisite.
 5. Check applicable Docker build, packaging, backup and file-watcher exclusions.
    Git ignores do not exclude files from those consumers. Update only within
    scope and report remaining exposure. Keep secrets out of scratch where

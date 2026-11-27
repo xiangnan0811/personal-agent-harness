@@ -6,4 +6,5 @@ description: "Draft pull request descriptions using project templates, useful vi
 # Pull Request
 
 Follow [PR presentation](../pre-commit-review/references/pull-request.md).
-Preserve the attribution in that reference when using its visual guidance.
+Keep the attribution inside PAH's adaptation of that reference; generated PR
+bodies need not include upstream credits.

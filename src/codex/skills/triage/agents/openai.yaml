@@ -1,2 +1,6 @@
+interface:
+  display_name: "Triage"
+  short_description: "Assess issues and external pull requests"
+  default_prompt: "Use $triage for this explicit request: assess the issue or pull request against the project's conventions and prior decisions, and return category, state and an actionable brief without remote writes unless requested."
 policy:
   allow_implicit_invocation: false

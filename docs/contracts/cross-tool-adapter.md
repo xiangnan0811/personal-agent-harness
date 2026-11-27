@@ -68,8 +68,10 @@ a mandatory shared megafile.
 
 Verification claims must correspond to observed command results or explicitly
 supplied candidate-bound evidence. An inferred failure is not an executed test.
-Read-only commit assessments compare index entries with the evidence tree using
-read-only Git commands, not write-tree or temporary index construction.
+Read-only commit assessments compare the whole index with the evidence tree, or
+with recorded per-path blob IDs when the candidate existed only in the working
+tree, using read-only Git commands, not write-tree, `hash-object -w` or
+temporary index construction.
 
 ### 1. One project authority
 
@@ -211,9 +213,10 @@ of the project. Normal workflow conventions stay project-local. No auto-ignore,
 global fallback, remote-based merging or automatic legacy-store migration.
 
 Before relying on recovery across host-managed worktree cleanup, verify both
-retention and actual pickup. If either is unverified, keep the checkout or use a
-user-requested handoff to an explicitly selected, verified project-local
-destination. Do not silently relocate or merge existing stores.
+retention and actual pickup. If either is unverified, keep the checkout until
+pickup. A handoff exported in a linked worktree lives in that worktree's store
+and disappears with it; the export reports this so the next session picks it up
+before cleanup. Do not silently relocate or merge existing stores.
 
 Reads of an absent store create nothing. Existing local stores and all mutations
 must pass shape and containing-worktree ignore/untracked checks before use.
@@ -248,10 +251,14 @@ verifying that it represents the same pending task and applies to the current
 workspace under the recovery lookup rules. Pass that ID with `--id`; without a
 verified match omit `--id` and unrelated record references, and the helper
 generates a fresh collision-resistant ID. Export performs root safety preflight
-without locking, pruning, recovering or mutating JSON task records.
+without locking, pruning, recovering or mutating JSON task records. When the
+record's earlier handoff file still exists, it belongs to the same work: delete
+it only when it is known to be picked up and the record carries its content;
+otherwise, or when unsure, omit `--id` and cite the record ID in the new body. The handoff method is self-contained for export and pickup.
 
 If the helper or recovery lookup is missing or denied, or the destination is
-unsafe or occupied, stop and report the concrete blocker. Preserve existing
+unsafe or occupied by anything other than that work's own consumed handoff,
+stop and report the concrete blocker. Preserve existing
 handoffs and records; never substitute Claude Write/Edit, arbitrary shell
 redirection to the target, replacement rename or another unsafe fallback. A native equivalent
 may substitute only when actual final-path no-clobber behavior, continuation
@@ -264,15 +271,18 @@ and source pointers, never transcripts/secrets. Process reports/tickets stay in
 scratch and are referenced; retain still-needed artifacts. Missing references are
 evidence gaps, not license to invent prior decisions. Pending handoffs survive
 scratch cleanup and arbitrary handoff files are not swept by JSON pruning.
-Successful pickup may delete only the explicitly owned, no-longer-needed handoff
-through authorized cleanup.
+On pickup, a referenced recovery record is checked with `current --id` and kept
+current. The handoff is owned by the continued work and is deleted when that work
+finishes, or earlier once the referenced record carries its content, never
+while only a session holds it; a read-only pickup deletes nothing.
 
 
 ### Complete implementation and proportionate safeguards
 
-All managed entrypoints carry the same short principle: deliver the minimal
-complete implementation under current contracts; new mechanisms need a current
-purpose. The [completion reference](../../src/codex/skills/work-governance/references/completion.md#engineering-judgment)
+Every implementation route loads the same principle from completion's
+engineering judgment: deliver the minimal complete implementation under current
+contracts, preferring no new mechanism without a current purpose. Entrypoints do
+not repeat it. The [completion reference](../../src/codex/skills/work-governance/references/completion.md#engineering-judgment)
 is the single maintained engineering procedure for implementation, review and
 commit. It covers guarantee provenance, direct solutions, necessary protections,
 project conventions and reuse, proportionate risk and known/unknown outcomes,
@@ -307,10 +317,12 @@ requested demonstration instead of forcing a recommendation. No fixed question
 count, mandatory native question UI, manufactured decisions or dependent questions
 before prerequisites. Finish with concise direction, major details and acceptance;
 prior explicit agreement needs no ceremonial second approval. Read-only interviews
-write no documents and authorize no implementation. Claude Code reserves
-explicit-only invocation for the user. When that workflow is requested in
-prose, give its slash command and wait. An expanded slash command proceeds
-within the original scope.
+write no documents and authorize no implementation. Explicit-only means the
+model never starts the workflow on its own; an unambiguous request in the user's
+own words is explicit invocation. Claude Code then reads the skill's `SKILL.md`
+from the selected config directory and follows it, asking briefly only when the
+request is ambiguous; a denied read is reported with the slash command as the
+alternative. An expanded slash command proceeds within the original scope.
 
 The execution contract carries goal, settled major decisions/reasons, scope and
 exclusions, acceptance, authorization boundaries, delegated technical choices and
@@ -411,7 +423,8 @@ in the conversation or existing private state, not a repository receipt.
 
 If the immediately preceding turn completed review, repair, and post-repair
 verification, and those results cover the unchanged candidate with no blockers,
-only check scope identity and evidence coverage; do not repeat full review or
+only check scope identity and evidence coverage (required independent review
+must cover the repaired candidate); do not repeat full review or
 tests. Partial staging, subsequent changes, changed verification conditions,
 or missing scope identity invalidate affected evidence. Retain unaffected
 results and perform only missing or invalidated checks. Prior instruction
@@ -659,7 +672,9 @@ claim those native names. Confirmed analogous provider collisions use distinct
 harness names rather than overwriting or disabling native capabilities.
 Explicit selection overrides defaults; skipped unmanaged content stays
 untouched/unowned. Native substitution still requires observed behavioral
-equivalence. Selection is not automatic provider discovery.
+equivalence. Selection is not automatic provider discovery. Skipping a skill also
+skips the entry block that belongs to it (Codex `grill-with-docs`) and retires an
+already installed one.
 
 Resolved exclusions participate in plan identity even when actions match. A changed
 selection invalidates apply before writes. Installation state schema 2 adds required
@@ -676,9 +691,16 @@ Rollback/recover use recorded actions/manifests, not today's
 selection. Restoration and interruption guards cover current targets plus every
 backup-touched retired target. A target expected absent must remain absent, even
 if its new occupant is an empty directory or replacement native provider.
-OMP, AGY, and Pi retain block-granular restoration and unrelated text. On POSIX,
+OMP, AGY, and Pi retain block-granular restoration and unrelated text. Rollback
+of an installation made by 0.11.5 or later leaves a pre-existing instruction file
+byte-identical (older installs may differ in trailing blank lines), keeps text
+the user added after the block on its own line, and removes a file the
+installer created once only whitespace remains. On POSIX,
 existing instruction files retain their modes. Current block backups store the
 original mode for restoration when an instruction file must be recreated.
+Every installation state records its owning platform; ownership is decided from
+state, backup or managed entry blocks before the state schema is validated, and
+a refusal names both the target home and its owner.
 Claude Code shares the Codex installation transaction with a distinct platform
 owner and managed `CLAUDE.md` block. Migration of the known manual baseline
 verifies its version, historical required owners, recorded hash algorithm, owned

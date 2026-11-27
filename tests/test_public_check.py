@@ -58,6 +58,32 @@ class PublicCheckTests(unittest.TestCase):
             self.assertTrue(any(f["category"] == "private_term" for f in findings))
             self.assertTrue(any(f["category"] == "unapproved_commit_identity" for f in findings))
 
+    def test_cli_exit_codes_distinguish_pass_review_and_error(self):
+        import contextlib
+        import io
+        import json
+
+        def run(*argv):
+            output = io.StringIO()
+            with contextlib.redirect_stdout(output):
+                code = checker.main(list(argv))
+            return code, json.loads(output.getvalue())
+
+        with tempfile.TemporaryDirectory() as name:
+            root = Path(name)
+            subprocess.run(["git", "-C", name, "init", "-q"], check=True, capture_output=True)
+            (root / "note.txt").write_text("generic\n")
+            code, payload = run("--repo", name)
+            self.assertEqual(0, code)
+            self.assertEqual("pass", payload["status"])
+            code, payload = run("--repo", name, "--deny-term", "generic")
+            self.assertEqual(1, code)
+            self.assertEqual("needs_review", payload["status"])
+            self.assertTrue(payload["findings"])
+            code, payload = run("--repo", str(root / "missing"))
+            self.assertEqual(2, code)
+            self.assertEqual("error", payload["status"])
+
 
 if __name__ == "__main__":
     unittest.main()

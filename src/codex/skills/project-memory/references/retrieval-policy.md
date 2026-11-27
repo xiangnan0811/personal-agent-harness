@@ -2,7 +2,10 @@
 
 The project index lives under
 `~/.local/state/personal-agent-harness/project-memory/` by default, or under
-`$XDG_STATE_HOME/personal-agent-harness/` when configured. This stable path
+`$XDG_STATE_HOME/personal-agent-harness/` when configured; a set
+`PERSONAL_AGENT_HARNESS_HOME` takes precedence over both. Recovery state
+(`private_work_state.py`) deliberately ignores both overrides. A symlinked or
+reparse-point `--project` path is refused. This stable path
 avoids Windows Store application virtualization. The cache must remain outside
 the protected target checkout (or supplied non-Git directory), not merely
 outside the invoking module. Explicit caches may live in an unrelated checkout's
@@ -75,6 +78,10 @@ result is not evidence that no convention exists.
   register only verified durable sources that are actually useful. The helper
   `seed` command previews pointers from `AGENTS.md`, `docs/architecture.md`,
   `docs/contracts/`, and `docs/decisions/` without scanning task history.
+  Each source's first non-blank heading supplies its topic and keywords
+  (duplicates and over-long tokens dropped); a heading too long for an exact
+  anchor is registered without one. `seed --apply` validates every candidate
+  first and writes all of them or none.
 - `needs_link`: an unscoped remote or root-commit index exists. Do not treat it
   as this checkout's memory; associate it explicitly with `link_identity.py`.
 - Non-success outcomes also carry a `hint` field naming the next step: seed

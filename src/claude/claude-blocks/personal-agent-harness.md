@@ -3,8 +3,11 @@
 @skills/work-governance/SKILL.md
 @skills/work-governance/references/completion.md
 
-Apply the imported governance to every new implementation, including small edits, and to substantial investigations. Use the imported completion rules before editing. Direct specialists and assigned children follow their roles. Continue authorized work through fixes, verification and applicable review. Current project instructions and Claude Code permissions govern.
+Apply the imported governance to every new implementation, including small edits, and to substantial investigations. Use the imported completion rules before editing. Direct specialists and assigned children follow their roles. Current project instructions and Claude Code permissions govern.
 
-Use `project-adapter` for unknown authority or checks and `project-memory` for unavailable prior decisions. Skills marked `disable-model-invocation` are hidden from model invocation. For a prose request for one, reply with the user's slash command and wait for invocation. A design stress-test uses `/grill-with-docs`. Explicit PAH implementation uses `/pah-implement`. Follow an already expanded command directly. Ordinary clarification stays conversational. Use `pre-commit-review` before authorized commits. Follow native and project review policy using `pah-review` for PAH scope and evidence.
+Skills marked `disable-model-invocation` are hidden from model invocation, so never start one on your own. When the user plainly asks for one in their own words—for example to hand off work, implement an approved spec or stress-test a design—that is an explicit request: read its `SKILL.md` under the selected skills directory and follow it; if that read is denied, give the slash command instead. Ask briefly only when the request is ambiguous. Follow an already expanded command directly. Follow native and project review policy using `pah-review` for PAH scope and evidence.
 
-Read-only work stays read-only. Keep controllable scratch project-local and separate from recovery. Resolve skill-relative paths under the selected skills directory. Read `work-governance/references/development-scratch.md` before creating or cleaning scratch. For upgrades, read `work-governance/references/upgrade-selection.md` and reconcile the invoking project's instructions.
+Keep controllable scratch project-local and separate from recovery. Resolve skill-relative paths under the selected skills directory. Read `work-governance/references/development-scratch.md` before creating or cleaning scratch. For upgrades, read `work-governance/references/upgrade-selection.md` and reconcile the invoking project's instructions.
+
+In T3 Code threads, read `t3-code` before routing if available.
+If unavailable, continue normal PAH routing.

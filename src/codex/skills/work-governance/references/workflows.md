@@ -32,11 +32,14 @@ Use the [legacy entrypoint map](matt-catalog.md) to migrate active references.
 For uncertain large work, map the desired result, decisions, unknowns and
 dependencies before choosing the next ready action under execution.
 
-Invoke explicit methods through the host's supported command/skill mechanism,
-or read the installed method reference by path when native discovery is absent
-and host policy permits it. On Claude Code, and for generic prose requests on
-AGY App, direct an explicit-only skill to the user-invoked slash command; when
-PAH is specifically requested on AGY App, check workspace shadowing/exclusions
+Explicit-only methods never start on the model's own initiative, but an
+unambiguous request in the user's own words is explicit invocation. Use the
+host's command/skill mechanism, or read the installed skill by path when native
+discovery is absent and host policy permits it (Claude Code: the selected
+config directory's `skills/<name>/SKILL.md`; Codex, OMP and Pi: their installed
+skill roots). On AGY App, where workspace shadowing or exclusions cannot be
+verified in-session, give generic prose requests the user-invoked slash command;
+when PAH is specifically requested there, check workspace shadowing/exclusions
 first and report shadowing or unavailability instead.
 Manual file consumption is not evidence of native discovery. No method assumes
 a tool literally named `Skill`.
@@ -62,6 +65,15 @@ a tool literally named `Skill`.
 | `diagnosing-bugs` | Use supplied failure evidence, an exact-symptom feedback signal and falsifiable probes to fix the responsible cause; do not reconfirm user observations merely to establish them. |
 | `tdd` | Select public-behavior tests and useful red/green vertical cycles; honor requested test-first without imposing permanent tests on every change. |
 | `codebase-design` | Place complexity behind deep interfaces using real callers, locality and test boundaries; avoid speculative abstraction. |
+| `domain-modeling` | Clarify domain terms, relationships and glossaries; record lasting design decisions only through authorized documentation. |
+| `research` | Answer a question from primary sources with claim-level citations; findings stay in conversation unless an artifact is requested. |
+| `pah-pr` | Draft a pull request description from the project template, the smallest useful change view and observed evidence; drafting never publishes. |
+| `wizard` | Generate an interactive Bash procedure for steps that need a human's access or decisions. |
+| `writing-for-agents` | Write or revise agent instructions and skills with precise triggers and progressive disclosure. |
+| `t3-code` | Inside T3 Code threads only: align PAH routing with T3 host mechanics. |
+
+Comparative experiments, iterative optimization and expressly unattended runs
+follow [bounded runs](bounded-runs.md).
 
 Ordinary necessary clarification uses conversation/native questions, not an
 implicit deep interview. Unknown project authority/checks use `project-adapter`;

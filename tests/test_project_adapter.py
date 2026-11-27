@@ -239,6 +239,40 @@ class ProjectAdapterTests(unittest.TestCase):
         self.assertEqual("{}", path.read_text(encoding="utf-8"))
         self.assertFalse(project_adapter._record_path(self.root, identity.workspace_key).exists())
 
+    def test_needs_link_results_name_the_adapter_link_command(self) -> None:
+        remote_repo = self.base / "remote-clone"
+        remote_repo.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=remote_repo, stdout=subprocess.DEVNULL)
+        subprocess.check_call(
+            ["git", "-C", str(remote_repo), "remote", "add", "origin", "https://example.invalid/team/repo.git"]
+        )
+        commit_repo = self.base / "commit-clone"
+        commit_repo.mkdir()
+        subprocess.check_call(["git", "init", "-b", "main"], cwd=commit_repo, stdout=subprocess.DEVNULL)
+        (commit_repo / "README.md").write_text("legacy\n", encoding="utf-8")
+        git_identity = ["-c", "user.name=F", "-c", "user.email=f@example.invalid", "-c", "commit.gpgsign=false"]
+        subprocess.check_call(["git", "-C", str(commit_repo), *git_identity, "add", "."], stdout=subprocess.DEVNULL)
+        subprocess.check_call(
+            ["git", "-C", str(commit_repo), *git_identity, "commit", "-m", "init"], stdout=subprocess.DEVNULL
+        )
+        for repo, attribute in ((remote_repo, "remote_key"), (commit_repo, "root_commit_key")):
+            with self.subTest(identity=attribute):
+                identity = project_adapter.inspect_workspace(repo)
+                legacy_key = getattr(identity, attribute)
+                self.assertIsNotNone(legacy_key)
+                path = project_adapter._record_path(self.root, legacy_key)
+                path.parent.mkdir(parents=True, exist_ok=True)
+                path.write_text("{}", encoding="utf-8")
+                self.addCleanup(path.unlink, missing_ok=True)
+                for result in (
+                    project_adapter.show(self.root, repo),
+                    project_adapter.discover(self.root, repo, now=self.now),
+                ):
+                    self.assertEqual("needs_link", result["outcome"])
+                    self.assertEqual(legacy_key, result["previous_key"])
+                    self.assertIn("link_identity.py --kind adapter", result["hint"])
+                path.unlink()
+
     def test_needs_link_can_be_applied_and_then_reads_old_profile(self) -> None:
         repo = self.base / "linkable"
         repo.mkdir()

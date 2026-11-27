@@ -198,6 +198,29 @@ class PrivateWorkStateTests(unittest.TestCase):
         # Read commands never take the write lock, so a writer does not block them.
         self.assertEqual(0, reader.returncode)
 
+    def test_process_lock_refuses_a_dangling_link_and_a_non_file(self) -> None:
+        self.root.mkdir()
+        lock = self.root / ".store.lock"
+        outside = self.base / "outside.lock"
+        try:
+            lock.symlink_to(outside)
+        except OSError as exc:
+            self.skipTest(f"Cannot create a symlink: {exc}")
+        self.assertFalse(lock.exists())
+
+        with self.assertRaisesRegex(private_work_state.StateError, "not a normal file"):
+            with private_work_state.state_lock(self.root):
+                self.fail("A dangling lock link must not be acquired")
+        # Following the link would have created the target outside the store.
+        self.assertFalse(outside.exists())
+        self.assertFalse(os.path.lexists(outside))
+
+        lock.unlink()
+        lock.mkdir()
+        with self.assertRaisesRegex(private_work_state.StateError, "not a normal file"):
+            with private_work_state.state_lock(self.root):
+                self.fail("A directory lock must not be acquired")
+
     def test_read_commands_do_not_create_the_store(self) -> None:
         missing = self.base / "absent-state"
 

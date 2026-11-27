@@ -102,13 +102,13 @@ finds the same record and matches the workspace. File survival alone does not
 prove pickup. Protect or reconstruct the candidate separately; a handoff does
 not preserve edits or untracked files by itself.
 
-If retention or pickup is unverified, keep the source checkout. If it needs to
-be removed, use an [explicit handoff](../../src/codex/skills/work-governance/references/handoff.md)
-only on user request, to a selected, verified ignored/untracked project-local
-destination that will survive. Return its exact path and verify the new session
-can read it and re-identify the candidate. Do not silently relocate, copy, or
-merge recovery stores, and do not assume another checkout will find the old
-record automatically.
+If retention or pickup is unverified, keep the source checkout until the work is
+picked up. An [explicit handoff](../../src/codex/skills/work-governance/references/handoff.md)
+exported inside a T3 worktree lives in that worktree's own `.agent-state` and is
+removed with it, so have the next session read it before T3 cleans the worktree.
+Return its exact path and verify the new session can read it and re-identify the
+candidate. Do not silently relocate, copy, or merge recovery stores, and do not
+assume another checkout will find the old record automatically.
 
 ## Remote/mobile access and ToS boundaries
 

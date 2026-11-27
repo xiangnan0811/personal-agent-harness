@@ -356,12 +356,21 @@ def process_lock(
     """OS-owned exclusive lock. Process exit releases it; no stale-file unlinking."""
     root.mkdir(parents=True, exist_ok=True)
     lock_path = root / ".store.lock"
-    if lock_path.exists():
-        try:
-            metadata = lock_path.lstat()
-        except OSError as exc:
-            raise error_type(f"Cannot inspect {label} lock: {lock_path}") from exc
-        if stat.S_ISLNK(metadata.st_mode) or not lock_path.is_file():
+    try:
+        metadata = lock_path.lstat()
+    except FileNotFoundError:
+        metadata = None
+    except OSError as exc:
+        raise error_type(f"Cannot inspect {label} lock: {lock_path}") from exc
+    if metadata is not None:
+        # lstat sees a dangling link that exists() reports as absent; opening it
+        # would create the link target outside the store.
+        attributes = getattr(metadata, "st_file_attributes", 0)
+        if (
+            stat.S_ISLNK(metadata.st_mode)
+            or attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+            or not stat.S_ISREG(metadata.st_mode)
+        ):
             raise error_type(f"{label} lock is not a normal file: {lock_path}")
     handle = lock_path.open("a+b")
     try:

@@ -5,56 +5,63 @@ description: "Use before editing for a new implementation request, including sma
 
 # Work Governance
 
-Current instructions and nearer authority govern. Routing grants no writes or
-framework. Specialists and assigned children skip routing. Pass applicable
-constraints and acceptance conditions to authorized implementation workers.
+Current instructions and nearer project authority govern. Routing never widens
+what may be changed or creates tasks, plans or journals merely to classify work.
+Direct specialists and assigned child roles skip it;
+authorized implementation workers receive applicable constraints and acceptance.
 
-## Establish only missing context
+## Fill only missing context
 
-- Unknown authority/checks: `$project-adapter`.
-- Missing decisions or pins: use `$project-memory` before choosing or asking.
-  Investigate empty results, lookup failures and code/contract conflicts.
+- Project authority or checks unknown: use `project-adapter`.
+- A relevant prior decision or pin unavailable: use `project-memory` before
+  choosing or asking. Investigate empty results, failed lookups and conflicts
+  between code and contracts.
 
 ## Route and continue
 
-- **Direct:** clear authorized work proceeds through in-scope repairs/checks.
-- **Evidence:** no writes. `$bounded-subagent-orchestration` supports useful allowed
-  read-only research; main owns decisions/writes/verification unless implementation
-  delegation is explicitly authorized.
-- **Recovery:** [private state](references/private-state.md) only when recovery is
-  useful; otherwise continue in conversation. Validate current facts on pickup,
-  without reopening settled choices.
-- **User decision:** research first, then ask only necessary ordinary clarification.
-  Invoke `$grill-with-docs` only for an explicit grill/stress-test request, never
-  automatically because a decision remains.
+- **Direct:** clear, authorized work proceeds through in-scope repairs and checks.
+- **Evidence:** read-only requests make no writes. Use
+  `bounded-subagent-orchestration` for large separable research when installed,
+  otherwise check directly. The main thread keeps decisions, writes and
+  verification unless delegated implementation is authorized.
+- **Recovery:** use [private state](references/private-state.md) only when
+  cross-session recovery helps; otherwise stay in the conversation. On pickup,
+  recheck current facts without reopening settled choices.
+- **User decision:** research first, then ask only the ordinary clarification
+  that remains. Use `grill-with-docs` only when the user asks for a grill or
+  design stress-test, never merely because a decision is open.
 
-Carry agreed, authorized work through coding, repairs, verification and native
-review. Reports need no approval. Research missing evidence. Reask only for a
-material change unresolved by current authority. Use `$pah-review` when
-requested or required. Consumer upgrades need their own authorization.
+## Authority and pauses
+
+Agreed, authorized work continues through coding, repairs, verification and
+required review (`pah-review` when requested or required); progress reports are
+not approval gates.
+
+An implementation request never implies dependency installation, commit, push,
+publication, consumer-project upgrades, or destructive and external actions;
+each needs its own authorization. Research missing evidence; an unavailable
+environment is an evidence limit, not a question for the user. Ask again only
+when new evidence changes a user-owned behavior, scope, compatibility or risk
+decision that current authority cannot settle, and pause only dependent work.
 
 ## Completion and on-demand procedures
 
-Before authorized implementation, read [completion](references/completion.md):
-engineering judgment, specification synchronization, observable feedback and stopping.
-Implementation/review/commit reuse current reference text.
+Before editing, read [completion](references/completion.md) unless its current
+text is already in context; it owns quality, specification synchronization and
+stopping.
 
-For implementation continuation or coordinated execution, use
-[execution](references/execution.md) as the method contract; carry pointers to
-settled authority, not a copied transcript. Small work needs no artifact.
-Medium work can remain in-session, use a spec or hand off; large work may use
-spec → tickets → implementation. Choose by uncertainty, dependencies and session
-needs, not file counts. Explicit user route choices govern.
+For continuation or coordinated execution, follow
+[execution](references/execution.md), carrying pointers to settled authority
+rather than transcripts. Small work needs no artifact; explicit user route
+choices win.
 
-On commit requests/before authorized commits, use `$pre-commit-review` or equivalent;
-in-scope repairs cannot bypass checks. READY is not authorization; unrelated/restricted
-work stays outside scope.
+Use `pre-commit-review` on a commit request or before an authorized commit; its
+READY verdict is not permission to commit.
 
-Read only for the requested operation:
+Read only when the operation needs it:
 
 - Development scratch: [placement and cleanup](references/development-scratch.md).
 - Install/upgrade: [source selection and project reconciliation](references/upgrade-selection.md).
 - Worktree: [location and isolation](references/repository-worktrees.md).
 - Platform diagnostics/commands: [adapter notes](references/platform-adapters.md).
-- Requested workflow selection: [method index](references/workflows.md); not a
-  prerequisite for ordinary work.
+- Workflow choice or explicit methods: [method index](references/workflows.md).

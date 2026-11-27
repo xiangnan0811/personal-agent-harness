@@ -403,6 +403,7 @@ class InstallAgyTests(unittest.TestCase):
         self, home: Path, *, phase: str, committed: bool,
         corrupt_old_backup: bool = False, include_block: bool = True,
     ) -> dict[str, object]:
+        omp_backup = home / install_agy.ic.BACKUP_DIR_NAME / "omp-fixture"
         state = {
             "schema_version": 2,
             "harness_version": "0.9.16",
@@ -410,11 +411,10 @@ class InstallAgyTests(unittest.TestCase):
             "source_repo": str(ROOT),
             "directories": {},
             "blocks": {},
-            "last_backup": str(home / "omp-backup"),
+            "last_backup": str(omp_backup),
             "skipped_skills": [],
         }
-        omp_backup = home / "omp-backup"
-        omp_backup.mkdir()
+        omp_backup.mkdir(parents=True)
         if corrupt_old_backup:
             (omp_backup / "metadata.json").write_text("{", encoding="utf-8")
         else:
@@ -434,7 +434,7 @@ class InstallAgyTests(unittest.TestCase):
         backup.mkdir(parents=True)
         metadata_path = backup / "metadata.json"
         metadata_path.write_text(
-            json.dumps({"manifest": {"platform": "agy"}, "previous_state": state}),
+            json.dumps({"manifest": install_agy._manifest(), "previous_state": state}),
             encoding="utf-8",
         )
         record = {

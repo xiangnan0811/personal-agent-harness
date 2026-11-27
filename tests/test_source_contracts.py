@@ -45,8 +45,10 @@ class SkillCatalogTests(unittest.TestCase):
             f"---\nname: {name}\ndescription: A meaningful bounded method for fixture coverage.\n"
             f"{flag}---\n\nMethod body.\n", encoding="utf-8")
         (directory / "agents").mkdir()
+        prompt = f'  default_prompt: "Use ${name} for this explicit request."\n' if explicit else ""
         (directory / "agents/openai.yaml").write_text(
-            f"policy:\n  allow_implicit_invocation: {'false' if explicit else 'true'}\n",
+            f'interface:\n  display_name: "{name}"\n  short_description: "Fixture method"\n'
+            f"{prompt}policy:\n  allow_implicit_invocation: {'false' if explicit else 'true'}\n",
             encoding="utf-8")
         return {"source": source, "target": f"skills/{name}"}
 
@@ -103,6 +105,28 @@ class SkillCatalogTests(unittest.TestCase):
             with self.assertRaises(AssertionError):
                 VERIFY.validate_skill_catalog(root, manifest)
             metadata.unlink()
+            with self.assertRaises(AssertionError):
+                VERIFY.validate_skill_catalog(root, manifest)
+
+    def test_every_skill_needs_complete_interface_metadata(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            implicit = self.make_skill(root, "implicit-method")
+            explicit = self.make_skill(root, "explicit-method", explicit=True)
+            manifest = {"managed_directories": [implicit, explicit]}
+            self.assertEqual({"implicit-method", "explicit-method"},
+                             set(VERIFY.validate_skill_catalog(root, manifest)))
+            for entry, broken in (
+                    (implicit, "policy:\n  allow_implicit_invocation: true\n"),
+                    (explicit, 'interface:\n  display_name: "x"\n  short_description: "y"\n'
+                               "policy:\n  allow_implicit_invocation: false\n")):
+                metadata = root / entry["source"] / "agents/openai.yaml"
+                original = metadata.read_text(encoding="utf-8")
+                metadata.write_text(broken, encoding="utf-8")
+                with self.subTest(skill=entry["source"]), self.assertRaises(AssertionError):
+                    VERIFY.validate_skill_catalog(root, manifest)
+                metadata.write_text(original, encoding="utf-8")
+            (root / implicit["source"] / "agents/openai.yaml").unlink()
             with self.assertRaises(AssertionError):
                 VERIFY.validate_skill_catalog(root, manifest)
 

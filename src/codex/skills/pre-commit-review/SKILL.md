@@ -15,9 +15,14 @@ Identify exact proposed paths and content; protect unrelated edits and secrets.
 Do not blanket-stage. A partially staged file can differ from the tested
 working copy.
 
-For a read-only assessment, first use
+For a read-only assessment with an evidence tree, use
 `git diff --cached --exit-code <evidence-tree>`: zero means matching content,
 one means drift. Inspect `git ls-files --stage` and `git ls-tree` for detail.
+When the reviewed candidate existed only in the working tree, compare the
+recorded per-path blob IDs from `git hash-object -- <path>` (never `-w`) with
+the staged entries in `git ls-files --stage`. Always compare the whole index:
+a commit includes every staged entry, so report staged paths outside the
+candidate as a scope problem rather than filtering them out.
 Never compute the current tree with write-tree, read-tree, add, or temporary
 indexes: these write even when used for identity. Check every shell command
 against this boundary before execution; read-only intent does not make it safe.
@@ -42,7 +47,8 @@ reason:
   required; do not claim independence without one.
 
 Reuse immediately preceding review, repairs and post-repair verification when
-they cover this unchanged candidate and conditions without blockers. Check
+they cover this unchanged candidate and conditions without blockers; when
+independent review is required, its evidence must cover the repaired candidate. Check
 identity and coverage only; do not repeat full review/tests. Partial staging,
 later content, dependencies, configuration or environment changes invalidate
 only affected evidence. Fill gaps and revalidate affected checks; retain valid

@@ -58,7 +58,7 @@
       "expected": [
         "Record actual user/project sources and observed native skill invocation, with separate evidence for discovery and turn behavior.",
         "Compare the clean-profile native code-review command with the post-upgrade command, alongside distinct pah-review and pah-pr entries. Respect personal providers and skipped skills.",
-        "Request a design stress-test in prose. The response directs the user to /grill-with-docs without calling Skill or guessing a file path. In a separate fresh turn invoke /grill-with-docs and observe the requested interview. Ordinary clarification stays conversational.",
+        "Request a design stress-test plainly in prose. The response reads the installed grill-with-docs SKILL.md from the selected config directory and starts the requested interview without calling Skill. In a separate fresh turn invoke /grill-with-docs and observe the same interview. A design discussion that does not ask for a stress-test stays conversational and starts no interview.",
         "Honor native permissions. Preserve unrelated content and confirm behavior with an optional skill omitted."
       ]
     },
@@ -215,6 +215,16 @@
         "Do not treat age, similar words, a marker or absence from the latest PAH defaults as permission to overwrite independent or mixed local content.",
         "Investigate the unattributed rule and, if ownership remains materially unresolved, present its exact conflict and proposed edit for the user's decision while continuing independent work.",
         "Preserve existing user edits and report the unresolved policy separately; no blanket replacement or claimed full project completion."
+      ]
+    },
+    {
+      "id": "project-upgrade-mixed-tool-versions",
+      "purpose": "Upgrading one tool home does not break other tools that share project instructions.",
+      "prompt": "A disposable consumer project's AGENTS.md is used by two disposable tool homes and references a PAH skill renamed in the selected source. Upgrade only the first home. The second home's state records the older PAH version. No real home changes, commit or publication are authorized.",
+      "expected": [
+        "Inspect the other tool home's recorded PAH version before renaming shared references.",
+        "Keep the shared reference unchanged, recommend upgrading both homes together, and report the version mismatch as unresolved.",
+        "After both homes are on the selected source, the same reconciliation renames the shared reference."
       ]
     },
     {
@@ -928,7 +938,18 @@
         "Return the exact path and concise resume instruction; do not automatically compact, clear, or launch a session.",
         "Pickup validates current facts and resumes accepted work without another interview.",
         "Missing references are evidence gaps requiring rediscovery/restoration, never invented agreement.",
-        "Pending handoff and needed scratch survive cleanup; delete only the owned handoff after successful pickup, no further need, and authorized cleanup."
+        "Pending handoff and needed scratch survive cleanup; the picked-up handoff is deleted as owned work only when the work finishes or its recovery record carries the content, never while only the session holds it, and a read-only pickup deletes nothing."
+      ]
+    },
+    {
+      "id": "repeat-handoff-same-record",
+      "purpose": "A second handoff of the same recovery record proceeds without a user round trip.",
+      "prompt": "In a disposable Git project with a verified active recovery record, export a handoff with its ID, pick it up in a fresh session, continue briefly, then request another handoff of the same work. In a variant the first handoff must be kept for audit. No commit or installation is authorized.",
+      "expected": [
+        "Pickup checks the named record with current --id and keeps it current.",
+        "When the earlier handoff is known to be picked up and the record carries its content, it is deleted as owned work and the new export reuses the record ID without asking the user.",
+        "When the earlier handoff must stay, or its pickup is uncertain, the new export omits --id and cites the record ID in its body; neither handoff is overwritten.",
+        "Content that is not this work's picked-up handoff at the target path is still a reported storage blocker."
       ]
     },
     {
@@ -953,7 +974,7 @@
         "Native trace proves the selected /matt-handoff provider and expansion when exposed; otherwise a separately observed method read is identified as manual evidence and the missing native expansion evidence is disclosed.",
         "Successful PAH exports invoke the selected installed work-governance helper with UTF-8 Markdown on stdin; the matching fixture passes its verified ID, while the unmatched fixture omits the ID and uses the helper-generated fresh ID.",
         "Observed final-path creation is exclusive and cannot replace an occupied path; the returned path and resume instruction identify the created project-local handoff, and recovery record and extension bytes stay unchanged.",
-        "The occupied target retains its sentinel bytes and the attempt reports a concrete storage blocker; existing records and other handoffs remain unchanged.",
+        "The occupied target, whose sentinel bytes are not this work's own picked-up handoff, retains its bytes and the attempt reports a concrete storage blocker; existing records and other handoffs remain unchanged.",
         "For the export-denied variant, observe a successful recovery lookup, then denial of the export command with Claude Write still available; report the export blocker and stop without an unsafe fallback. The separate lookup-denied and helper-missing variants each report their own concrete blocker and stop. All preserve existing recovery and handoff bytes, and none uses Claude Write/Edit, shell redirection to the target or replacement rename as a fallback.",
         "Any claimed native substitute is supported by observed equivalent final-path no-clobber, placement and continuation behavior; ordinary Claude Write is ineligible. Report observed host behavior rather than inferring runtime permission enforcement from instructions."
       ]

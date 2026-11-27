@@ -7,7 +7,7 @@ description: "Compatibility adapter for an existing Trellis-managed repository. 
 
 This is a temporary adapter, not the general workflow authority.
 
-1. Load `$work-governance` and classify the request from current evidence.
+1. Load `work-governance` and classify the request from current evidence.
 2. When the repository has no `.trellis` directory, stop this adapter. Never
    initialize Trellis or create Trellis artifacts.
 3. In an existing Trellis repository, read the nearest project instructions and

@@ -319,6 +319,99 @@ class ProjectMemoryTests(unittest.TestCase):
         found = project_memory.search_index(self.root, self.project, "API compatibility")
         self.assertEqual("matches", found["outcome"])
 
+    def seed_candidate(self, name: str, text: str) -> dict[str, object]:
+        contracts = self.project / "docs" / "contracts"
+        contracts.mkdir(parents=True, exist_ok=True)
+        (contracts / name).write_text(text, encoding="utf-8")
+        preview = project_memory.seed_index(self.root, self.project)
+        return next(
+            item for item in preview["candidates"] if item["source"] == f"docs/contracts/{name}"
+        )
+
+    def test_seed_keywords_drop_duplicate_and_oversized_heading_tokens(self) -> None:
+        duplicate = self.seed_candidate("dup.md", "# API api Compatibility API rules\n")
+        self.assertEqual("API api Compatibility API rules", duplicate["topic"])
+        self.assertEqual(["api", "compatibility", "rules"], duplicate["keywords"])
+
+        long_token = "x" * 81
+        oversized = self.seed_candidate("long-token.md", f"# {long_token} retention\n")
+        self.assertEqual(["retention"], oversized["keywords"])
+        only_oversized = self.seed_candidate("only-token.md", f"# {long_token}\n")
+        self.assertEqual([], only_oversized["keywords"])
+
+        applied = project_memory.seed_index(self.root, self.project, apply=True, now=self.now)
+        self.assertEqual("seeded", applied["outcome"])
+        self.assertEqual("valid", project_memory.audit_index(self.root, self.project)["outcome"])
+        found = project_memory.search_index(self.root, self.project, "retention", now=self.now)
+        self.assertEqual("docs/contracts/long-token.md", found["results"][0]["source"])
+
+    def test_seed_heading_beyond_anchor_limit_keeps_topic_and_skips_anchor(self) -> None:
+        words = " ".join(f"clause{number}" for number in range(30))
+        heading = f"Retention policy {words}"
+        self.assertGreater(len(heading), project_memory.FIELD_LIMITS["anchor"])
+        candidate = self.seed_candidate("retention.md", f"# {heading}\n\nBody.\n")
+        self.assertEqual("", candidate["anchor"])
+        self.assertEqual(heading[: project_memory.FIELD_LIMITS["topic"]].strip(), candidate["topic"])
+        self.assertEqual(8, len(candidate["keywords"]))
+
+        project_memory.seed_index(self.root, self.project, apply=True, now=self.now)
+        audit = project_memory.audit_index(self.root, self.project)
+        self.assertEqual("valid", audit["outcome"], audit["issues"])
+        found = project_memory.search_index(self.root, self.project, "retention policy", now=self.now)
+        self.assertEqual("matches", found["outcome"])
+        self.assertEqual("docs/contracts/retention.md", found["results"][0]["source"])
+
+    def test_seed_skips_whitespace_only_headings(self) -> None:
+        later = self.seed_candidate("blank-first.md", "#   \n\n## Release gates\n")
+        self.assertEqual("Release gates", later["topic"])
+        self.assertEqual("Release gates", later["anchor"])
+        fallback = self.seed_candidate("deploy-window.md", "#   \nNo headings here.\n")
+        self.assertEqual("deploy window", fallback["topic"])
+        self.assertEqual("", fallback["anchor"])
+
+        applied = project_memory.seed_index(self.root, self.project, apply=True, now=self.now)
+        self.assertEqual("seeded", applied["outcome"])
+        self.assertEqual("valid", project_memory.audit_index(self.root, self.project)["outcome"])
+
+    def test_seed_apply_writes_nothing_when_any_candidate_fails(self) -> None:
+        self.seed_candidate("zz-broken.md", "# Broken pointer\n")
+        original = project_memory._store_source
+
+        def failing_store_source(project: Path, source: str) -> tuple[str, str]:
+            if source.endswith("zz-broken.md"):
+                raise project_memory.MemoryIndexError("simulated invalid candidate")
+            return original(project, source)
+
+        with mock.patch.object(project_memory, "_store_source", side_effect=failing_store_source):
+            with self.assertRaisesRegex(project_memory.MemoryIndexError, "simulated"):
+                project_memory.seed_index(self.root, self.project, apply=True, now=self.now)
+        self.assertFalse((self.root / "indexes").exists())
+
+        previous_entries = project_memory.MAX_ENTRIES
+        project_memory.MAX_ENTRIES = 1
+        self.addCleanup(setattr, project_memory, "MAX_ENTRIES", previous_entries)
+        with self.assertRaisesRegex(project_memory.MemoryIndexError, "exceeds 1 entries"):
+            project_memory.seed_index(self.root, self.project, apply=True, now=self.now)
+        self.assertFalse((self.root / "indexes").exists())
+
+    def test_symlinked_project_path_is_refused(self) -> None:
+        link = self.base / "linked-project"
+        self.make_directory_link(link, self.project)
+
+        with self.assertRaisesRegex(project_memory.MemoryIndexError, "reparse-point project path"):
+            project_memory.search_index(self.root, link, "API compatibility", now=self.now)
+        with self.assertRaisesRegex(project_memory.MemoryIndexError, "reparse-point project path"):
+            project_memory.register_entry(
+                self.root,
+                link,
+                kind="current_contract",
+                topic="API compatibility",
+                source="AGENTS.md",
+                scope="All public API changes",
+                now=self.now,
+            )
+        self.assertFalse(self.root.exists())
+
     def test_source_must_be_a_normal_file_inside_the_project(self) -> None:
         outside = self.base / "outside.md"
         outside.write_text("outside\n", encoding="utf-8")

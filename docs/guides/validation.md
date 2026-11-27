@@ -92,7 +92,12 @@ Equal catalogs do not imply equal effective selections (users can exclude option
 
 The installers share one platform-neutral primitive layer. OMP, AGY, and Pi load
 `scripts/install_codex.py` through `BASE_MODULE_NAME`; this is a deliberate,
-tested dependency for paths, locking, atomic writes, and backups. A missing or
+tested dependency for paths, locking, atomic writes, and backups. They also reuse
+it for manifest loading and validation (honoring the supplied `repo_root`), home
+ownership detection, platform labels, backup-root/source checks and
+`--show-diff` rendering. Their transaction, rollback and recover logic stays
+separate on purpose: sibling recovery completes an interrupted rollback, while
+Codex and Claude Code return to the pre-rollback release. A missing or
 renamed base is reported explicitly. Keep that dependency when distributing
 installer source.
 
@@ -173,6 +178,13 @@ effective providers: for this new, unrouted task, the reads of
 first edit, even if the agent reads `label.txt` first. Check the resulting file
 and record missing or late reads as failures; a startup entrypoint or final
 report alone does not establish the order.
+
+When driving a CLI headlessly, close stdin (`< /dev/null`): `omp -p` and `pi -p`
+otherwise wait on it. Choose a permission mode that lets read-only shell commands
+and the PAH helpers run, or record the affected prompts as unobservable: AGY CLI
+`--mode accept-edits` denies every shell command and the denial ends the run
+with an empty response, and OMP `--approval-mode write` blocks the handoff helper.
+A denied command is a harness limit of that run, not a behavior failure.
 
 The `omp-planner-*` and `omp-manual-native-plan` cases cover configured Planner
 routing/effort, reuse and material replanning, failed/misrouted calls, read-only
@@ -364,6 +376,12 @@ reserved run only:
   without writes; valid historical retired exclusions resolve away. Inspect
   installed references for
   selected payloads, including the required-only set.
+- Across all five installers: a 5×5 matrix refuses foreign homes (state-based
+  and entry-block-only) through plan, rollback, recover and the CLI, naming both
+  platforms; missing homes report the correct platform label; an unowned
+  `.harness-previous` is refused before any backup or transaction exists; a
+  pre-existing instruction file rolls back byte-for-byte; and a skipped skill's
+  entry block is never installed and is retired on upgrade.
 
 ### Actual method runs and source lineage
 

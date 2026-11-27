@@ -1,0 +1,5 @@
+interface:
+  display_name: "Trellis Requirement Routing"
+  short_description: "Route requests in existing Trellis repositories"
+policy:
+  allow_implicit_invocation: true

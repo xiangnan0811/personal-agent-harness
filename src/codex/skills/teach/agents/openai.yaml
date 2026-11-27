@@ -1,2 +1,6 @@
+interface:
+  display_name: "Teach"
+  short_description: "Teach concepts with examples and practice"
+  default_prompt: "Use $teach for this explicit request: explain through a concrete example and a short exercise, and for a multi-session course confirm the learning directory before writing course files."
 policy:
   allow_implicit_invocation: false

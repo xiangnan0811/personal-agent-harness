@@ -54,9 +54,10 @@ Native Plan remains available for explicit user selection or a current project
 requirement. Its selected mode, configured `@plan` model, write restrictions and
 native approval/exit stay intact; do not use a worker or another tool to bypass them.
 Slow (`@slow`) retains focused difficult-analysis duties under native policy;
-planning alone does not require another Slow pass. In OMP 18.20.2 the toolless,
-stateless Eval `completion()` accepts only `smol`, `default` and `slow`, not
-`planner`; use the custom agent mechanism for Planner. Reverify versioned APIs
+planning alone does not require another Slow pass. In OMP 19.2.1 the toolless,
+stateless Eval `completion()` accepts the `smol`, `default` and `slow` tiers or a
+user-tagged model agent (`m<N>`), not a `planner` role; use the custom agent
+mechanism for Planner. Reverify versioned APIs
 before adopting them. Keep these role/dispatch choices local to OMP.
 
 Persistent `RULES.md`, `WATCHDOG.md`, `references/ORCHESTRATION.md`, `config.yml`
@@ -98,10 +99,13 @@ directories. Skills use Claude Code's native `disable-model-invocation` flag.
 In Claude Code 2.1.332 a personal `code-review` skill shadows the bundled
 `/code-review`. PAH uses `pah-review` and `pah-pr` across hosts, leaving
 the unqualified command names to Claude and other providers. Check the
-active profile's slash menu for availability. For a prose request for an
-explicit-only workflow, direct the user to its slash command. Claude hides it
-from model invocation. A matching file in the config directory does not prove
-selection or override a host restriction.
+active profile's slash menu for availability. Claude hides explicit-only skills
+from model invocation, so the model never starts one on its own. A plain request
+for one in the user's own words is an explicit request: read its `SKILL.md` in
+the selected config directory's `skills/` (config-directory skills win same-name
+collisions with project skills) and follow it; ask briefly only when the request
+is ambiguous. Reading that file needs `Read` access to the skills directory;
+when a read is denied, report it and offer the slash command instead.
 Recheck native discovery and project `CLAUDE.md`, imports and local rules in a
 fresh session. Preserve settings, agents, plugins, hooks and commands.
 
@@ -193,7 +197,10 @@ Use AGY App and CLI native capabilities within project contracts:
   personal folder, workspace `.agents/agents/`, or `~/.gemini/config/agents/`
   overrides the built-in `research` agent, verify the effective selected agent
   and its actual permissions before claiming execution-enforced read-only,
-  no-network proof in independent review. Native `/grill-me` coexists with
+  no-network proof in independent review. `/agents` lists custom agents only: an
+  empty list shows no override, not the built-in agent's permissions, which
+  subagents inherit from the parent session; prove read-only behavior through
+  runtime tool boundaries and a before/after worktree comparison. Native `/grill-me` coexists with
   `grill-with-docs` without collision. Multi-agent orchestrators (`/swarm`,
   `/teamwork`, `/boost`, `/run-workflow`) and custom subagents stay opt-in
   within current write scope; autonomous or scheduled runs (`/goal` and
@@ -211,8 +218,9 @@ Use AGY App and CLI native capabilities within project contracts:
   listed folder. Verify the target checkout root before edits, tests, or scratch
   writes, and always pass the intended repository explicitly with `--project` to
   PAH helpers.
-- Under AGY App's Default/Auto terminal sandbox, shell commands are isolated to
-  project folders. Distinguish two failure modes and report the boundary
+- Under the AGY terminal sandbox (App Default/Auto; CLI `--sandbox` or Auto),
+  shell commands are isolated to project folders, plus `read_file`-allowed paths
+  mounted read-only. Distinguish two failure modes and report the boundary
   explicitly: (1) if the sandbox cannot read or execute installed helper scripts
   under `~/.gemini/config/skills/.../scripts/`, changing `--state-root` cannot
   launch the script—request an explicit permission grant (such as `read_file`

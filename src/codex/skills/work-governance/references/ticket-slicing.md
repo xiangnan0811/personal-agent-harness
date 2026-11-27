@@ -32,6 +32,6 @@ The ready frontier contains uncompleted tickets whose prerequisites are satisfie
 
 ## Destinations and handoff
 
-When writing is authorized, default to `<selected-scratch>/agent/<unique-work-id>/tickets/NN-<safe-slug>.md` and `index.md`, following [development scratch](development-scratch.md). Reserve the work directory exclusively; ticket names are safe components, never unchecked paths. The index points to the spec, ticket files, dependency edges, ready frontier and whole-result acceptance. Update the existing index rather than creating competing task stores.
+When writing is authorized, default to `<selected-scratch>/agent/<unique-work-id>/tickets/NN-<safe-slug>.md` and `index.md`, following [development scratch](development-scratch.md). Reserve the work directory exclusively; ticket names are safe components, never unchecked paths. The index points to the spec, ticket files, dependency edges, ready frontier and whole-result acceptance. Update the existing index rather than creating competing task stores; during graph execution the index is the work record that [execution](execution.md) reuses, so do not add a separate `work.md`.
 
 Tickets are process artifacts, not durable authority. Use an existing tracker only when the user requested publication to that tracker; generating tickets grants no `gh`/`glab`, labels, closure or remote write permission. Necessary scratch survives while referenced by pending continuation. Promote lasting behavior commitments, not ticket chronology, under [completion](completion.md).

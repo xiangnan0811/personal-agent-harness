@@ -19,7 +19,7 @@ Source changes do not install anything or change a running session. Existing
 personal rules stay authoritative until the user reconciles them: an old mandatory
 native Plan rule remains an adoption conflict, not a silently completed migration.
 
-The examples target OMP 18.20.2's role/agent mechanisms. Recheck current native
+The examples target OMP 19.2.1's role/agent mechanisms. Recheck current native
 discovery, model resolution and runtime metadata on adoption. This guide does not
 establish a new native `/planner` command or a global session mode.
 
@@ -39,8 +39,9 @@ models or the same model at different supported effort levels. Keep native Plan
 enabled and startup mode consistent with manual selection; if an existing
 `plan.defaultOnStartup` setting forces native Plan, reconcile it manually.
 
-OMP 18.20.2's Eval `completion()` accepts `smol`, `default` and `slow` only.
-Adding a role does not make `completion(..., { model: "planner" })` valid.
+OMP 19.2.1's Eval `completion()` accepts the tiers `smol`, `default` and `slow`,
+or the name of a user-tagged model agent (`m<N>`). Adding a role does not make
+`completion(..., { model: "planner" })` valid.
 Planner uses native custom-agent dispatch; Slow keeps its existing invocation.
 
 ## 2. Add agents/planner.md
@@ -209,8 +210,8 @@ Report source checks, isolated installer preservation and actual native acceptan
 separately. An unchanged home plan, readable Markdown or case definition proves
 neither automatic loading nor execution on the intended model.
 
-Versioned capability sources: [model roles](https://github.com/can1357/oh-my-pi/blob/v18.20.2/packages/coding-agent/src/config/model-roles.ts),
-[agent fields](https://github.com/can1357/oh-my-pi/blob/v18.20.2/packages/coding-agent/src/task/agents.ts),
-[agent field parsing](https://github.com/can1357/oh-my-pi/blob/v18.20.2/packages/coding-agent/src/discovery/helpers.ts),
-[read-only tool classification](https://github.com/can1357/oh-my-pi/blob/v18.20.2/packages/coding-agent/src/task/read-only-policy.ts),
-[completion API](https://github.com/can1357/oh-my-pi/blob/v18.20.2/packages/coding-agent/src/eval/completion-bridge.ts).
+Versioned capability sources: [model roles](https://github.com/can1357/oh-my-pi/blob/v19.2.1/packages/coding-agent/src/config/model-roles.ts),
+[agent fields](https://github.com/can1357/oh-my-pi/blob/v19.2.1/packages/coding-agent/src/task/agents.ts),
+[agent field parsing](https://github.com/can1357/oh-my-pi/blob/v19.2.1/packages/coding-agent/src/discovery/helpers.ts),
+[read-only tool classification](https://github.com/can1357/oh-my-pi/blob/v19.2.1/packages/coding-agent/src/task/read-only-policy.ts),
+[completion API](https://github.com/can1357/oh-my-pi/blob/v19.2.1/packages/coding-agent/src/eval/completion-bridge.ts).

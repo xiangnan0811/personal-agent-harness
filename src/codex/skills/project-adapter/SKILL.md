@@ -21,7 +21,7 @@ framework or writing into the repository. Successful discovery is silent.
 4. Use only the returned relative authority sources, stack signals, and command
    entrypoints. Read repository files through the current environment's normal
    file tools and obey nearer project instructions.
-5. Continue with `$project-memory` only when a durable prior decision may affect
+5. Continue with `project-memory` only when a durable prior decision may affect
    the request.
 
 Run `scripts/project_adapter.py` from this skill directory (the folder that

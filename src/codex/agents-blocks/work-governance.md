@@ -1,30 +1,20 @@
 ## Adaptive work governance
 
-For implementation, use `$work-governance` before editing, even for
-small changes. Skip only if already routed in this session. Use it for
-new non-trivial investigations. Direct specialists and child
-roles use their own skill without rerouting.
-Current instructions and nearer project contracts govern.
+For a new implementation request, use `$work-governance` before the first edit,
+including one-line edits, unless this session already routed it; use it also
+for new non-trivial investigations. Direct specialists and child roles use
+their own skill. Current instructions and nearer project contracts govern.
 
-Use native review policy and work-governance's completion reference.
-Deliver the minimal complete implementation; new mechanisms need a current purpose.
-After agreed direction and authorization, continue through coding, repairs,
-verification and applicable review. Reports are not approval gates.
+Before editing, read `references/completion.md` in work-governance unless its
+current text is already in context. Follow native review policy.
 
-A read-only request stays read-only; routing does not expand write
-authorization. Do not create tasks, plans, journals, or framework directories
-merely to classify work. Keep recovery separate from disposable scratch.
+Read-only requests stay read-only. Keep scratch project-local,
+including command-state files, and separate from recovery; read
+`references/development-scratch.md` in work-governance before creating or
+cleaning scratch.
 
-Keep scratch project-local, including command-state files; read references/development-scratch.md
-in work-governance before creating or cleaning artifacts.
-
-Use `$project-memory` when relevant prior decisions are unavailable;
-never load an entire collection. Use `$pre-commit-review` on a commit request
-or before an authorized commit; reuse valid candidate evidence. READY is not
-authorization. Verify actual outcomes and synchronize affected specs.
-
-For harness install/upgrade, read `references/upgrade-selection.md`;
-reconcile the invoking project's instruction sources too.
+For harness install/upgrade, read `references/upgrade-selection.md` in
+work-governance and reconcile the invoking project's instruction sources.
 Load worktree, recovery or platform details only when needed.
 
 In T3 Code threads, read `t3-code` before routing if available.

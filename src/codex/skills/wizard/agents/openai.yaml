@@ -1,2 +1,5 @@
+interface:
+  display_name: "Wizard"
+  short_description: "Generate a guided Bash procedure for human steps"
 policy:
   allow_implicit_invocation: true

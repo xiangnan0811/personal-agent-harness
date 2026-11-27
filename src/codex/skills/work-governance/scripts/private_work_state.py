@@ -1131,10 +1131,15 @@ def resolve_current(
     if not workspace_hits:
         previous = _resolved_key(root, identity.repo_key) or identity.repo_key
         if previous != identity.repo_key:
+            # Links are flattened to the oldest key, so a record created at an
+            # intermediate location is matched through its own resolved key.
+            # Records under this repository's current key were made by another
+            # checkout of it (a sibling worktree), not by a previous location.
             workspace_hits = [
                 record
                 for record in active
-                if record.get("repo_key") == previous
+                if record.get("repo_key") != identity.repo_key
+                and _resolved_key(root, record.get("repo_key")) == previous
                 and record.get("workspace_rel", "") == identity.workspace_rel
             ]
     pool = workspace_hits

@@ -12,6 +12,7 @@ BLOCKS = (
     "src/omp/agents-blocks/personal-agent-harness.md",
     "src/agy/agents-blocks/personal-agent-harness.md",
     "src/pi/agents-blocks/personal-agent-harness.md",
+    "src/claude/claude-blocks/personal-agent-harness.md",
 )
 SKILL = ROOT / "src/codex/skills/t3-code"
 
@@ -29,7 +30,8 @@ class T3HostAdapterTests(unittest.TestCase):
         canonical = json.loads((ROOT / "harness/manifest.json").read_text(encoding="utf-8"))
         expected = {"source": "src/codex/skills/t3-code", "target": "skills/t3-code"}
         self.assertIn(expected, canonical["managed_directories"])
-        for name in ("omp-manifest.json", "agy-manifest.json", "pi-manifest.json"):
+        for name in ("omp-manifest.json", "agy-manifest.json", "pi-manifest.json",
+                     "claude-manifest.json"):
             with self.subTest(manifest=name):
                 manifest = json.loads((ROOT / "harness" / name).read_text(encoding="utf-8"))
                 self.assertEqual(canonical["managed_directories"],

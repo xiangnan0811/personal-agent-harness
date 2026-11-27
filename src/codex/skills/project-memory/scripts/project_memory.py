@@ -189,6 +189,7 @@ def validate_state_root(state_root: Path, project: Path | None = None) -> Path:
 
 
 def inspect_workspace(project: Path):
+    _assert_no_reparse_points(project, "project path")
     resolved = _resolved(project)
     if not resolved.is_dir():
         raise MemoryIndexError(f"Project path is not a directory: {resolved}")
@@ -632,7 +633,33 @@ def register_entry(
     now: datetime | None = None,
 ) -> dict[str, Any]:
     root = validate_state_root(state_root, project)
-    key = project_key(project, root)
+    current_time = now or utc_now()
+    entry = _prepare_entry(
+        project,
+        kind=kind,
+        topic=topic,
+        source=source,
+        scope=scope,
+        keywords=keywords,
+        anchor=anchor,
+        current_time=current_time,
+    )
+    created, entry_count = _store_entries(root, project, [entry], current_time)
+    return {"entry": entry, "created": created[0], "entry_count": entry_count}
+
+
+def _prepare_entry(
+    project: Path,
+    *,
+    kind: str,
+    topic: str,
+    source: str,
+    scope: str,
+    keywords: Iterable[str] | None,
+    anchor: str,
+    current_time: datetime,
+) -> dict[str, Any]:
+    """Validate one pointer without writing; callers store it with _store_entries."""
     if not isinstance(kind, str) or kind not in KINDS:
         raise MemoryIndexError(f"Unsupported project-memory kind: {kind!r}")
     topic = _validate_text("topic", topic)
@@ -640,8 +667,7 @@ def register_entry(
     source, source_base = _store_source(project, source)
     anchor = _validate_text("anchor", anchor, allow_empty=True)
     keyword_list = _validate_keywords(keywords)
-    current_time = now or utc_now()
-    entry = {
+    return {
         "id": _entry_id(kind, topic, source, anchor),
         "kind": kind,
         "topic": topic,
@@ -654,18 +680,26 @@ def register_entry(
         "superseded_by": None,
         "updated_at": format_time(current_time),
     }
+
+
+def _store_entries(
+    root: Path, project: Path, entries: list[dict[str, Any]], current_time: datetime
+) -> tuple[list[bool], int]:
+    """Merge validated entries into the index with one atomic write."""
     with state_lock(root):
         key = project_key(project, root)
         index = _load_index(root, key) or _empty_index(key, current_time)
         by_id = {item["id"]: item for item in index["entries"]}
-        is_new = entry["id"] not in by_id
-        by_id[entry["id"]] = entry
+        created: list[bool] = []
+        for entry in entries:
+            created.append(entry["id"] not in by_id)
+            by_id[entry["id"]] = entry
         if len(by_id) > MAX_ENTRIES:
             raise MemoryIndexError(f"Project-memory index exceeds {MAX_ENTRIES} entries")
         index["entries"] = sorted(by_id.values(), key=lambda item: (item["topic"].casefold(), item["id"]))
         index["updated_at"] = format_time(current_time)
         _atomic_json_write(root, _index_path(root, key), index, index=True)
-    return {"entry": entry, "created": is_new, "entry_count": len(index["entries"])}
+    return created, len(index["entries"])
 
 
 def _tokens(value: str) -> list[str]:
@@ -905,16 +939,39 @@ SKIP_SEED_NAMES = {"readme.md", "readme.rst", "readme.txt"}
 
 
 def _first_heading(path: Path) -> tuple[str, str]:
+    """Return the full first non-blank heading and its exact-line anchor.
+
+    A heading longer than the anchor limit gets no anchor, since a truncated
+    anchor could never match the whole heading line during audit.
+    """
     try:
         text = path.read_text(encoding="utf-8")
     except (OSError, UnicodeDecodeError) as exc:
         raise MemoryIndexError(f"Cannot read seed source: {path}") from exc
     for line in text.splitlines():
         match = re.match(r"^#{1,6}\s+(.+?)\s*$", line)
-        if match:
-            title = match.group(1).strip()
-            return title[: FIELD_LIMITS["topic"]], title[: FIELD_LIMITS["anchor"]]
-    return path.stem.replace("-", " ")[: FIELD_LIMITS["topic"]], ""
+        if not match:
+            continue
+        title = match.group(1).strip()
+        if title:
+            return title, title if len(title) <= FIELD_LIMITS["anchor"] else ""
+    return path.stem.replace("-", " ").strip() or path.stem, ""
+
+
+def _seed_keywords(title: str) -> list[str]:
+    keywords: list[str] = []
+    seen: set[str] = set()
+    for token in _tokens(title):
+        if not token or len(token) > MAX_KEYWORD_CHARS:
+            continue
+        key = token.casefold()
+        if key in seen:
+            continue
+        seen.add(key)
+        keywords.append(token)
+        if len(keywords) == 8:
+            break
+    return keywords
 
 
 def _seed_sources(project: Path) -> list[str]:
@@ -976,15 +1033,15 @@ def seed_index(
     candidates: list[dict[str, Any]] = []
     for source in _seed_sources(project):
         path = identity.git_root.joinpath(*PurePosixPath(source).parts)
-        topic, anchor = _first_heading(path)
+        title, anchor = _first_heading(path)
         kind = "major_decision" if source.startswith("docs/decisions/") else "current_contract"
         candidates.append(
             {
                 "kind": kind,
-                "topic": topic,
+                "topic": title[: FIELD_LIMITS["topic"]].strip(),
                 "source": source,
                 "scope": source,
-                "keywords": [token for token in _tokens(topic)[:8] if token],
+                "keywords": _seed_keywords(title),
                 "anchor": anchor,
                 "already_indexed": source in existing,
             }
@@ -996,12 +1053,11 @@ def seed_index(
             "candidates": candidates,
             "registered": [],
         }
-    registered: list[dict[str, Any]] = []
-    for item in candidates:
-        if item["already_indexed"]:
-            continue
-        result = register_entry(
-            state_root,
+    # Validate every pending pointer before the single write, so one bad source
+    # cannot leave a partially seeded index behind.
+    current_time = now or utc_now()
+    registered = [
+        _prepare_entry(
             identity.git_root,
             kind=item["kind"],
             topic=item["topic"],
@@ -1009,9 +1065,13 @@ def seed_index(
             scope=item["scope"],
             keywords=item["keywords"],
             anchor=item["anchor"],
-            now=now,
+            current_time=current_time,
         )
-        registered.append(result["entry"])
+        for item in candidates
+        if not item["already_indexed"]
+    ]
+    if registered:
+        _store_entries(root, identity.git_root, registered, current_time)
     return {
         "status": "ok",
         "outcome": "seeded",

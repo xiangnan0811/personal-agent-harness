@@ -103,7 +103,9 @@ class InstallerTests(unittest.TestCase):
                 (home / "skills/pre-commit-review" / relative).read_bytes(),
             )
         self.assertEqual("# user-owned configuration\n", config.read_text(encoding="utf-8"))
-        self.assertIn("$pre-commit-review", (home / "AGENTS.md").read_text(encoding="utf-8"))
+        agents = (home / "AGENTS.md").read_text(encoding="utf-8")
+        self.assertIn("<!-- personal-harness:work-governance:begin -->", agents)
+        self.assertIn("`$work-governance`", agents)
         verified = install_codex.build_plan(home, ROOT)
         self.assertTrue(all(action["status"] == "unchanged" for action in verified["actions"]))
 

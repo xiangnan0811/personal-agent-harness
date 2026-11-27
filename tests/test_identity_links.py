@@ -225,5 +225,90 @@ class IdentityTests(unittest.TestCase):
             memory.search_index(self.root, self.new, "contract")
 
 
+class ChainedMoveTests(unittest.TestCase):
+    """Auto-discovery (no record id) after a repository moves old -> mid -> new."""
+
+    def setUp(self):
+        self.temp = tempfile.TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+        self.old, self.mid, self.new = (self.base / name for name in ("old", "mid", "new"))
+        for project in (self.old, self.mid, self.new):
+            project.mkdir()
+            self.git(project, "init", "-b", "main")
+            (project / "sub").mkdir()
+        (self.new / "CONTRACT.md").write_text("Current contract")
+        self.git(self.new, "add", ".")
+        self.git(self.new, "commit", "-m", "fixture")
+        self.root = self.base / "store"
+        self.root.mkdir()
+
+    @staticmethod
+    def git(project, *args):
+        subprocess.check_call(
+            ["git", "-C", str(project), "-c", "user.name=Fixture",
+             "-c", "user.email=fixture@example.invalid", "-c", "commit.gpgsign=false", *args],
+            stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL,
+        )
+
+    def create(self, project, goal):
+        return state.create_record(self.root, project=project, goal=goal, scope="test", next_action="verify")
+
+    def move(self, source, destination):
+        linker.link("work-state", destination, state.project_key(source), state_root=self.root,
+                    apply=True, expected_key=state.project_key(destination))
+
+    def complete(self, record):
+        state.complete_record(self.root, record["id"], evidence=["done"],
+                              expected_revision=record["revision"])
+
+    def test_record_from_the_intermediate_location_is_discovered(self):
+        r1 = self.create(self.old, "first location")
+        self.move(self.old, self.mid)
+        r2 = self.create(self.mid, "second location")
+        self.move(self.mid, self.new)
+
+        resolved = state.resolve_current(self.root, self.new)
+        self.assertEqual("ambiguous", resolved["outcome"])
+        self.assertEqual({r1["id"], r2["id"]}, {item["id"] for item in resolved["candidates"]})
+
+        self.complete(r1)
+        resolved = state.resolve_current(self.root, self.new)
+        self.assertEqual("current", resolved["outcome"])
+        self.assertEqual(r2["id"], resolved["record"]["id"])
+        self.assertFalse(resolved["workspace_match"])
+
+    def test_intermediate_subdirectory_maps_to_the_same_subdirectory(self):
+        # A link needs a record under the previous identity; finished history suffices.
+        self.complete(self.create(self.old, "first location"))
+        self.move(self.old, self.mid)
+        record = self.create(self.mid / "sub", "module work")
+        self.move(self.mid, self.new)
+
+        resolved = state.resolve_current(self.root, self.new / "sub")
+        self.assertEqual("current", resolved["outcome"])
+        self.assertEqual(record["id"], resolved["record"]["id"])
+        self.assertFalse(resolved["workspace_match"])
+        self.assertEqual("none", state.resolve_current(self.root, self.new)["outcome"])
+
+    def test_record_of_the_current_checkout_stays_out_of_a_sibling_worktree(self):
+        worktree = self.base / "new-feature"
+        self.git(self.new, "worktree", "add", str(worktree), "-b", "feature", "HEAD")
+        r1 = self.create(self.old, "first location")
+        self.move(self.old, self.mid)
+        r2 = self.create(self.mid, "second location")
+        self.move(self.mid, self.new)
+        self.complete(r1)
+        self.complete(r2)
+        r3 = self.create(self.new, "current location")
+
+        at_new = state.resolve_current(self.root, self.new)
+        self.assertEqual(r3["id"], at_new["record"]["id"])
+        self.assertTrue(at_new["workspace_match"])
+        # r3 resolves to the same oldest key, but it was recorded by the primary
+        # checkout under this repository's current key, not by a previous location.
+        self.assertEqual("none", state.resolve_current(self.root, worktree)["outcome"])
+
+
 if __name__ == "__main__":
     unittest.main()

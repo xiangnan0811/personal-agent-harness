@@ -180,6 +180,7 @@ class InstallOmpTests(unittest.TestCase):
         (home / "RULES.md").write_bytes(preserved["RULES.md"])
         source = Path(temporary.name) / "source"
         shutil.copytree(ROOT / "src", source / "src", ignore=shutil.ignore_patterns("__pycache__"))
+        shutil.copytree(ROOT / "harness", source / "harness")
         block = source / "src/omp/agents-blocks/personal-agent-harness.md"
         block.write_bytes(block.read_bytes() + b"\nFixture upgrade marker.\n")
         upgrade = install_omp.build_plan(home, source)

@@ -72,6 +72,30 @@ def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -
     return violations
 
 
+def codex_syntax_violations(text: str, skill_names) -> list[str]:
+    """Return Codex-only `$skill`/`$CODEX_HOME` references in non-Codex text."""
+    names = set(skill_names)
+    found = sorted({match for match in re.findall(r"\$([a-z0-9]+(?:-[a-z0-9]+)*)", text)
+                    if match in names})
+    violations = [f"${name}" for name in found]
+    if "$CODEX_HOME" in text:
+        violations.append("$CODEX_HOME")
+    return violations
+
+
+def unqualified_reference_paths(text: str) -> list[str]:
+    """Return `references/*.md` paths in an entrypoint that do not name their skill."""
+    bare = []
+    for match in re.finditer(r"references/[A-Za-z0-9._-]+\.md", text):
+        before = text[:match.start()]
+        after = text[match.end():match.end() + 30]
+        qualified = (before.endswith("work-governance/")
+                     or re.match(r"`?\s+in\s+`?work-governance\b", after))
+        if not qualified:
+            bare.append(match.group(0))
+    return bare
+
+
 def validate_skill(path: Path, expected_name: str) -> str:
     if path.is_symlink() or not path.is_file():
         fail(f"Missing or linked skill entrypoint: {path}")
@@ -112,12 +136,17 @@ def validate_skill_catalog(root: Path, manifest: dict) -> dict[str, str]:
         metadata = source / "agents/openai.yaml"
         frontmatter = catalog[name].split("---", 2)[1]
         explicit = bool(re.search(r"(?m)^disable-model-invocation:\s*true\s*$", frontmatter))
-        if explicit or metadata.exists():
-            if not metadata.is_file():
-                fail(f"Missing invocation metadata: {metadata}")
-            policy = re.findall(r"(?m)^\s+allow_implicit_invocation:\s*(true|false)\s*$", read(metadata))
-            if policy != ["false" if explicit else "true"]:
-                fail(f"Inconsistent invocation metadata: {metadata}")
+        if metadata.is_symlink() or not metadata.is_file():
+            fail(f"Missing invocation metadata: {metadata}")
+        metadata_text = read(metadata)
+        policy = re.findall(r"(?m)^\s+allow_implicit_invocation:\s*(true|false)\s*$", metadata_text)
+        if policy != ["false" if explicit else "true"]:
+            fail(f"Inconsistent invocation metadata: {metadata}")
+        required_interface = ["display_name", "short_description"] + (["default_prompt"] if explicit else [])
+        if not re.search(r"(?m)^interface:\s*$", metadata_text) or any(
+                not re.search(rf'(?m)^\s+{field}:\s*"[^"]+"\s*$', metadata_text)
+                for field in required_interface):
+            fail(f"Incomplete interface metadata: {metadata}")
     actual = {path.name for path in skills_root.iterdir() if path.is_dir() or path.is_symlink()}
     if actual != set(catalog):
         fail(f"Source/catalog skill mismatch: {sorted(actual ^ set(catalog))}")
@@ -172,7 +201,12 @@ def main() -> int:
     pi_manifest = json.loads(read(PI_MANIFEST))
     claude_manifest = json.loads(read(CLAUDE_MANIFEST))
     from install_codex import CLAUDE_MANUAL_BLOCK, _validate_manifest
-    _validate_manifest(claude_manifest, platform="claude")
+    for platform, payload in (("codex", manifest), ("omp", omp_manifest), ("agy", agy_manifest),
+                              ("pi", pi_manifest), ("claude", claude_manifest)):
+        try:
+            _validate_manifest(payload, platform=platform)
+        except Exception as exc:
+            fail(f"Invalid {platform} manifest: {exc}")
     if (claude_manifest.get("harness_version") != manifest["harness_version"]
             or claude_manifest.get("managed_directories") != manifest["managed_directories"]):
         fail("Claude Code manifest must share the canonical version and skill mappings")
@@ -220,12 +254,25 @@ def main() -> int:
         violations = platform_review_rule_violations(ROOT, platform, payload)
         if violations:
             fail("; ".join(violations))
-    if "$work-governance" in omp_rule or "$CODEX_HOME" in omp_rule:
-        fail("OMP rules must not use Codex skill-reference syntax")
-    if "$work-governance" in agy_rule or "$CODEX_HOME" in agy_rule:
-        fail("AGY rules must not use Codex skill-reference syntax")
-    if "$work-governance" in pi_rule or "$CODEX_HOME" in pi_rule:
-        fail("Pi rules must not use Codex skill-reference syntax")
+    claude_rule = read(ROOT / CLAUDE_BLOCK_SOURCE)
+    shared_texts = {
+        path.relative_to(ROOT).as_posix(): read(path)
+        for path in sorted((ROOT / "src/codex/skills").rglob("*.md"))
+        if "matt-skills" not in path.relative_to(ROOT).parts
+    }
+    for label, text in (("OMP", omp_rule), ("AGY", agy_rule), ("Pi", pi_rule),
+                        ("Claude Code", claude_rule), *shared_texts.items()):
+        violations = codex_syntax_violations(text, catalog.keys())
+        if violations:
+            fail(f"{label} must not use Codex skill-reference syntax: {', '.join(violations)}")
+    entry_rules = {
+        "Codex": read(ROOT / "src/codex/agents-blocks/work-governance.md"),
+        "OMP": omp_rule, "AGY": agy_rule, "Pi": pi_rule, "Claude Code": claude_rule,
+    }
+    for label, text in entry_rules.items():
+        bare = unqualified_reference_paths(text)
+        if bare:
+            fail(f"{label} entrypoint references must name their skill: {', '.join(bare)}")
 
     excluded = set(manifest["excluded_targets"])
     if not {
@@ -250,6 +297,10 @@ def main() -> int:
     if not {"settings.json", "auth.json", "trust.json", "sessions",
             "extensions", "npm", "agents"}.issubset(pi_manifest["excluded_targets"]):
         fail("User-maintained Pi agent-directory exclusions are missing")
+
+    if not {"settings.json", "settings.local.json", "agents", "commands", "projects",
+            "plugins", "hooks", "tasks", "backups"}.issubset(claude_manifest["excluded_targets"]):
+        fail("User-maintained Claude Code exclusions are missing")
 
     scenarios = json.loads(read(LIVE_SCENARIOS))
     scenario_ids = [item["id"] for item in scenarios.get("scenarios", [])]

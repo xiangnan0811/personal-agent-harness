@@ -7,11 +7,14 @@ disable-model-invocation: true
 # PAH Implement
 
 Carry the approved conversation, specification or tickets. Validate the current
-workspace, candidate and authorization. Preserve settled decisions.
+workspace, candidate and authorization. Preserve settled decisions. When project
+authority, checks or relevant prior decisions are not in context, use
+`project-adapter` or `project-memory` before choosing.
 
-For a whole specification, read the approved scope and existing tickets. Use
+For a whole specification, read the approved scope. When tickets exist or
+slicing is requested, use
 [ticket slicing](../work-governance/references/ticket-slicing.md) to validate the
-dependency graph. Follow [execution](../work-governance/references/execution.md)
+dependency graph; otherwise implement the spec directly. Follow [execution](../work-governance/references/execution.md)
 for the ready frontier, authorized dispatch and sequential fallback. The main
 session owns integration and coverage of all required slices.
 

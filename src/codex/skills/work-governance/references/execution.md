@@ -123,7 +123,7 @@ follow their host tool's native placement convention and remain strictly
 read-only to other tools; all other authorized temporary plans, process notes,
 reports, scripts, screenshots, and build/test outputs follow
 [development scratch](development-scratch.md).
-Recovery and explicit handoffs follow [private state](private-state.md), not
-scratch; do not create a task record just to export a handoff. Existing durable
+Recovery follows [private state](private-state.md) and explicit handoffs follow
+the handoff method (`handoff.md`), not scratch; do not create a task record just to export a handoff. Existing durable
 contracts are not disposable process artifacts. Source work never authorizes
 consumer installation, personal configuration or remote publication.

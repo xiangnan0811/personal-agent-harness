@@ -1,2 +1,5 @@
+interface:
+  display_name: "PAH PR"
+  short_description: "Draft pull request descriptions from evidence"
 policy:
   allow_implicit_invocation: true

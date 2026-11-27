@@ -18,6 +18,7 @@ from typing import Any
 
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
+PLATFORM = "agy"
 MANIFEST_PATH = REPO_ROOT / "harness" / "agy-manifest.json"
 STATE_NAME = ".personal-agent-harness-state.json"
 TRANSACTION_NAME = ".personal-agent-harness-transaction.json"
@@ -48,31 +49,21 @@ ic = _load_codex_installer()
 InstallError = ic.InstallError
 
 
-def _manifest() -> dict[str, Any]:
-    value = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
-    if value.get("platform") != "agy" or value.get("schema_version") != 1:
-        raise InstallError("Unsupported AGY harness manifest")
-    ic._parse_semver(value.get("harness_version"), "manifest harness_version")
-    if not isinstance(value.get("managed_directories"), list) or not value["managed_directories"]:
-        raise InstallError("Invalid AGY managed_directories")
-    if not isinstance(value.get("managed_blocks"), list) or not value["managed_blocks"]:
-        raise InstallError("Invalid AGY managed_blocks")
-    ignored = value.get("ignored_source_names") or []
-    if not isinstance(ignored, list) or any(
-        not isinstance(name, str) or not name or "/" in name or "\\" in name or name in {".", ".."}
-        for name in ignored
-    ):
-        raise InstallError("Invalid AGY ignored_source_names")
-    exclusions = value.get("excluded_targets") or []
-    if not isinstance(exclusions, list):
-        raise InstallError("Invalid AGY excluded_targets")
-    ic.validate_install_layout(
-        directory_targets=[item["target"] for item in value["managed_directories"]],
-        file_targets=[item["target"] for item in value["managed_blocks"]],
-        exclusions=exclusions,
-        reserved={STATE_NAME, TRANSACTION_NAME, ic.BACKUP_DIR_NAME, ic.LOCK_NAME},
-    )
-    return value
+def _manifest(repo_root: Path | None = None) -> dict[str, Any]:
+    """Load the validated manifest of repo_root, or of this installer's checkout."""
+    path = MANIFEST_PATH
+    if repo_root is not None and ic._lexical_absolute(repo_root) != ic._lexical_absolute(REPO_ROOT):
+        path = ic._lexical_absolute(repo_root) / "harness" / f"{PLATFORM}-manifest.json"
+    return ic._validate_manifest(ic._read_json(path), platform=PLATFORM)
+
+
+def _backup_manifest(metadata: dict[str, Any]) -> dict[str, Any]:
+    stored = metadata.get("manifest")
+    if stored is None:
+        return _manifest()
+    if not isinstance(stored, dict):
+        raise InstallError("Invalid backup manifest")
+    return ic._validate_manifest(stored, platform=PLATFORM)
 
 
 def _source_ignores(manifest: dict[str, Any] | None = None) -> set[str]:
@@ -184,6 +175,13 @@ def _parked_dir(home: Path, action: dict[str, Any]) -> Path | None:
     return parked if parked.exists() else None
 
 
+def _reject_parked_directories(home: Path, actions: list[dict[str, Any]]) -> None:
+    for action in actions:
+        parked = _parked_dir(home, action)
+        if parked is not None:
+            raise InstallError(f"Pre-existing temporary directory; no transaction started: {parked}")
+
+
 def _block_end(action: dict[str, Any], manifest: dict[str, Any] | None = None) -> str | None:
     end = action.get("end")
     if isinstance(end, str) and end:
@@ -280,59 +278,16 @@ def _load_state(home: Path) -> dict[str, Any] | None:
     return _validate_state(value, path)
 
 
-def _installed_platform(state: dict[str, Any] | None) -> str | None:
-    """Return the platform recorded by the state's backup, if any."""
-    if not state:
-        return None
-    backup = state.get("last_backup")
-    if not isinstance(backup, str) or not backup:
-        return None
-    backup_path = ic._lexical_absolute(Path(backup))
-    for name in ("metadata.json", "backup.json"):
-        metadata_path = backup_path / name
-        if not metadata_path.is_file():
-            continue
-        manifest = ic._read_json(metadata_path).get("manifest")
-        if not isinstance(manifest, dict):
-            continue
-        recorded = manifest.get("platform")
-        if isinstance(recorded, str):
-            return recorded
-    return None
+def _owned_state(home: Path) -> dict[str, Any] | None:
+    """Attribute the home before validating state so foreign homes report their owner."""
+    path = _state_path(home)
+    raw = ic._read_json(path) if path.exists() else None
+    ic._require_owned_home(home, raw, PLATFORM)
+    return None if raw is None else _validate_state(raw, path)
 
 
 def _managed_block_platform(home: Path) -> str | None:
-    """Identify another platform from a recognizable managed block body."""
-    for item in _manifest()["managed_blocks"]:
-        target = ic._safe_target(home, item["target"])
-        if not target.is_file():
-            continue
-        located = ic._locate_block(
-            ic._read_text_or_empty(target), item["begin"], item["end"],
-        )
-        if located is None:
-            continue
-        if (
-            "OMP Planner" in located.text
-            or "OMP's native Plan" in located.text
-            or "for OMP orchestration" in located.text
-        ):
-            return "omp"
-        if (
-            "Preserve built-in AGY skills" in located.text
-            or "AGY CLI diagnostics" in located.text
-        ):
-            return "agy"
-        if (
-            "Pi ships without a mandatory Plan mode" in located.text
-            or "Pi's built-in tools" in located.text
-        ):
-            return "pi"
-    return None
-
-
-_PLATFORM_LABELS = {"codex": "Codex", "omp": "OMP", "agy": "AGY", "pi": "Pi"}
-_OWN_PLATFORM = "agy"
+    return ic._managed_block_platform(home)
 
 
 def _platform_from_manifest(manifest: Any) -> str | None:
@@ -342,39 +297,10 @@ def _platform_from_manifest(manifest: Any) -> str | None:
     return platform if isinstance(platform, str) else None
 
 
-def _require_owned_home(home: Path, state: dict[str, Any] | None) -> None:
-    """Refuse homes owned by another platform or with unattributable state."""
-    owner = _installed_platform(state) or _managed_block_platform(home)
-    if owner is None and state is not None:
-        raise InstallError(
-            "Existing harness state does not identify its platform and the managed block "
-            "is not recognizable; refusing to modify this agent home. Restore the recorded "
-            "backup or use a separate agent home."
-        )
-    if owner is not None and owner != _OWN_PLATFORM:
-        raise InstallError(
-            f"Agent home is already managed by the {_PLATFORM_LABELS.get(owner, owner)} harness; "
-            "refusing to modify another platform's installation. Use a separate agent home."
-        )
-
-
 def _validate_state(value: dict[str, Any], path: Path) -> dict[str, Any]:
     if not isinstance(value, dict):
         raise InstallError(f"Invalid AGY installation state: {path}")
-    version = value.get("schema_version")
-    if type(version) is not int or version not in {1, 2}:
-        raise InstallError(f"Unsupported AGY installation state: {path}")
-    fields = {"schema_version", "harness_version", "installed_at", "source_repo",
-              "directories", "blocks", "last_backup"}
-    if version == 2:
-        fields.add("skipped_skills")
-        ic.validate_skipped_skills(value.get("skipped_skills"))
-    if set(value) != fields:
-        raise InstallError(f"Invalid AGY installation state fields: {path}")
-    ic._parse_semver(value["harness_version"], "installation state harness_version")
-    ic._validate_hash_map(value["directories"], "directories", relative_keys=True)
-    ic._validate_hash_map(value["blocks"], "blocks", relative_keys=False)
-    return value
+    return ic._validate_state(value, path, platform=PLATFORM)
 
 
 def _block_key(item: dict[str, Any]) -> str:
@@ -399,10 +325,9 @@ def build_plan(
     home = _validate_home(home)
     if not _in_transaction:
         _ensure_idle(home)
-    manifest = _manifest()
-    state = _load_state(home)
-    _require_owned_home(home, state)
-    skipped_skills = ic.resolve_skipped_skills(manifest, state, skipped_skills, platform="agy")
+    manifest = _manifest(repo_root)
+    state = _owned_state(home)
+    skipped_skills = ic.resolve_skipped_skills(manifest, state, skipped_skills, platform=PLATFORM)
     manifest = ic.select_skill_manifest(manifest, skipped_skills)
     if state is not None and ic._compare_semver(state["harness_version"], manifest["harness_version"]) > 0:
         raise InstallError(
@@ -464,7 +389,7 @@ def build_plan(
             "skipped_skills": skipped_skills,
             "home": str(home.resolve()),
             "actions": actions,
-            "manifest_digest": ic._sha256(MANIFEST_PATH.read_bytes()),
+            "manifest_digest": ic._sha256(ic._json_bytes(manifest)),
             "state_digest": ic._sha256(json.dumps(state, sort_keys=True, separators=(",", ":")).encode())
             if state
             else None,
@@ -545,7 +470,10 @@ def _retired_block_end(
     backup = state.get("last_backup")
     if not backup:
         return None
-    metadata_path = ic._lexical_absolute(Path(backup)) / "metadata.json"
+    try:
+        metadata_path = ic._validated_backup_root(home, Path(backup), platform=PLATFORM) / "metadata.json"
+    except InstallError:
+        return None
     if not metadata_path.is_file():
         return None
     metadata = ic._read_json(metadata_path)
@@ -588,7 +516,7 @@ def apply_plan(
         if any(action["status"] == "remove" for action in plan["actions"]) and not allow_removals:
             raise InstallError("Retired components require explicit --allow-removals")
         skipped_skills = plan["skipped_skills"]
-        manifest = ic.select_skill_manifest(_manifest(), skipped_skills)
+        manifest = ic.select_skill_manifest(_manifest(repo_root), skipped_skills)
         previous_state = _load_state(home)
         if (
             previous_state is not None
@@ -603,6 +531,7 @@ def apply_plan(
                 "harness_version": plan["harness_version"],
                 "unchanged": True,
             }
+        _reject_parked_directories(home, plan["actions"])
         backup = _unique_backup_dir(home)
         snapshot: dict[str, Any] = {"directories": {}, "blocks": {}, "created": []}
         for action in plan["actions"]:
@@ -678,6 +607,7 @@ def apply_plan(
                     ic._atomic_write(target, text.encode("utf-8"), preserve_mode=True)
             new_state = {
                 "schema_version": 2,
+                "platform": PLATFORM,
                 "skipped_skills": skipped_skills,
                 "harness_version": manifest["harness_version"],
                 "installed_at": datetime.now(UTC).isoformat(),
@@ -720,6 +650,7 @@ def apply_plan(
 
 def _verify_snapshot(backup: Path, metadata: dict[str, Any]) -> None:
     ic._verify_backup_integrity(backup, metadata)
+    _backup_manifest(metadata)
     if metadata.get("previous_state") is not None:
         _validate_state(metadata["previous_state"], backup / "metadata.json")
     snapshot = metadata.get("snapshot", {})
@@ -727,11 +658,12 @@ def _verify_snapshot(backup: Path, metadata: dict[str, Any]) -> None:
         if "mode" in block and (type(block["mode"]) is not int or not 0 <= block["mode"] <= 0o7777):
             raise InstallError("Invalid file mode in block backup")
     for relative, digest in snapshot.get("directories", {}).items():
-        stored = backup / "directories" / relative
+        stored = ic._validated_backup_source(backup, f"directories/{relative}")
         if ic._tree_hash(stored) != digest:
             raise InstallError(f"Backup directory is corrupt; current install was not modified: {relative}")
     for relative, digest in snapshot.get("files", {}).items():
-        stored = backup / "files" / relative
+        stored = backup / "files" / ic._validate_relative_path(relative, "backup file")
+        ic._assert_no_reparse_points(stored, "backup file")
         if not stored.is_file() or ic._sha256(stored.read_bytes()) != digest:
             raise InstallError(f"Backup file is corrupt; current install was not modified: {relative}")
 
@@ -863,8 +795,8 @@ def _rollback_actions(state: dict[str, Any], metadata: dict[str, Any], backup: P
 def _restore_backup(home: Path, backup: Path) -> None:
     metadata = ic._read_json(backup / "metadata.json")
     snapshot = metadata.get("snapshot", {})
-    manifest = metadata.get("manifest") or {}
     _verify_snapshot(backup, metadata)
+    manifest = _backup_manifest(metadata)
     ignores = _source_ignores(manifest)
     for relative in snapshot.get("created", []):
         _restore_created_target(home, backup, relative, manifest)
@@ -883,7 +815,6 @@ def _restore_backup(home: Path, backup: Path) -> None:
         old_text = stored.read_text(encoding="utf-8")
         target = ic._safe_target(home, relative)
         text = ic._read_text_or_empty(target)
-        manifest = metadata.get("manifest") or {}
         for item in manifest.get("managed_blocks", []):
             if item.get("target") != relative:
                 continue
@@ -911,19 +842,17 @@ def _restore_backup(home: Path, backup: Path) -> None:
 
 
 def rollback(home: Path) -> dict[str, Any]:
+    home = _validate_home(home)
     with ic.installation_lock(home):
-        home = _validate_home(home)
         _ensure_idle(home)
-        state = _load_state(home)
-        if state is None:
+        state = _owned_state(home)
+        if state is None or not state.get("last_backup"):
             raise InstallError("No AGY harness backup is available")
-        _require_owned_home(home, state)
-        if not state.get("last_backup"):
-            raise InstallError("No AGY harness backup is available")
-        backup = ic._lexical_absolute(Path(state["last_backup"]))
-        manifest = ic._read_json(backup / "metadata.json").get("manifest") or _manifest()
-        _installed_matches_state(home, state, manifest)
+        backup = ic._validated_backup_root(home, Path(state["last_backup"]), platform=PLATFORM)
+        ic._assert_no_reparse_points(backup / "metadata.json", "backup metadata")
         metadata = ic._read_json(backup / "metadata.json")
+        manifest = _backup_manifest(metadata)
+        _installed_matches_state(home, state, manifest)
         _verify_snapshot(backup, metadata)
         previous = metadata.get("previous_state")
         actions = _rollback_actions(state, metadata, backup)
@@ -932,6 +861,7 @@ def rollback(home: Path) -> dict[str, Any]:
                 raise InstallError(
                     f"Locally modified managed content will not be overwritten: {action['target']}"
                 )
+        _reject_parked_directories(home, actions)
         _write_transaction(home, backup, actions, restoring=True)
         try:
             _restore_backup(home, backup)
@@ -944,8 +874,8 @@ def rollback(home: Path) -> dict[str, Any]:
 
 
 def recover(home: Path) -> dict[str, Any]:
+    home = _validate_home(home)
     with ic.installation_lock(home):
-        home = _validate_home(home)
         path = _transaction_path(home)
         if not path.exists():
             raise InstallError("No unfinished installation transaction")
@@ -953,11 +883,16 @@ def recover(home: Path) -> dict[str, Any]:
         required = {"schema_version", "backup", "backup_digest", "actions"}
         if not required <= set(record) or record.get("schema_version") != 1:
             raise InstallError("Invalid transaction record")
+        transaction_owner = ic._transaction_owner(home, record)
+        if transaction_owner is not None and transaction_owner != PLATFORM:
+            raise ic._foreign_home_error(PLATFORM, transaction_owner)
         restoring = record.get("restoring") is True or record.get("phase") == "restore"
         committed_cleanup = not restoring and (
             record.get("committed") is True or record.get("phase") == "cleanup"
         )
         backup = ic._lexical_absolute(Path(record["backup"]))
+        if not committed_cleanup:
+            backup = ic._validated_backup_root(home, backup, platform=PLATFORM)
         metadata_path = backup / "metadata.json"
         # Never move a parked directory before confirming the restore source.
         if not committed_cleanup and not metadata_path.is_file():
@@ -965,13 +900,11 @@ def recover(home: Path) -> dict[str, Any]:
         if metadata_path.is_file() and ic._sha256(metadata_path.read_bytes()) != record["backup_digest"]:
             raise InstallError("Transaction backup changed")
         metadata = ic._read_json(metadata_path) if metadata_path.is_file() else {}
-        state = _load_state(home)
-        try:
-            state_owner = _installed_platform(state) or _managed_block_platform(home)
-        except (InstallError, OSError):
-            # An older backup referenced by the current state must not block
-            # recovery of this transaction; fall back to the managed block.
-            state_owner = _managed_block_platform(home)
+        state_path = _state_path(home)
+        state = ic._read_json(state_path) if state_path.exists() else None
+        # The current state's own backup may be damaged; that must not block
+        # recovery of this transaction, so unreadable backups identify nothing.
+        state_owner = ic._recorded_platform(home, state) or _managed_block_platform(home)
         if state is not None and state_owner is None and not committed_cleanup:
             if metadata.get("previous_state") != state:
                 raise InstallError(
@@ -995,11 +928,10 @@ def recover(home: Path) -> dict[str, Any]:
                 "Unfinished transaction does not identify its platform; refusing to recover. "
                 "Restore the recorded backup or use a separate agent home."
             )
-        if owner != "agy":
-            raise InstallError(
-                f"Agent home is already managed by the {_PLATFORM_LABELS.get(owner, owner)} harness; "
-                "refusing to modify another platform's installation. Use a separate agent home."
-            )
+        if owner != PLATFORM:
+            raise ic._foreign_home_error(PLATFORM, owner)
+        if state is not None:
+            _validate_state(state, state_path)
         if committed_cleanup:
             _finish_transaction(home)
             return {"recovered_from": record["backup"], "previous_version": None, "committed": True}
@@ -1007,7 +939,7 @@ def recover(home: Path) -> dict[str, Any]:
         if not isinstance(actions, list):
             raise InstallError("Invalid transaction actions")
         _verify_snapshot(backup, metadata)
-        manifest = metadata.get("manifest") or {}
+        manifest = _backup_manifest(metadata)
         created = metadata.get("snapshot", {}).get("created", ())
         for parked, live in _assert_recoverable(home, actions, manifest, created=created):
             ic.settle_parked_directory(backup, parked, live, preserve_names=_source_ignores(manifest))
@@ -1021,16 +953,7 @@ def recover(home: Path) -> dict[str, Any]:
 
 
 def _print_plan(plan: dict[str, Any]) -> None:
-    print(f"Plan ID: {plan['plan_id']}")
-    print(f"Harness version: {plan['harness_version']}")
-    print(f"AGY config directory: {plan['agy_home']}")
-    print(f"Skipped skills: {', '.join(plan['skipped_skills']) or '(none)'}")
-    ic.print_review_owner_transition(plan)
-    for action in plan["actions"]:
-        suffix = f" [{action['begin']}]" if action["kind"] == "block" else ""
-        if reason := action.get("reason"):
-            suffix += f" ({reason})"
-        print(f"- {action['status']:9} {action['kind']:9} {action['target']}{suffix}")
+    ic._print_plan(plan, platform=PLATFORM)
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -1039,6 +962,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--agy-home", type=Path, required=True, help="Native AGY config directory, usually ~/.gemini/config")
     parser.add_argument("--expected-plan")
     parser.add_argument("--adopt-existing", action="store_true")
+    parser.add_argument("--show-diff", action="store_true")
     parser.add_argument("--allow-removals", action="store_true")
     selection = parser.add_mutually_exclusive_group()
     selection.add_argument("--skip-skill", action="append", dest="skipped_skills", metavar="NAME")
@@ -1051,6 +975,9 @@ def main(argv: list[str] | None = None) -> int:
         if args.command == "plan":
             plan = build_plan(args.agy_home, skipped_skills=skipped_skills)
             _print_plan(plan)
+            if args.show_diff:
+                rendered = ic.render_diff(args.agy_home, plan, platform=PLATFORM)
+                print("\n" + (rendered if rendered else "No managed differences."))
         elif args.command == "apply":
             if not args.expected_plan:
                 parser.error("apply requires --expected-plan")

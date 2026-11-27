@@ -38,11 +38,16 @@ metadata. The installer does not migrate this private store.
 
 ## Lifecycle
 
-1. Run `current --project <path>` before creating state. Pass `--id` when known,
-   otherwise `--goal` plus the current workspace. The helper returns `current`,
-   `none`, or `ambiguous` with named candidates; it does not pick the newest
-   active record when more than one still matches, and it does not select a
-   record from another workspace when the current workspace has none. `--id`
+1. Run `current --project <path>` before creating state. Pass `--id` when known.
+   Otherwise run it without `--goal` and judge the returned candidates' goals,
+   scope and next action yourself: `--goal` is an exact-text filter, so a
+   reworded goal returns `none` and can lead to a duplicate record. The helper
+   returns `current`, `none`, or `ambiguous` with named candidates; it does not
+   pick the newest active record when more than one still matches, and it does
+   not select a record from another worktree or module path of the same
+   repository when the current workspace has none. After an explicit identity
+   link, records from the linked earlier locations at the same module path are
+   candidates. `--id`
    narrows the candidates and never bypasses those checks: a completed or
    cancelled id returns `inactive`, and an id recorded in another repository
    returns `other_project` with no record to resume. Read such a record with
@@ -135,33 +140,7 @@ preserve all record/extension bytes; authorized association remains locked.
 
 ## Explicit handoff storage
 
-Only on an explicit handoff request, use the installed work-governance
-`scripts/private_work_state.py export-handoff --project <project>` helper to
-exclusively create `<recovery-root>/handoffs/<unique-work-id>.md`, containing
-nonempty UTF-8 Markdown of at most 32 KiB supplied on stdin. The handoff
-method gives the invocation and content procedure. Reuse a record
-ID or reference only after verifying the same pending work and current workspace
-under the lifecycle lookup rules above; pass that verified ID with `--id`.
-Without a verified match, omit `--id` so the helper generates a fresh ID, and
-omit unrelated record references. The helper applies root safety preflight,
-never overwrites a handoff, and does not lock, prune, recover, create or update
-JSON task records. A failed or denied lookup is not evidence of no match.
-
-If the helper or lookup is missing or denied, or the target is unsafe or
-occupied, stop and report the concrete blocker. Do not fall back to Claude
-Write/Edit, shell redirection to the target, replacement rename or another
-unsafe primitive.
-A native equivalent is eligible only when its final-path no-clobber behavior
-and the full handoff contract are verified; ordinary Claude Write is not eligible.
-
-Carry the execution contract, exact current candidate/workspace evidence,
-pending action and authoritative source pointers, not transcripts or secrets.
-Process reports/tickets stay in scratch and are referenced rather than copied.
-Return the exact handoff path and a concise resume instruction; do not clear,
-compact or launch a session automatically.
-
-On pickup, validate current facts without reopening settled choices. Missing
-references are evidence gaps: rediscover facts or restore the needed artifact,
-never invent agreement. Pending handoffs survive scratch cleanup; record pruning
-does not sweep arbitrary handoff files. After successful pickup and no further
-need, authorized cleanup deletes only that explicitly owned handoff.
+Explicit handoffs live in `<recovery-root>/handoffs/` and follow the handoff
+method (`handoff.md` in these references) for export, record-ID reuse and pickup. The
+`export-handoff` helper never overwrites a handoff and never creates or updates
+JSON task records; record pruning never sweeps handoff files.

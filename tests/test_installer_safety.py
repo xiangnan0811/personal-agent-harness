@@ -1,15 +1,80 @@
 from __future__ import annotations
 
+import io
 import json
 import subprocess
 import sys
 import unittest
-from contextlib import contextmanager
+from contextlib import contextmanager, redirect_stderr, redirect_stdout
 from pathlib import Path
 from unittest.mock import patch
 
+from test_install_agy import install_agy
+from test_install_omp import install_omp
+from test_install_pi import install_pi
 from test_installer import install_codex as installer
 from windows_test_support import TemporaryDirectory
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+class PlatformInstaller:
+    """Drive one platform's public installer API against the repository payload."""
+
+    def __init__(self, platform, module=None):
+        self.platform = platform
+        self.module = module
+        self.error = installer.InstallError if module is None else module.InstallError
+        self.preserved = None if module is None else {"agents"}
+        self.label = installer.PLATFORM_LABELS[platform]
+        self.manifest = installer._load_manifest(ROOT, platform=platform)
+        self.entry = self.manifest["managed_blocks"][0]["target"]
+
+    def _call(self, name, *args, **kwargs):
+        if self.module is None:
+            return getattr(installer, name)(*args, platform=self.platform, **kwargs)
+        return getattr(self.module, name)(*args, **kwargs)
+
+    def plan(self, home, **kwargs):
+        return self._call("build_plan", home, ROOT, **kwargs)
+
+    def apply(self, home, **kwargs):
+        plan = self.plan(home, skipped_skills=kwargs.get("skipped_skills"))
+        return self._call("apply_plan", home, plan["plan_id"], repo_root=ROOT, **kwargs)
+
+    def rollback(self, home):
+        return self._call("rollback", home)
+
+    def recover(self, home):
+        return self._call("recover", home)
+
+    def cli(self, home, *args):
+        argv = [*args, f"--{self.platform}-home", str(home)]
+        out, err = io.StringIO(), io.StringIO()
+        with redirect_stdout(out), redirect_stderr(err):
+            if self.module is None:
+                code = installer.main(argv, platform=self.platform)
+            else:
+                code = self.module.main(argv)
+        return code, out.getvalue(), err.getvalue()
+
+    def write_entry_blocks(self, home):
+        """Write this platform's current entry blocks without installation state."""
+        for item in self.manifest["managed_blocks"]:
+            body = (ROOT / item["source"]).read_text(encoding="utf-8")
+            target = home / item["target"]
+            text = target.read_text(encoding="utf-8") if target.exists() else ""
+            target.write_text(installer._upsert_block(text, item, body), encoding="utf-8")
+
+
+PLATFORMS = (
+    PlatformInstaller("codex"),
+    PlatformInstaller("claude"),
+    PlatformInstaller("omp", install_omp),
+    PlatformInstaller("agy", install_agy),
+    PlatformInstaller("pi", install_pi),
+)
 
 
 class InstallerSafetyTests(unittest.TestCase):
@@ -484,6 +549,300 @@ i.rollback(Path(sys.argv[2]), Path(sys.argv[3]))
         self.assertEqual(previous, installer._load_state(self.home))
         self.assertEqual("1.0.0", (self.home / "skills/optional/SKILL.md").read_text())
         self.assertFalse((self.home / installer.TRANSACTION_NAME).exists())
+
+
+class CrossPlatformTransactionSafetyTests(unittest.TestCase):
+    """Behavior every installer must share, exercised through each public CLI module."""
+
+    SKILL = "skills/work-governance"
+
+    def setUp(self):
+        self.temp = TemporaryDirectory()
+        self.addCleanup(self.temp.cleanup)
+        self.base = Path(self.temp.name)
+
+    def installed_home(self, adapter, name=None):
+        home = self.base / (name or adapter.platform)
+        home.mkdir()
+        adapter.apply(home)
+        return home
+
+    def outdate_owned_skill(self, adapter, home):
+        """Make the installed skill look like an older owned release so a plan updates it."""
+        target = home / self.SKILL
+        skill = target / "SKILL.md"
+        skill.write_bytes(skill.read_bytes() + b"\nOlder release.\n")
+        state_path = home / installer.STATE_NAME
+        state = json.loads(state_path.read_text(encoding="utf-8"))
+        state["directories"][self.SKILL] = installer._tree_hash(target, adapter.preserved)
+        state_path.write_text(json.dumps(state), encoding="utf-8")
+
+    def park_foreign_directory(self, home):
+        parked = home / "skills/.work-governance.harness-previous"
+        (parked / "agents").mkdir(parents=True)
+        (parked / "agents/foreign.yaml").write_bytes(b"foreign agent\n")
+        (parked / "SKILL.md").write_bytes(b"foreign skill\n")
+        return parked
+
+    def backup_entries(self, home):
+        root = home / installer.BACKUP_DIR_NAME
+        return sorted(path.relative_to(root).as_posix() for path in root.rglob("*")) if root.exists() else []
+
+    def assert_parked_untouched(self, home, parked, backups, state):
+        self.assertEqual(b"foreign agent\n", (parked / "agents/foreign.yaml").read_bytes())
+        self.assertEqual(b"foreign skill\n", (parked / "SKILL.md").read_bytes())
+        self.assertFalse((home / self.SKILL / "agents/foreign.yaml").exists())
+        self.assertFalse((home / installer.TRANSACTION_NAME).exists())
+        self.assertEqual(backups, self.backup_entries(home))
+        self.assertFalse(any("interrupted-" in entry for entry in self.backup_entries(home)))
+        self.assertEqual(state, (home / installer.STATE_NAME).read_bytes())
+
+    def test_apply_refuses_preexisting_parked_directory_before_any_write(self):
+        for adapter in PLATFORMS:
+            with self.subTest(platform=adapter.platform):
+                home = self.installed_home(adapter)
+                self.outdate_owned_skill(adapter, home)
+                plan = adapter.plan(home)
+                self.assertEqual("update", next(a["status"] for a in plan["actions"] if a["target"] == self.SKILL))
+                parked = self.park_foreign_directory(home)
+                backups, state = self.backup_entries(home), (home / installer.STATE_NAME).read_bytes()
+                with self.assertRaisesRegex(adapter.error, "Pre-existing temporary directory"):
+                    adapter.apply(home)
+                self.assert_parked_untouched(home, parked, backups, state)
+
+    def test_rollback_refuses_preexisting_parked_directory_before_any_write(self):
+        for adapter in PLATFORMS:
+            with self.subTest(platform=adapter.platform):
+                home = self.installed_home(adapter)
+                parked = self.park_foreign_directory(home)
+                backups, state = self.backup_entries(home), (home / installer.STATE_NAME).read_bytes()
+                with self.assertRaisesRegex(adapter.error, "Pre-existing temporary directory"):
+                    adapter.rollback(home)
+                self.assert_parked_untouched(home, parked, backups, state)
+
+    def test_rollback_removes_created_entry_file_and_restores_existing_bytes(self):
+        originals = (None, b"user original\n", b"user original", b"user\r\n\r\noriginal\r\n", b"user\n\n")
+        for adapter in PLATFORMS:
+            for index, original in enumerate(originals):
+                with self.subTest(platform=adapter.platform, original=original):
+                    home = self.base / f"{adapter.platform}-entry-{index}"
+                    home.mkdir()
+                    entry = home / adapter.entry
+                    if original is not None:
+                        entry.write_bytes(original)
+                    adapter.apply(home)
+                    self.assertIn(adapter.manifest["managed_blocks"][0]["begin"].encode(), entry.read_bytes())
+                    adapter.rollback(home)
+                    if original is None:
+                        self.assertFalse(entry.exists())
+                    else:
+                        self.assertEqual(original, entry.read_bytes())
+
+    def test_rollback_keeps_text_added_after_the_block_on_its_own_line(self):
+        added = b"Always run tests.\n"
+        cases = ((None, added), (b"# My rules", b"# My rules\n" + added),
+                 (b"# My rules\n", b"# My rules\n" + added))
+        for adapter in PLATFORMS:
+            for index, (original, expected) in enumerate(cases):
+                with self.subTest(platform=adapter.platform, original=original):
+                    home = self.base / f"{adapter.platform}-appended-{index}"
+                    home.mkdir()
+                    entry = home / adapter.entry
+                    if original is not None:
+                        entry.write_bytes(original)
+                    adapter.apply(home)
+                    entry.write_bytes(entry.read_bytes() + added)
+                    adapter.rollback(home)
+                    self.assertEqual(expected, entry.read_bytes())
+
+    def test_codex_block_inserted_before_marker_rolls_back_exactly(self):
+        adapter = PLATFORMS[0]
+        for original in (b"<!-- general-work-governance:begin -->\nlocal\n",
+                         b"intro\n<!-- grill-with-docs:begin -->\nkeep\n<!-- grill-with-docs:end -->\n"):
+            with self.subTest(original=original):
+                home = self.base / f"codex-insert-{len(original)}"
+                home.mkdir()
+                entry = home / "AGENTS.md"
+                entry.write_bytes(original)
+                plan = adapter.plan(home)
+                adopt = any(a["status"] == "adopt" for a in plan["actions"])
+                adapter.apply(home, adopt_existing=adopt)
+                adapter.rollback(home)
+                self.assertEqual(original, entry.read_bytes())
+
+    def test_every_new_state_records_its_platform_and_legacy_state_stays_readable(self):
+        for adapter in PLATFORMS:
+            with self.subTest(platform=adapter.platform):
+                home = self.installed_home(adapter)
+                path = home / installer.STATE_NAME
+                state = json.loads(path.read_text(encoding="utf-8"))
+                self.assertEqual(adapter.platform, state["platform"])
+                if adapter.platform == "claude":
+                    continue
+                legacy = {key: value for key, value in state.items() if key != "platform"}
+                path.write_text(json.dumps(legacy), encoding="utf-8")
+                plan = adapter.plan(home)
+                self.assertTrue(all(a["status"] == "unchanged" for a in plan["actions"]))
+                adapter.rollback(home)
+                self.assertFalse(path.exists())
+
+    def test_cross_platform_homes_are_refused_with_owner_and_reader_names(self):
+        for owner in PLATFORMS:
+            state_home = self.installed_home(owner, f"{owner.platform}-owned")
+            backup = json.loads((state_home / installer.STATE_NAME).read_text(encoding="utf-8"))["last_backup"]
+            block_home = self.base / f"{owner.platform}-blocks"
+            block_home.mkdir()
+            owner.write_entry_blocks(block_home)
+            for reader in PLATFORMS:
+                if reader is owner:
+                    continue
+                expected = f"{reader.label} home is already managed by the {owner.label} harness"
+                for kind, home in (("state", state_home), ("block", block_home)):
+                    with self.subTest(owner=owner.platform, reader=reader.platform, home=kind):
+                        before = sorted(p.relative_to(home).as_posix() for p in home.rglob("*"))
+                        with self.assertRaisesRegex(reader.error, expected):
+                            reader.plan(home)
+                        if kind == "state":
+                            with self.assertRaisesRegex(reader.error, expected):
+                                reader.rollback(home)
+                        code, _, err = reader.cli(home, "plan")
+                        self.assertEqual(2, code)
+                        self.assertIn(expected, err)
+                        if reader.platform != "codex":
+                            self.assertNotIn("Codex home", err)
+                        after = sorted(p.relative_to(home).as_posix() for p in home.rglob("*")
+                                       if p.name != installer.LOCK_NAME)
+                        self.assertEqual([p for p in before if p != installer.LOCK_NAME], after)
+            transaction = state_home / installer.TRANSACTION_NAME
+            transaction.write_text(json.dumps({
+                "schema_version": 1, "backup": backup, "backup_digest": "0" * 64, "actions": [],
+            }), encoding="utf-8")
+            for reader in PLATFORMS:
+                if reader is owner:
+                    continue
+                with self.subTest(owner=owner.platform, reader=reader.platform, command="recover"):
+                    with self.assertRaisesRegex(
+                        reader.error, f"{reader.label} home is already managed by the {owner.label} harness",
+                    ):
+                        reader.recover(state_home)
+                    self.assertTrue(transaction.is_file())
+
+    def test_missing_home_reports_its_platform_for_every_command(self):
+        for adapter in PLATFORMS:
+            home = self.base / f"missing-{adapter.platform}"
+            for command in ("plan", "rollback", "recover"):
+                with self.subTest(platform=adapter.platform, command=command):
+                    code, _, err = adapter.cli(home, command)
+                    self.assertEqual(2, code)
+                    self.assertIn(f"{adapter.label} home is not a normal directory", err)
+                    if adapter.platform != "codex":
+                        self.assertNotIn("Codex home", err)
+                    self.assertFalse(home.exists())
+
+    def test_rollback_refuses_backup_outside_home_for_every_platform(self):
+        for adapter in PLATFORMS:
+            with self.subTest(platform=adapter.platform):
+                home = self.installed_home(adapter)
+                path = home / installer.STATE_NAME
+                state = json.loads(path.read_text(encoding="utf-8"))
+                outside = self.base / f"{adapter.platform}-outside-backup"
+                outside.mkdir()
+                state["last_backup"] = str(outside)
+                path.write_text(json.dumps(state), encoding="utf-8")
+                with self.assertRaisesRegex(adapter.error, f"outside {adapter.label} home"):
+                    adapter.rollback(home)
+
+    def test_plan_reads_the_manifest_of_the_supplied_source(self):
+        for adapter in PLATFORMS:
+            with self.subTest(platform=adapter.platform):
+                home = self.base / f"{adapter.platform}-source"
+                home.mkdir()
+                source = self.base / f"{adapter.platform}-checkout"
+                (source / "harness").mkdir(parents=True)
+                manifest = source / "harness" / installer.MANIFEST_NAMES[adapter.platform]
+                manifest.write_text("{", encoding="utf-8")
+                with self.assertRaisesRegex(adapter.error, "Cannot read JSON file"):
+                    adapter._call("build_plan", home, source)
+
+    def test_all_manifests_validate_and_reject_unsafe_preserved_names(self):
+        for adapter in PLATFORMS:
+            with self.subTest(platform=adapter.platform):
+                manifest = installer._load_manifest(ROOT, platform=adapter.platform)
+                self.assertEqual(adapter.preserved is not None, "ignored_source_names" in manifest)
+                for names in ("agents", [""], ["a/b"], [".."], ["agents", "agents"], [1]):
+                    broken = {**manifest, "ignored_source_names": names}
+                    with self.assertRaises(installer.InstallError):
+                        installer._validate_manifest(broken, platform=adapter.platform)
+
+    def test_show_diff_preserves_user_agents_and_lists_updates(self):
+        for adapter in PLATFORMS[2:]:
+            with self.subTest(platform=adapter.platform):
+                home = self.installed_home(adapter)
+                custom = home / self.SKILL / "agents/custom.yaml"
+                custom.parent.mkdir()
+                custom.write_bytes(b"keep: true\n")
+                self.outdate_owned_skill(adapter, home)
+                code, out, err = adapter.cli(home, "plan", "--show-diff")
+                self.assertEqual(0, code, err)
+                self.assertIn(f"{adapter.label} home: ", out)
+                self.assertIn(f"--- {self.SKILL}/SKILL.md", out)
+                self.assertNotIn("custom.yaml", out)
+                self.assertNotIn("openai.yaml", out)
+                code, out, err = adapter.cli(self.installed_home(adapter, f"{adapter.platform}-clean"),
+                                             "plan", "--show-diff")
+                self.assertEqual(0, code, err)
+                self.assertIn("No managed differences.", out)
+
+    def test_shared_block_markers_recognize_current_and_historical_agy_wording(self):
+        block = install_agy._manifest()["managed_blocks"][0]
+        for wording in ("AGY App/CLI diagnostics", "AGY CLI diagnostics"):
+            with self.subTest(wording=wording):
+                home = self.base / wording.replace("/", "-").replace(" ", "-")
+                home.mkdir()
+                (home / "AGENTS.md").write_text(
+                    installer._block_text(block["begin"], block["end"], f"Use {wording}.\n"), encoding="utf-8",
+                )
+                self.assertEqual("agy", installer._managed_block_platform(home))
+                with self.assertRaisesRegex(install_omp.InstallError, "already managed by the AGY harness"):
+                    install_omp.build_plan(home, ROOT)
+
+
+class SkippedSkillBlockTests(unittest.TestCase):
+    GRILL = "<!-- grill-with-docs:begin -->"
+
+    def setUp(self):
+        temporary = TemporaryDirectory()
+        self.addCleanup(temporary.cleanup)
+        self.home = Path(temporary.name)
+        self.agents = self.home / "AGENTS.md"
+
+    def apply(self, skipped, **kwargs):
+        plan = installer.build_plan(self.home, ROOT, skipped_skills=skipped)
+        return installer.apply_plan(self.home, plan["plan_id"], repo_root=ROOT, skipped_skills=skipped, **kwargs)
+
+    def test_skipped_skill_block_is_not_installed(self):
+        manifest = installer.select_skill_manifest(installer._load_manifest(ROOT), ["grill-with-docs"])
+        self.assertNotIn(self.GRILL, [item["begin"] for item in manifest["managed_blocks"]])
+        self.apply(["grill-with-docs"])
+        self.assertNotIn(self.GRILL, self.agents.read_text(encoding="utf-8"))
+        self.assertIn("<!-- personal-harness:work-governance:begin -->", self.agents.read_text(encoding="utf-8"))
+        state = installer._load_state(self.home)
+        self.assertFalse(any(key.endswith(self.GRILL) for key in state["blocks"]))
+        self.assertTrue(all(a["status"] == "unchanged" for a in installer.build_plan(self.home, ROOT)["actions"]))
+
+    def test_upgrade_with_skip_retires_existing_block_and_rolls_back(self):
+        self.apply([])
+        installed = self.agents.read_bytes()
+        plan = installer.build_plan(self.home, ROOT, skipped_skills=["grill-with-docs"])
+        retired = [a for a in plan["actions"] if a["kind"] == "block" and a["status"] == "remove"]
+        self.assertEqual([self.GRILL], [a["begin"] for a in retired])
+        with self.assertRaisesRegex(installer.InstallError, "allow-removals"):
+            self.apply(["grill-with-docs"])
+        self.apply(["grill-with-docs"], allow_removals=True)
+        self.assertNotIn(self.GRILL, self.agents.read_text(encoding="utf-8"))
+        self.assertFalse((self.home / "skills/grill-with-docs").exists())
+        installer.rollback(self.home)
+        self.assertEqual(installed, self.agents.read_bytes())
 
 
 if __name__ == "__main__":

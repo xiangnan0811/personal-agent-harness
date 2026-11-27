@@ -64,6 +64,11 @@ AUTHORITY_DIRECTORIES = (
     "docs/contracts",
 )
 SKIP_AUTHORITY_NAMES = {"readme.md", "readme.rst", "readme.txt"}
+LINK_HINT = (
+    "Profiles stored under a remote or root-commit key are not this checkout's profile. "
+    "Preview the association with link_identity.py --kind adapter --project <path> "
+    "--previous-key <previous_key>, then re-run with --apply --expected-key <project_key>."
+)
 BUILD_CANDIDATES = (
     "pyproject.toml",
     "pytest.ini",
@@ -641,6 +646,7 @@ def discover(
                 "outcome": "needs_link",
                 "previous_key": key,
                 "profile": None,
+                "hint": LINK_HINT,
             }
         path = _record_path(root, key)
         if not path.exists():
@@ -680,6 +686,7 @@ def show(state_root: Path, project: Path, *, explicit_id: str | None = None) -> 
             "outcome": "needs_link",
             "previous_key": key,
             "profile": None,
+            "hint": LINK_HINT,
         }
     profile = _read_profile(_record_path(root, key), identity.git_root, key)
     if profile is None:
@@ -690,6 +697,7 @@ def show(state_root: Path, project: Path, *, explicit_id: str | None = None) -> 
                     "outcome": "needs_link",
                     "previous_key": previous_key,
                     "profile": None,
+                    "hint": LINK_HINT,
                 }
     return {
         "status": "ok",

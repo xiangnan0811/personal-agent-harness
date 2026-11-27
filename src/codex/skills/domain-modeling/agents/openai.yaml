@@ -1,2 +1,5 @@
+interface:
+  display_name: "Domain Modeling"
+  short_description: "Clarify domain terms and lasting decisions"
 policy:
   allow_implicit_invocation: true

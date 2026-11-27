@@ -44,7 +44,12 @@ Label manual consumption separately from native loading.
 These are agent procedures; the installers do not analyze or rewrite project files.
 
 For changed skill names, inspect the plan and use the legacy entrypoint map for
-project references. Required review moves from `independent-review` or PAH
+project references. Shared project instructions such as `AGENTS.md` are read by
+every tool the project uses. Before renaming skill or command references there,
+check the PAH version in each other tool home the project relies on (its
+`.personal-agent-harness-state.json`); if any still has the old names, recommend
+upgrading those homes together and keep the shared references unchanged until
+the user decides, reporting the mismatch as unresolved. Required review moves from `independent-review` or PAH
 `code-review` to `pah-review`. An old optional review exclusion expires.
 A saved `pr` exclusion carries over to `pah-pr`. A saved exclusion of both old implementation
 entrypoints keeps `pah-implement` excluded. Explicit selections override saved

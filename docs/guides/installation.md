@@ -141,15 +141,20 @@ retires PAH-owned `code-review` and `pr`, preserves a saved PR exclusion,
 and omits Codex's `agents/` descriptors from the new Claude payloads.
 In Claude Code 2.1.332 a personal skill named `code-review` takes the bundled
 command's place. Check the active profile's slash menu for the native review
-and PAH entries. For an explicit-only workflow such as `grill-with-docs`,
-type `/grill-with-docs` to invoke it. [Claude Code skill precedence and invocation](https://code.claude.com/docs/en/skills)
+and PAH entries. Invoke an explicit-only workflow such as `grill-with-docs`
+with `/grill-with-docs`, or ask for it plainly in your own words ("stress-test
+this design", "hand this off"); Claude then reads the installed `SKILL.md` and
+follows it. The model never starts these workflows on its own. [Claude Code skill precedence and invocation](https://code.claude.com/docs/en/skills)
 
 Claude Code can discover and invoke a user skill while its native working-directory
-permissions still block `Read` on supporting files in the skill home. When a
-needed read is denied, approve that read interactively or use a session-scoped
-`--add-dir` for the needed skill directory with read-only tools in an authorized
-non-interactive check. Keep the active permission policy and record any missing
-reference. The installer does not grant file access.
+permissions still block `Read` on supporting files in the skill home, including
+the `SKILL.md` it reads for a plain-language explicit request. To avoid repeated
+prompts, allow read-only access in your own settings, for example
+`"permissions": {"allow": ["Read(~/.claude/skills/**)"]}` in
+`~/.claude/settings.json` (adjust the path for `CLAUDE_CONFIG_DIR`). Otherwise
+approve the read interactively, or use a session-scoped `--add-dir` for the
+needed skill directory in an authorized non-interactive check. The installer
+does not grant file access.
 
 ### OMP
 
@@ -158,11 +163,15 @@ OMP native user context is `$PI_CODING_AGENT_DIR/AGENTS.md`, conventionally
 `~/.omp/agent/skills/<name>/SKILL.md`. The installer copies skills and inserts
 one marked block into the agent-home `AGENTS.md`. It does not edit `RULES.md`,
 `WATCHDOG.md`, `references/ORCHESTRATION.md`, `config.yml` or custom agents,
-disable the Codex discovery provider, or delete `~/.codex`.
+disable the Codex discovery provider, or delete `~/.codex`. Pi reads the same
+`PI_CODING_AGENT_DIR` variable, so when you use both OMP and Pi, do not export it
+globally; pass `--omp-home` and `--pi-home` explicitly.
 
 A named profile uses `--omp-home` pointing at that profile's `agent` directory.
-Do not point OMP at a Pi, AGY, or Codex home; the installer and recovery
-commands reject a home recorded by another platform instead of replacing its
+Do not point OMP at a Pi, AGY, or Codex home. All five installers and their
+recovery commands refuse a home owned by another platform, recognized from its
+state, its backup or only its managed entry block, and report
+"`<X> home is already managed by the <Y> harness`" instead of replacing the
 managed entrypoint.
 
 The [manual Planner setup](omp-planning.md) configures its own model/effort and
@@ -215,7 +224,8 @@ block into `~/.gemini/config/AGENTS.md`. It does not edit `config.json`,
 `settings.json`, `mcp_config.json`, `hooks.json`, `plugins.json`, `skills.json`,
 `rules/`, `plugins/`, or `agents/`, and preserves built-in AGY skills and slash
 commands. Do not point AGY at a Pi, OMP, or Codex home; the installer and
-recovery commands reject a home recorded by another platform.
+recovery commands refuse a home owned by another platform, including one that
+holds only another platform's managed entry block.
 
 Linux/macOS:
 
@@ -280,9 +290,10 @@ and [changelog](https://antigravity.google/docs/changelog).
 > **Note (Antigravity IDE):** The standalone VS Code-based Antigravity IDE
 > shares `~/.gemini/config/skills/`, while Google's IDE rules documentation
 > lists `~/.gemini/AGENTS.md`, `~/.gemini/GEMINI.md`, and
-> `~/.gemini/config/rules/*.md` without explicitly listing
-> `~/.gemini/config/AGENTS.md`. If you use Antigravity IDE, verify global rule
-> loading in a fresh session separately.
+> `~/.gemini/config/rules/*.md` as its global rules, without
+> `~/.gemini/config/AGENTS.md`, so the PAH block is not documented to load
+> there. If you use Antigravity IDE, verify global rule loading in a fresh
+> session separately.
 
 Native `/plan` (and CLI `--mode plan`) artifacts follow AGY conventions (such as
 `<appDataDir>/brain/<conversation-id>/`) and keep App Artifact Review / `Proceed`
@@ -294,8 +305,11 @@ nor Antigravity App's **New worktree mode** substitutes for the repository-local
 `.worktrees/<safe-name>` policy without an explicit user or project override
 (create the worktree with `git worktree add` and add/open that folder in the App
 Project, or pass `--add-dir` in CLI). In multi-folder App Projects, pass the
-intended repository explicitly with `--project` to PAH helpers. Under the App's
-Default/Auto terminal sandbox, distinguish two failure modes: if the sandbox
+intended repository explicitly with `--project` to PAH helpers. The terminal
+sandbox (App Default/Auto; CLI `--sandbox` or Auto) mounts `read_file`-allowed
+paths read-only; grant it in App Permissions or in `permissions.allow` of
+`~/.gemini/antigravity-cli/settings.json`. Under the sandbox, distinguish two
+failure modes: if the sandbox
 cannot read or execute installed helper scripts under
 `~/.gemini/config/skills/.../scripts/`, changing `--state-root` cannot launch
 the script—use an explicit permission grant (such as `read_file` on the skills
@@ -447,7 +461,11 @@ recorded mode. A new managed instruction file defaults to `0600`.
 
 Recovery requires intact backup metadata before it moves an interrupted
 `.harness-previous` directory. If the metadata is missing or damaged, restore the
-backup first; the command fails without relocating the parked directory. An
+backup first; the command fails without relocating the parked directory. A
+`.harness-previous` directory that no recorded transaction owns is never
+claimed: apply and rollback on every installer refuse it ("Pre-existing
+temporary directory; no transaction started") before creating any backup or
+transaction, leaving it for you to inspect. An
 interrupted historical cross-platform apply or rollback can be recovered when
 the transaction's recorded previous state equals the current state; only the
 installer owning that transaction may do so. The usual backup integrity and
@@ -467,8 +485,12 @@ and state value, including its selection and original schema (possibly schema 1)
 An unchanged apply does not replace the last useful rollback point. Restoration
 also guards retired targets: a replacement file, link, or directory, even an empty
 one, makes rollback refuse rather than overwrite a newly installed provider.
-Interrupted-rollback recovery enforces these occupancy/edit guards too. OMP,
-AGY, and Pi restore managed blocks without changing unrelated text.
+Interrupted-rollback recovery enforces these occupancy/edit guards too. All
+installers restore managed blocks without changing unrelated text: an instruction
+file that existed before installation returns byte-for-byte (for installs made by
+0.11.5 or later), and one the installer created is removed once only whitespace
+remains. Every installer supports `plan --show-diff`; on OMP, AGY and Pi,
+user-owned `agents/` entries inside managed skills never appear as deletions.
 
 ```sh
 python3 scripts/install_codex.py rollback --codex-home "$HOME/.codex"
@@ -493,8 +515,14 @@ Installer protection differs across platforms:
 
 - All installers recognize installation-state schemas 1 and 2. Schema 2 includes
   validated unique safe skill names in `skipped_skills`; invalid selection is a
-  controlled error, not a reason to reset defaults. Codex validates exact fields
-  for each supported state schema.
+  controlled error, not a reason to reset defaults. All installers validate
+  state fields through the shared validator. New states record their owning
+  `platform`; legacy states without it remain readable, except on Claude Code,
+  which always required it. Installers from 0.11.4 and earlier reject a state
+  that carries `platform`, so after applying 0.11.5 use its own installer for
+  plan, rollback and recovery.
+- OMP/AGY/Pi validate the manifest stored in a backup before use and refuse a
+  backup outside the target home, as Codex and Claude Code already did.
 - Codex records a schema 3 backup with an `integrity.json` sidecar binding
   metadata, actions, and content digests.
 - OMP/AGY/Pi backups carry a format marker and an `integrity.json` sidecar binding
