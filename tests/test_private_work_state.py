@@ -8,9 +8,11 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import chdir, redirect_stderr, redirect_stdout
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
+from threading import Barrier
 from unittest import mock
 
 
@@ -884,6 +886,197 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.assertEqual(2, updated["revision"])
         run("cancel", record["id"], "--project", str(self.project), "--expected-revision", "2")
         run("prune", "--project", str(self.project))
+
+    def run_handoff(self, payload: bytes, *arguments: str) -> subprocess.CompletedProcess[bytes]:
+        return subprocess.run(
+            [sys.executable, "-B", str(HELPER), "export-handoff", *arguments],
+            input=payload,
+            capture_output=True,
+            check=False,
+        )
+
+    def assert_handoff_error(self, result: subprocess.CompletedProcess[bytes], reason: str) -> None:
+        self.assertNotEqual(0, result.returncode)
+        self.assertEqual(b"", result.stdout)
+        error = result.stderr.decode("utf-8", errors="replace")
+        self.assertTrue(error.startswith("ERROR:"), error)
+        self.assertNotIn("Traceback", error)
+        self.assertRegex(error.lower(), reason)
+
+    def recovery_snapshot(self) -> dict[str, bytes | None]:
+        return {
+            str(path.relative_to(self.root)): path.read_bytes() if path.is_file() else None
+            for path in self.root.rglob("*")
+            if path.relative_to(self.root).parts[0] not in ("handoffs", ".store.lock")
+        }
+
+    def test_export_handoff_preserves_exact_utf8_boundary_and_recovery_state(self) -> None:
+        old = self.create()
+        private_work_state.complete_record(
+            self.root, old["id"], evidence=["Finished"],
+            expected_revision=old["revision"], now=self.now,
+        )
+        record = self.create(goal="Export current work")
+        payload = b"# " + "é".encode("utf-8") * 16383
+        self.assertEqual(32768, len(payload))
+
+        with private_work_state.state_lock(self.root):
+            before = self.recovery_snapshot()
+            result = self.run_handoff(
+                payload, "--project", str(self.project), "--state-root", str(self.root),
+                "--id", record["id"],
+            )
+            self.assertEqual(0, result.returncode, result.stderr)
+            expected = self.root.resolve() / "handoffs" / f"{record['id']}.md"
+            self.assertEqual(
+                {"result": {"id": record["id"], "path": str(expected)}, "pruned": []},
+                json.loads(result.stdout),
+            )
+            self.assertEqual(payload, expected.read_bytes())
+            self.assertEqual(before, self.recovery_snapshot())
+
+    def test_export_handoff_defaults_to_checkout_root_and_generates_fresh_ids(self) -> None:
+        module = self.project / "services" / "api"
+        module.mkdir(parents=True)
+        results = []
+        for payload in ("# First\nRésumé\n".encode(), "# Second\n東京\n".encode()):
+            result = self.run_handoff(payload, "--project", str(module))
+            self.assertEqual(0, result.returncode, result.stderr)
+            output = json.loads(result.stdout)
+            self.assertEqual([], output["pruned"])
+            self.assertEqual({"id", "path"}, set(output["result"]))
+            record_id = output["result"]["id"]
+            self.assertRegex(record_id, r"^[0-9a-f]{32}$")
+            expected = self.root.resolve() / "handoffs" / f"{record_id}.md"
+            self.assertEqual(str(expected), output["result"]["path"])
+            self.assertEqual(payload, expected.read_bytes())
+            results.append(record_id)
+        self.assertNotEqual(*results)
+        self.assertFalse((module / ".agent-state").exists())
+
+    def test_export_handoff_reports_non_ascii_path_with_ascii_stdout(self) -> None:
+        custom = self.project / "réservé"
+        (self.project / ".gitignore").write_text(
+            "/.agent-state/\n/réservé/\n", encoding="utf-8"
+        )
+        payload = "# Handoff\nRésumé\n".encode("utf-8")
+        result = subprocess.run(
+            [sys.executable, "-B", str(HELPER), "export-handoff",
+             "--project", str(self.project), "--state-root", str(custom)],
+            input=payload,
+            capture_output=True,
+            check=False,
+            env={**os.environ, "PYTHONIOENCODING": "ascii", "PYTHONUTF8": "0"},
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        output = json.loads(result.stdout)
+        record_id = output["result"]["id"]
+        self.assertRegex(record_id, r"^[0-9a-f]{32}$")
+        destination = custom.resolve() / "handoffs" / f"{record_id}.md"
+        self.assertEqual(
+            {"result": {"id": record_id, "path": str(destination)}, "pruned": []}, output
+        )
+        self.assertEqual(payload, destination.read_bytes())
+
+    def test_export_handoff_occupied_path_never_clobbers_or_falls_back(self) -> None:
+        record = self.create()
+        destination = self.root / "handoffs" / f"{record['id']}.md"
+        destination.parent.mkdir()
+        destination.write_bytes(b"existing handoff\n")
+        before = self.recovery_snapshot()
+
+        result = self.run_handoff(
+            b"replacement\n", "--project", str(self.project),
+            "--state-root", str(self.root), "--id", record["id"],
+        )
+
+        self.assert_handoff_error(result, r"exist|already|occup")
+        self.assertEqual(b"existing handoff\n", destination.read_bytes())
+        self.assertEqual([destination], list(destination.parent.iterdir()))
+        self.assertEqual(before, self.recovery_snapshot())
+
+    def test_export_handoff_rejects_invalid_input_before_writing(self) -> None:
+        cases = (
+            (b"", r"empty|nonempty|content|input"),
+            (b"# invalid utf-8: \xff", r"utf|encod"),
+            (b"# " + "é".encode("utf-8") * 16383 + b"x", r"32768|32.?ki?b|size|large|limit|exceed"),
+        )
+        for payload, reason in cases:
+            with self.subTest(payload_size=len(payload), reason=reason):
+                result = self.run_handoff(payload, "--project", str(self.project))
+                self.assert_handoff_error(result, reason)
+                self.assertFalse(self.root.exists())
+
+    def test_export_handoff_accepts_ignored_custom_root_inside_checkout(self) -> None:
+        custom = self.project / "private-export"
+        (self.project / ".gitignore").write_text(
+            "/.agent-state/\n/private-export/\n", encoding="utf-8"
+        )
+        payload = b"# Custom location\n"
+        result = self.run_handoff(
+            payload, "--project", str(self.project), "--state-root", str(custom),
+        )
+        self.assertEqual(0, result.returncode, result.stderr)
+        output = json.loads(result.stdout)
+        record_id = output["result"]["id"]
+        self.assertRegex(record_id, r"^[0-9a-f]{32}$")
+        destination = custom.resolve() / "handoffs" / f"{record_id}.md"
+        self.assertEqual(
+            {"result": {"id": record_id, "path": str(destination)}, "pruned": []}, output
+        )
+        self.assertEqual(payload, destination.read_bytes())
+        self.assertFalse(self.root.exists())
+
+    def test_export_handoff_rejects_unsafe_custom_roots_without_writes(self) -> None:
+        outside = self.base / "outside"
+        unignored = self.project / "unignored"
+        linked = self.project / "linked-state"
+        target = self.base / "link-target"
+        target.mkdir()
+        self.make_directory_link(linked, target)
+        for root, reason in (
+            (outside, r"outside|inside|checkout|project"),
+            (unignored, r"ignor"),
+            (linked / "nested", r"reparse|link"),
+        ):
+            with self.subTest(root=root):
+                result = self.run_handoff(
+                    b"# handoff\n", "--project", str(self.project), "--state-root", str(root),
+                )
+                self.assert_handoff_error(result, reason)
+                self.assertFalse(root.exists())
+                self.assertFalse(self.root.exists())
+                self.assertEqual([], list(target.iterdir()))
+
+    def test_export_handoff_concurrent_same_id_has_one_winner(self) -> None:
+        record = self.create()
+        before = self.recovery_snapshot()
+        barrier = Barrier(2)
+        payloads = (b"# First handoff\n", b"# Second handoff\n")
+
+        def export(payload: bytes) -> subprocess.CompletedProcess[bytes]:
+            barrier.wait()
+            return self.run_handoff(
+                payload, "--project", str(self.project), "--state-root", str(self.root),
+                "--id", record["id"],
+            )
+
+        with ThreadPoolExecutor(max_workers=2) as executor:
+            results = list(executor.map(export, payloads))
+
+        winners = [index for index, result in enumerate(results) if result.returncode == 0]
+        self.assertEqual(1, len(winners), [result.stderr for result in results])
+        winner = winners[0]
+        loser = 1 - winner
+        self.assert_handoff_error(results[loser], r"exist|already|occup")
+        destination = self.root.resolve() / "handoffs" / f"{record['id']}.md"
+        self.assertEqual(
+            {"result": {"id": record["id"], "path": str(destination)}, "pruned": []},
+            json.loads(results[winner].stdout),
+        )
+        self.assertEqual(payloads[winner], destination.read_bytes())
+        self.assertEqual([destination], list(destination.parent.iterdir()))
+        self.assertEqual(before, self.recovery_snapshot())
 
     def test_cli_never_infers_project_from_cwd(self) -> None:
         record_id = "20260903T120000Z-12345678"

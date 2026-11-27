@@ -95,11 +95,12 @@ metadata. The installer does not migrate this private store.
    recorded next action.
 7. `list` returns compact summaries; `show <id>` returns one complete record.
 
-Every command accepts `--project` and `--state-root`. `create` and `current`
-require `--project`. Other commands require either an explicit project or an
-explicit state root; there is no implicit cwd selection. Omitting both returns
-exit 2, `Default recovery storage requires --project`. When both are supplied,
-both are validated. Use project-aware normal commands:
+Every command accepts `--project` and `--state-root`. `create`, `current` and
+`export-handoff` require `--project`, even when `--state-root` is supplied.
+Other commands require either an explicit project or an explicit state root;
+there is no implicit cwd selection. For those other commands, omitting both
+returns exit 2, `Default recovery storage requires --project`. When both are
+supplied, both are validated. Use project-aware normal commands:
 
 ```text
 private_work_state.py current --project <project>
@@ -134,11 +135,24 @@ preserve all record/extension bytes; authorized association remains locked.
 
 ## Explicit handoff storage
 
-Only on an explicit handoff request, exclusively create
-`<recovery-root>/handoffs/<unique-work-id>.md`, at most 32 KiB. Reuse an existing
-record ID when available; otherwise use a collision-resistant safe ID. Never
-overwrite an existing handoff or create a JSON task record merely to export one.
-Apply the same root safety preflight before creation.
+Only on an explicit handoff request, use the installed work-governance
+`scripts/private_work_state.py export-handoff --project <project>` helper to
+exclusively create `<recovery-root>/handoffs/<unique-work-id>.md`, containing
+nonempty UTF-8 Markdown of at most 32 KiB supplied on stdin. The handoff
+method gives the invocation and content procedure. Reuse a record
+ID or reference only after verifying the same pending work and current workspace
+under the lifecycle lookup rules above; pass that verified ID with `--id`.
+Without a verified match, omit `--id` so the helper generates a fresh ID, and
+omit unrelated record references. The helper applies root safety preflight,
+never overwrites a handoff, and does not lock, prune, recover, create or update
+JSON task records. A failed or denied lookup is not evidence of no match.
+
+If the helper or lookup is missing or denied, or the target is unsafe or
+occupied, stop and report the concrete blocker. Do not fall back to Claude
+Write/Edit, shell redirection to the target, replacement rename or another
+unsafe primitive.
+A native equivalent is eligible only when its final-path no-clobber behavior
+and the full handoff contract are verified; ordinary Claude Write is not eligible.
 
 Carry the execution contract, exact current candidate/workspace evidence,
 pending action and authoritative source pointers, not transcripts or secrets.

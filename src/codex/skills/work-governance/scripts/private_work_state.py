@@ -243,6 +243,89 @@ def _secure_directory(path: Path) -> None:
         pass
 
 
+def export_handoff(
+    project: Path, payload: bytes, *, state_root: Path | None = None,
+    record_id: str | None = None,
+) -> dict[str, str]:
+    """Publish validated handoff bytes once in checkout-local private storage."""
+    if not payload:
+        raise StateError("Handoff input must not be empty")
+    if len(payload) > MAX_RECORD_BYTES:
+        raise StateError(f"Handoff input exceeds {MAX_RECORD_BYTES} bytes")
+    try:
+        payload.decode("utf-8")
+    except UnicodeDecodeError as exc:
+        raise StateError("Handoff input must be valid UTF-8") from exc
+    if record_id is not None and not ID_PATTERN.fullmatch(record_id):
+        raise StateError(f"Invalid state id: {record_id!r}")
+
+    identity = inspect_workspace(project)
+    selected_root = state_root if state_root is not None else identity.git_root / STATE_DIR_NAME
+    root = validate_state_root(selected_root, project)
+    if root == identity.git_root or not _is_within(root, identity.git_root):
+        raise StateError("Handoff state root must be inside the project checkout")
+    handoffs = root / "handoffs"
+    try:
+        expected_git_root = None if identity.identity_kind == "local_path" else identity.git_root
+        for directory in (root, handoffs):
+            if _repo_identity().git_toplevel(directory) != expected_git_root:
+                raise StateError(f"Handoff storage crosses a Git boundary: {directory}")
+        assert_writable_state_root(root, project)
+        _repo_identity().assert_ignored_untracked(handoffs)
+        root.mkdir(mode=0o700, parents=True, exist_ok=True)
+        handoffs.mkdir(mode=0o700, exist_ok=True)
+        _assert_no_reparse_points(handoffs, "handoff directory")
+        if not handoffs.is_dir():
+            raise StateError(f"Handoff directory is not a normal directory: {handoffs}")
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
+    except OSError as exc:
+        raise StateError(f"Cannot prepare handoff directory {handoffs}: {exc}") from exc
+
+    handoff_id = record_id if record_id is not None else uuid.uuid4().hex
+    path = handoffs / f"{handoff_id}.md"
+    flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
+    try:
+        fd = os.open(path, flags, 0o600)
+    except FileExistsError as exc:
+        raise StateError(f"Handoff already exists: {path}") from exc
+    except OSError as exc:
+        raise StateError(f"Cannot create handoff {path}: {exc}") from exc
+
+    owned_identity = None
+    failure = None
+    try:
+        metadata = os.fstat(fd)
+        owned_identity = (metadata.st_dev, metadata.st_ino)
+        remaining = memoryview(payload)
+        while remaining:
+            written = os.write(fd, remaining)
+            if written <= 0:
+                raise OSError("Handoff write made no progress")
+            remaining = remaining[written:]
+    except OSError as exc:
+        failure = exc
+    try:
+        os.close(fd)
+    except OSError as exc:
+        if failure is None:
+            failure = exc
+    if failure is not None:
+        removed = False
+        try:
+            current = path.lstat()
+            if (owned_identity is not None and owned_identity[1] != 0
+                    and stat.S_ISREG(current.st_mode)
+                    and (current.st_dev, current.st_ino) == owned_identity):
+                path.unlink()
+                removed = True
+        except OSError:
+            pass
+        suffix = "partial file removed" if removed else f"file may be partial at {path}"
+        raise StateError(f"Cannot write handoff {path}: {failure}; {suffix}") from failure
+    return {"id": handoff_id, "path": str(path)}
+
+
 @contextmanager
 def state_lock(root: Path) -> Iterator[None]:
     """Serialize CLI operations without leaving a stale lock after a crash."""
@@ -1109,6 +1192,9 @@ def build_parser() -> argparse.ArgumentParser:
     _add_common_options(current, require_project=True)
     current.add_argument("--id")
     current.add_argument("--goal")
+    export = subparsers.add_parser("export-handoff", help="Export a Markdown handoff to private storage")
+    _add_common_options(export, require_project=True)
+    export.add_argument("--id")
 
     listing = subparsers.add_parser("list", help="List compact state summaries")
     _add_common_options(listing)
@@ -1151,6 +1237,14 @@ def main(argv: list[str] | None = None) -> int:
     if project is None and args.state_root is None:
         parser.error("Default recovery storage requires --project")
     try:
+        if args.command == "export-handoff":
+            try:
+                payload = sys.stdin.buffer.read(MAX_RECORD_BYTES + 1)
+            except OSError as exc:
+                raise StateError(f"Cannot read handoff input: {exc}") from exc
+            result = export_handoff(project, payload, state_root=args.state_root, record_id=args.id)
+            print(json.dumps({"result": result, "pruned": []}, ensure_ascii=True, indent=2))
+            return 0
         selected_root = args.state_root if args.state_root is not None else default_state_root(project)
         root = _readable_state_root(selected_root, project)
         read_only = args.command in READ_ONLY_COMMANDS

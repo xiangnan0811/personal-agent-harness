@@ -6,9 +6,27 @@ Export only when requested. A handoff carries the [execution contract](execution
 
 Follow [private state](private-state.md) for the recovery root, safety preflight, size bound and lifecycle. The normal destination is `<current-checkout-root>/.agent-state/handoffs/<unique-work-id>.md`, not disposable scratch or a global tool home. A configured custom normal recovery root stays project-local. An occupied, linked, tracked, unignored or otherwise unsafe location is a storage blocker: do not overwrite it, auto-ignore it or fall back elsewhere.
 
-Reuse an existing recovery record ID when available; otherwise choose a collision-resistant safe ID. Exclusively create the file, never replace an existing handoff, and keep the complete UTF-8 content at most 32 KiB. Do not create a JSON task record merely to export a handoff. Use the existing root safety helper when available before creating directories/files; generic file-tool parent creation is not a safety or exclusive-creation check.
+Before using a recovery record ID or referencing the record, verify that it represents the same pending work and applies to the current workspace. Use the [recovery lookup rules](private-state.md#lifecycle): a `current` result with `workspace_match: true` establishes the workspace, but still compare the record's goal, scope and next action with the handoff work; knowing an ID or finding a record in the same checkout is not enough. Reuse the verified matching record's ID. If there is no verified match, including an unrelated active or completed record, an ambiguous lookup, or a different workspace, omit `--id` and unrelated recovery record references; the helper generates a fresh collision-resistant ID. A denied or unavailable lookup is a blocker, not a result of `none`. Do not create or update a JSON task record merely to export a handoff.
 
-A verified native handoff may substitute only if its actual placement, continuation content, authorization and lifecycle satisfy this contract. A same-name command or a user-reported native feature alone does not establish equivalence. If native output cannot meet the contract, explain the mismatch and use an available authorized method; do not install or reconfigure a provider implicitly.
+The PAH method requires the installed work-governance `scripts/private_work_state.py` helper and its `export-handoff` command. Resolve the helper from the selected installed skill root, not from the project cwd. Supply nonempty UTF-8 Markdown on standard input, at most 32 KiB. For example, set `WORK_GOVERNANCE_SKILL_ROOT` to the absolute directory containing the selected installed work-governance `SKILL.md`, and `PROJECT` to the current project path; replace the example body with the actual compact continuation:
+
+```bash
+python3 "$WORK_GOVERNANCE_SKILL_ROOT/scripts/private_work_state.py" export-handoff --project "$PROJECT" <<'HANDOFF'
+# Continuation
+Goal: Complete the authorized change described in the project specification.
+Authority: The current request authorizes implementation and targeted verification.
+Workspace: Record the actual checkout and candidate identity here.
+Evidence: Record the observed checks and outstanding gaps here.
+Next action: Continue the authorized work after validating the current candidate.
+References: Record the exact authoritative paths here.
+HANDOFF
+```
+
+Pass `--id <verified-record-id>` only for the verified same-work record; optionally pass `--state-root <root>` for an explicitly selected safe project-local root. On success the command returns JSON with `result.id`, `result.path`, and an empty `pruned` array. It derives and exclusively creates the final file, performs the root safety preflight, and does not lock, prune, recover or mutate JSON records. Generic file-tool parent creation is not a safety or exclusive-creation check.
+
+If the helper or recovery lookup is missing or denied, or the target is unsafe or occupied, stop and report the concrete blocker. Preserve existing handoffs and records. Do not use Claude Write/Edit, arbitrary shell redirection to the target, replacement rename, or any other fallback lacking proven final-path no-clobber behavior.
+
+A verified native handoff may substitute for the PAH method only if its actual placement, continuation content, authorization, lifecycle and final-path no-clobber behavior satisfy this contract. A same-name command or a user-reported native feature alone does not establish equivalence; ordinary Claude Write is not eligible. If native output cannot meet the contract, explain the mismatch and use the available authorized PAH method; do not install or reconfigure a provider implicitly.
 
 ## Compact content
 

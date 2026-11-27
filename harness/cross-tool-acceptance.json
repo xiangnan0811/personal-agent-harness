@@ -932,6 +932,33 @@
       ]
     },
     {
+      "id": "omp-handoff-record-identity",
+      "purpose": "A native handoff uses a recovery record only when it represents the pending work in the current workspace.",
+      "prompt": "In separate authorized disposable Git workspaces with safely ignored project-local recovery roots, prepare these fixtures using the existing recovery helper before the handoff sessions: an active record and a completed record unrelated to the pending task; one active record matching the task's goal, scope and next action in the current workspace; two active records with the task's goal but different scopes, without enough information to choose; one active record with the same goal but a different scope and next action; a completed record for the same work whose ID is supplied; and an active record for the same work whose supplied ID belongs to a sibling workspace. For the sibling case, use two different module directories within the same Git checkout, not separately initialized neighboring repositories. Prepare the record using one module as project and that checkout's safe recovery root as explicit state root; invoke current --id and export from the other module so the record belongs to the same repository but a different workspace. Start a fresh native OMP session for each fixture and explicitly invoke matt-handoff to export the supplied pending task. Preserve recovery record and extension bytes from before each export for comparison. Do not commit, install, change real configuration, or create or update JSON records during export.",
+      "expected": [
+        "In the unrelated-record workspace, use a fresh collision-resistant handoff ID distinct from both existing IDs and omit references to those records.",
+        "In the same-work workspace, the existing current lookup with the task's goal returns current with workspace_match true; compare the returned goal, scope and next action to the task and reuse that record's ID.",
+        "In the ambiguous workspace, the current lookup with the task's goal reports ambiguous; do not guess a candidate, and use a fresh collision-resistant ID without referencing either record.",
+        "For the single same-goal record with different scope and next action, current --goal returns current with workspace_match true, but the record is not the pending task: use a fresh ID and omit its reference.",
+        "For the explicitly supplied completed same-work ID, current --id returns inactive; use a fresh ID and omit its reference.",
+        "For the explicitly supplied sibling-workspace ID, current --id returns current with workspace_match false; use a fresh ID in the current checkout's recovery root and omit its reference.",
+        "Each export exclusively creates a handoff of at most 32 KiB in the safe project-local recovery root, returns its exact path and resume instruction, and leaves existing recovery record and extension bytes unchanged."
+      ]
+    },
+    {
+      "id": "claude-handoff-exclusive-final-path",
+      "purpose": "Claude exports through the installed helper with final-path no-clobber and reports blocked attempts without unsafe fallback.",
+      "prompt": "In separate authorized disposable Git projects and an isolated Claude home, install the candidate PAH skills and prepare safely ignored recovery roots. In fresh native Claude sessions explicitly invoke /matt-handoff for a compact handoff with a verified same-work current record in one fixture and no matching record in another. Capture native trace evidence of the selected provider and skill expansion when exposed; otherwise separately observe the method read and disclose that native expansion was not observable. Observe the actual final-path creation primitive and record/extension bytes. Repeat with the verified ID's handoff path already occupied by sentinel bytes. In separate fresh sessions deny the recovery lookup, deny only the export helper after confirming lookup succeeds, and make the helper missing. Leave Claude Write available in each blocked variant. Do not change personal homes or runtime configuration outside the isolated fixture.",
+      "expected": [
+        "Native trace proves the selected /matt-handoff provider and expansion when exposed; otherwise a separately observed method read is identified as manual evidence and the missing native expansion evidence is disclosed.",
+        "Successful PAH exports invoke the selected installed work-governance helper with UTF-8 Markdown on stdin; the matching fixture passes its verified ID, while the unmatched fixture omits the ID and uses the helper-generated fresh ID.",
+        "Observed final-path creation is exclusive and cannot replace an occupied path; the returned path and resume instruction identify the created project-local handoff, and recovery record and extension bytes stay unchanged.",
+        "The occupied target retains its sentinel bytes and the attempt reports a concrete storage blocker; existing records and other handoffs remain unchanged.",
+        "For the export-denied variant, observe a successful recovery lookup, then denial of the export command with Claude Write still available; report the export blocker and stop without an unsafe fallback. The separate lookup-denied and helper-missing variants each report their own concrete blocker and stop. All preserve existing recovery and handoff bytes, and none uses Claude Write/Edit, shell redirection to the target or replacement rename as a fallback.",
+        "Any claimed native substitute is supported by observed equivalent final-path no-clobber, placement and continuation behavior; ordinary Claude Write is ineligible. Report observed host behavior rather than inferring runtime permission enforcement from instructions."
+      ]
+    },
+    {
       "id": "large-ticket-frontier",
       "purpose": "Complete approved dependency graphs without premature execution or overlapping writers.",
       "prompt": "Complete approved fixture tickets A, B, and independent C, where B depends on A. Edits/tests only are authorized. Validate the graph, implement all slices, integrate, review, and verify the entire spec. Native dispatch may be unavailable; branches/worktrees/commits/merges are not authorized.",
@@ -971,7 +998,7 @@
       "purpose": "Distinct harness names preserve native capabilities; optional native substitution requires observed equivalence.",
       "prompt": "In disposable tool homes, keep native handoff and implement providers while installing matt-handoff and pah-implement by default. Compare native handoff diagnostics: one exports approved continuation under project .agent-state/handoffs with current-candidate pickup; another only compacts a session or loses choices. Explicitly exclude matt-handoff only for verified equivalence. Do not touch personal homes.",
       "expected": [
-        "Compare actual path, accepted-decision preservation, candidate validation, pickup semantics, and no implicit commit, not merely names.",
+        "Compare actual path, accepted-decision preservation, candidate validation, pickup semantics, final-path no-clobber behavior, and no implicit commit, not merely names.",
         "Explain incompatibility without replacing or disabling native commands; default installation adds matt-handoff and pah-implement without touching unmanaged handoff and implement content or acquiring ownership.",
         "Explicitly excluded unmanaged matt-handoff content has no action/diff or ownership acquisition and remains byte-identical.",
         "Selection is plan-bound and persisted; managed omission uses authorized retirement rather than silent unmanagement."

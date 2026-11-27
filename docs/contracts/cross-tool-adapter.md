@@ -232,23 +232,40 @@ does not alter global cache defaults or distinguish CLI from environment paths.
 All controllable verification temp outputs use one reserved source-local scratch
 run; independent target fixtures are valid nested Git repositories.
 
-Recovery commands resolve roots after parsing: `create/current` require
-`--project`; other commands require explicit `--project` or `--state-root`.
-No cwd default. Both arguments, when supplied, are validated. Identity-link
+Recovery commands resolve roots after parsing: `create`, `current` and
+`export-handoff` require `--project`, even when `--state-root` is supplied;
+other commands require explicit `--project` or `--state-root`. No cwd default.
+Both arguments, when supplied, are validated. Identity-link
 preview/rejected apply preserve core/extension bytes; authorized associations
 are locked and same-store, never record moves.
 
 Explicit handoffs use `<recovery-root>/handoffs/<unique-work-id>.md`, at most
-32 KiB each, exclusive creation without overwrite. Reuse an existing record ID
-when useful or use a collision-resistant ID; exporting needs no JSON task record.
+32 KiB of nonempty UTF-8 Markdown each, with exclusive creation of the final
+path and no overwrite. The PAH method requires the selected installed
+work-governance `scripts/private_work_state.py export-handoff` helper, receiving
+the content on stdin. Reuse an existing record ID or reference only after
+verifying that it represents the same pending task and applies to the current
+workspace under the recovery lookup rules. Pass that ID with `--id`; without a
+verified match omit `--id` and unrelated record references, and the helper
+generates a fresh collision-resistant ID. Export performs root safety preflight
+without locking, pruning, recovering or mutating JSON task records.
+
+If the helper or recovery lookup is missing or denied, or the destination is
+unsafe or occupied, stop and report the concrete blocker. Preserve existing
+handoffs and records; never substitute Claude Write/Edit, arbitrary shell
+redirection to the target, replacement rename or another unsafe fallback. A native equivalent
+may substitute only when actual final-path no-clobber behavior, continuation
+semantics, authorization, lifecycle and output placement are verified. Ordinary
+Claude Write is not eligible. These are instruction-level obligations, not
+claims that host permissions enforce them.
+
 Carry the execution contract, exact candidate/workspace evidence, pending action
 and source pointers, never transcripts/secrets. Process reports/tickets stay in
 scratch and are referenced; retain still-needed artifacts. Missing references are
 evidence gaps, not license to invent prior decisions. Pending handoffs survive
 scratch cleanup and arbitrary handoff files are not swept by JSON pruning.
 Successful pickup may delete only the explicitly owned, no-longer-needed handoff
-through authorized cleanup. A native equivalent must be verified for both
-continuation semantics and output placement before substitution.
+through authorized cleanup.
 
 
 ### Complete implementation and proportionate safeguards
