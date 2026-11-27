@@ -66,6 +66,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.11.6](releases/0.11.6.md) — Approval for live external calls and new dependency declarations.
 - [0.11.5](releases/0.11.5.md) — Plain-language explicit workflows, leaner routing and handoffs, safer installers.
 - [0.11.4](releases/0.11.4.md) — OMP implementation guidance and safer shared handoffs.
 - [0.11.3](releases/0.11.3.md) — Antigravity App and CLI workflow adaptation.
