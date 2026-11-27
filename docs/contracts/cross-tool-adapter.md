@@ -342,6 +342,14 @@ research, not a preference question; recoverable implementation choices stay
 agent-owned. Use supplied candidate-bound failures without rerunning merely to
 reconfirm the user; perform discriminating/relevant checks.
 
+An implementation request never implies dependency installation, commit, push,
+publication, consumer-project upgrades, or destructive or external actions.
+External actions include live service calls beyond documentation lookup or
+search, such as probing a third-party API or an IP-geolocation service;
+verification prefers mocks or local data. A dependency the user named may be
+added to the project's existing manifest; creating a manifest or adding an
+unnamed dependency needs approval, and installation always does.
+
 Unfamiliar/large work may stage discovery/prototypes before dependent
 implementation. Mid-implementation pauses require an expressly agreed milestone
 or the material-change condition above. New sessions/tools/workers validate facts

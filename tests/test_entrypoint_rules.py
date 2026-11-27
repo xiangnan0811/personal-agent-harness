@@ -105,6 +105,9 @@ class PlatformReviewIsolationTests(unittest.TestCase):
     def test_router_owns_authority_guardrails_once(self) -> None:
         router = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("never implies dependency installation, commit, push", router)
+        flat_router = " ".join(router.split())
+        self.assertIn("External actions include live service calls beyond documentation lookup", flat_router)
+        self.assertIn("new manifests or unnamed dependencies need approval", flat_router)
         self.assertIn("user-owned behavior, scope, compatibility or risk", router)
         self.assertIn("READY verdict is not permission", router)
         loading_entrypoints = ("src/codex/agents-blocks/work-governance.md",
