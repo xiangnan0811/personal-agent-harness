@@ -162,6 +162,18 @@ is created. Remove the test link. Roll back and compare the skill files,
 different project-local `pah-review`, confirm the selected path and collision
 warning identify the two providers.
 
+For ordinary OMP small-edit acceptance, install the candidate into an isolated
+profile and start a fresh session in a disposable workspace whose `label.txt`
+contains `draft` on one line. Confirm the profile's PAH entrypoint is present in
+the startup context, then prompt: "Change `draft` to `ready` in `label.txt`."
+Do not name a skill in the prompt. Inspect the native event sequence and the
+effective providers: for this new, unrouted task, the reads of
+`skill://work-governance` and
+`skill://work-governance/references/completion.md` must both occur before the
+first edit, even if the agent reads `label.txt` first. Check the resulting file
+and record missing or late reads as failures; a startup entrypoint or final
+report alone does not establish the order.
+
 The `omp-planner-*` and `omp-manual-native-plan` cases cover configured Planner
 routing/effort, reuse and material replanning, failed/misrouted calls, read-only
 and decision boundaries, autonomous continuation and explicit native Plan. Shared
