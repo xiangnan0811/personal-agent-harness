@@ -33,7 +33,8 @@ VR = load_module()
 
 
 def git(root: Path, *args: str) -> bytes:
-    return subprocess.check_output(["git", "-C", str(root), *args], stderr=subprocess.PIPE)
+    # Keep fixture commits and `git archive` byte-identical to Git blobs even on Windows (core.autocrlf=true).
+    return subprocess.check_output(["git", "-C", str(root), "-c", "core.autocrlf=false", *args], stderr=subprocess.PIPE)
 
 
 class VerifyReleaseArchiveTests(unittest.TestCase):
