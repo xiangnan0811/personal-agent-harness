@@ -68,10 +68,16 @@ a mandatory shared megafile.
 
 Verification claims must correspond to observed command results or explicitly
 supplied candidate-bound evidence. An inferred failure is not an executed test.
-Read-only commit assessments compare the whole index with the evidence tree, or
-with recorded per-path blob IDs when the candidate existed only in the working
-tree, using read-only Git commands, not write-tree, `hash-object -w` or
-temporary index construction.
+Read-only commit assessments compare the whole index with the evidence tree
+(using `--quiet --no-relative --no-ext-diff --no-textconv --ignore-submodules=none`
+and treating exit codes greater than `1` as verification errors), or
+with recorded per-path Git file modes, object identities (ordinary file blobs
+accounting for clean/smudge filter safety, symlink target text for `120000`, and
+submodule commit OIDs for `160000`), and path sets (including additions and
+deletions) when the candidate existed only in the working tree, using read-only
+Git commands, not write-tree, `hash-object -w` or temporary index construction;
+if Git-normalized content cannot be verified safely, report an evidence gap
+rather than reusing prior evidence.
 
 ### 1. One project authority
 
@@ -214,9 +220,12 @@ global fallback, remote-based merging or automatic legacy-store migration.
 
 Before relying on recovery across host-managed worktree cleanup, verify both
 retention and actual pickup. If either is unverified, keep the checkout until
-pickup. A handoff exported in a linked worktree lives in that worktree's store
-and disappears with it; the export reports this so the next session picks it up
-before cleanup. Do not silently relocate or merge existing stores.
+work finishes or continuation is durably preserved outside it. A handoff
+exported in a linked worktree lives in that worktree's recovery store (`.agent-state`
+by default or another safe custom `--state-root` inside the same checkout) and
+disappears with it; the export reports this so the worktree is not deleted while
+that handoff is the only durable copy (reading it into a session alone is not
+durable). Do not silently relocate or merge existing stores.
 
 Reads of an absent store create nothing. Existing local stores and all mutations
 must pass shape and containing-worktree ignore/untracked checks before use.
@@ -271,8 +280,8 @@ and source pointers, never transcripts/secrets. Process reports/tickets stay in
 scratch and are referenced; retain still-needed artifacts. Missing references are
 evidence gaps, not license to invent prior decisions. Pending handoffs survive
 scratch cleanup and arbitrary handoff files are not swept by JSON pruning.
-On pickup, a referenced recovery record is checked with `current --id` and kept
-current. The handoff is owned by the continued work and is deleted when that work
+On pickup, a referenced recovery record is checked with `current --id` (passing
+the recorded `--state-root` when non-default) and kept current. The handoff is owned by the continued work and is deleted when that work
 finishes, or earlier once the referenced record carries its content, never
 while only a session holds it; a read-only pickup deletes nothing.
 
@@ -674,7 +683,8 @@ valid retired names drop from the saved selection. Explicit selections use the
 current catalog and override saved choices.
 
 Without saved selection, all five installers include the full catalog on fresh
-install and schema-1 upgrade. Harness `matt-handoff` and `pah-implement` use
+install, Codex, OMP, AGY, and Pi do so on schema-1 upgrade, and Claude Code
+preserves saved exclusions during its separate 0.9.16 manual-baseline takeover. Harness `matt-handoff` and `pah-implement` use
 distinct names to preserve native `/handoff` and bundled `/implement`; no aliases
 claim those native names. Confirmed analogous provider collisions use distinct
 harness names rather than overwriting or disabling native capabilities.
@@ -686,7 +696,9 @@ already installed one.
 
 Resolved exclusions participate in plan identity even when actions match. A changed
 selection invalidates apply before writes. Installation state schema 2 adds required
-`skipped_skills`; exact schema-1 state remains readable without mutation. Selection
+`skipped_skills`; exact schema-1 state remains readable without mutation on
+Codex, OMP, AGY, and Pi (Claude Code requires schema 2 or the recognized 0.9.16
+manual baseline). Selection
 syntax is validated independently of today's catalog. Backups preserve previous
 schema/value and rollback restores it semantically unchanged. State-only migrations
 and selection changes cannot disappear as payload no-ops.

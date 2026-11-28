@@ -53,8 +53,13 @@ grilling:** automatic grilling could ask zero questions. Explicit grilling does
 not end merely because code could be written; its current procedure batches
 eligible related decisions without manufacturing questions.
 
-Platform adapters share those semantics. Codex, OMP, AGY, and Pi installers are
-source in this repository. Native review, commit, and worktree commands are
+Platform adapters share those semantics. Host installers are maintained as
+source in this repository (originally Codex, Grok, and OMP in `0.9.0`; AGY was
+added in `0.9.14`, Grok retired in `0.9.15`, Pi added in `0.9.17`, and Claude
+Code added in `0.10.0`; see
+[selective skill ownership](0004-selective-skill-ownership.md) and the
+[installation guide](../guides/installation.md) for the current five-host
+catalog). Native review, commit, and worktree commands are
 candidates, not equivalents. Installing an adapter is a separate, explicit
 step and is not required for this record.
 

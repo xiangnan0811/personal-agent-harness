@@ -2,10 +2,12 @@
 
 All five installers share this available catalog. Required skills carry shared
 contracts. Optional skills can be excluded. Invocation reflects PAH's source
-policy: an explicit-only skill never starts on the model's own initiative, but
-you can invoke it with its slash command or by plainly asking for it in your own
-words (AGY App still needs the slash command). See the [installation guide](guides/installation.md) for host behavior
-and the [workflow index](../src/codex/skills/work-governance/references/workflows.md)
+policy: an explicit-only skill never starts on the model's own initiative—it
+runs only when you explicitly invoke it. How explicit invocation works depends
+on the host (Claude Code and AGY CLI also run explicit-only skills from plain-language
+requests; AGY App directs generic prose requests to `/<skill-name>`; Codex, OMP,
+and Pi use their native skill invocation). See the [installation guide](guides/installation.md)
+for host behavior and the [workflow index](../src/codex/skills/work-governance/references/workflows.md)
 for combining methods. The
 [legacy entrypoint map](../src/codex/skills/work-governance/references/matt-catalog.md)
 covers older names.

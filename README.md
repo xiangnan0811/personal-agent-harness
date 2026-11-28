@@ -137,7 +137,7 @@ python3 scripts/install_codex.py apply --codex-home "$HOME/.codex" --expected-pl
 ### OMP
 
 ```sh
-python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent"
+python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent" --show-diff
 python3 scripts/install_omp.py apply --omp-home "$HOME/.omp/agent" --expected-plan PLAN_ID
 ```
 
@@ -152,7 +152,7 @@ python3 scripts/install_claude.py apply --claude-home "$CLAUDE_PAH_HOME" --expec
 ### AGY
 
 ```sh
-python3 scripts/install_agy.py plan --agy-home "$HOME/.gemini/config"
+python3 scripts/install_agy.py plan --agy-home "$HOME/.gemini/config" --show-diff
 python3 scripts/install_agy.py apply --agy-home "$HOME/.gemini/config" --expected-plan PLAN_ID
 ```
 
@@ -168,7 +168,7 @@ the entrypoint.
 
 ```sh
 PI_HOME="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
-python3 scripts/install_pi.py plan --pi-home "$PI_HOME"
+python3 scripts/install_pi.py plan --pi-home "$PI_HOME" --show-diff
 python3 scripts/install_pi.py apply --pi-home "$PI_HOME" --expected-plan PLAN_ID
 ```
 
@@ -200,6 +200,10 @@ python3 -B -m unittest discover -s tests
 python3 -B scripts/context_budget.py
 python3 -B scripts/check_public.py
 ```
+
+For release `.tar.gz`/`.zip` archive verification and isolated five-host
+installer roundtrips (`scripts/verify_release.py`), see the
+[release verification section](docs/guides/validation.md#release-archive-and-installer-roundtrip-checks).
 
 CI is configured for Linux/Windows and Python 3.11/3.13. A configured matrix is
 not evidence that it ran for this candidate. Source checks do not prove ordinary

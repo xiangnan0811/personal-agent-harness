@@ -182,14 +182,14 @@ personal-policy migration or change a running session.
 Linux/macOS:
 
 ```sh
-python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent"
+python3 scripts/install_omp.py plan --omp-home "$HOME/.omp/agent" --show-diff
 python3 scripts/install_omp.py apply --omp-home "$HOME/.omp/agent" --expected-plan PLAN_ID
 ```
 
 Windows PowerShell:
 
 ```powershell
-python scripts/install_omp.py plan --omp-home "$HOME\.omp\agent"
+python scripts/install_omp.py plan --omp-home "$HOME\.omp\agent" --show-diff
 python scripts/install_omp.py apply --omp-home "$HOME\.omp\agent" --expected-plan PLAN_ID
 ```
 
@@ -230,14 +230,14 @@ holds only another platform's managed entry block.
 Linux/macOS:
 
 ```sh
-python3 scripts/install_agy.py plan --agy-home "$HOME/.gemini/config"
+python3 scripts/install_agy.py plan --agy-home "$HOME/.gemini/config" --show-diff
 python3 scripts/install_agy.py apply --agy-home "$HOME/.gemini/config" --expected-plan PLAN_ID
 ```
 
 Windows PowerShell:
 
 ```powershell
-python scripts/install_agy.py plan --agy-home "$HOME\.gemini\config"
+python scripts/install_agy.py plan --agy-home "$HOME\.gemini\config" --show-diff
 python scripts/install_agy.py apply --agy-home "$HOME\.gemini\config" --expected-plan PLAN_ID
 ```
 
@@ -361,7 +361,7 @@ Linux/macOS:
 
 ```sh
 PI_HOME="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
-python3 scripts/install_pi.py plan --pi-home "$PI_HOME"
+python3 scripts/install_pi.py plan --pi-home "$PI_HOME" --show-diff
 python3 scripts/install_pi.py apply --pi-home "$PI_HOME" --expected-plan PLAN_ID
 ```
 
@@ -369,7 +369,7 @@ Windows PowerShell:
 
 ```powershell
 $piHome = if ($env:PI_CODING_AGENT_DIR) { $env:PI_CODING_AGENT_DIR } else { Join-Path $HOME ".pi\agent" }
-python scripts/install_pi.py plan --pi-home "$piHome"
+python scripts/install_pi.py plan --pi-home "$piHome" --show-diff
 python scripts/install_pi.py apply --pi-home "$piHome" --expected-plan PLAN_ID
 ```
 
@@ -404,8 +404,9 @@ selection flags because they restore recorded state, not today's defaults.
 - Required shared-reference owners cannot be skipped: `work-governance`,
   `project-adapter`, `project-memory`, `pah-review`, `pre-commit-review`.
   Unknown, invalid, or path-like names are errors.
-- Without saved selection, all five installers include all skills, including
-  on schema-1 upgrades. Harness `matt-handoff` and `pah-implement` are distinct
+- Without saved selection, all five installers include all skills on fresh
+  installs (and Codex, OMP, AGY, and Pi do so on schema-1 upgrades; Claude Code
+  uses schema 2 plus its separate 0.9.16 manual-baseline takeover). Harness `matt-handoff` and `pah-implement` are distinct
   from native `/handoff` and bundled `/implement`; both providers can remain
   available without aliases or replacement. Inspect any other provider overlaps
   before delivery; never overwrite unknown content to resolve a collision.
@@ -429,8 +430,10 @@ are identical. A different resolved selection at apply fails before writes.
 Omitting flags during apply is safe only when resolution matches the inspected
 plan; repeat a new selection explicitly for first apply.
 
-Installation state now writes **schema 2** with `skipped_skills`. Schema 1 remains
-readable and upgrades without rewriting its original backup value. Valid retired
+Installation state now writes **schema 2** with `skipped_skills`. Codex, OMP,
+AGY, and Pi still read schema 1 and upgrade without rewriting its original
+backup value; Claude Code requires schema 2 (or the recognized 0.9.16 manual
+baseline without `schema_version`). Valid retired
 optional names in saved exclusions are dropped after any release-specific
 migration. User-supplied unknown names are still errors. Selection/schema-only changes are
 saved even when payload actions are unchanged. Installation-state versions are
@@ -451,9 +454,18 @@ conflicts. Re-inclusion uses normal adoption/conflict rules. There is no
 
 Mutating installer commands hold an OS lock. An interrupted operation leaves a
 persistent transaction record that blocks another apply or rollback. Use
-`recover` with the same installer and target home to restore pre-operation
-managed content, then inspect a fresh plan. Recovery refuses unexpected managed
-edits and does not modify text outside managed blocks.
+`recover` with the same installer and target home, then inspect a fresh plan.
+For an interrupted `apply`, all five installers restore pre-operation managed
+content when interrupted before commit; on OMP, AGY, and Pi, if the unfinished
+transaction record still marks post-commit cleanup (`committed: true` and not
+already transitioning to restore), `recover` clears the transaction record and
+keeps the newly applied release. For an interrupted `rollback`, the outcome differs across installers
+until post-0.11.x unification (see
+[ADR 0005](../decisions/0005-installer-unification-and-workflow-boundaries.md#defer-full-ompagypi-installer-unification-until-after-011x-stabilizes)):
+Codex and Claude Code return to the pre-rollback release (run `rollback` again
+afterward if you still want the preceding release), whereas OMP, AGY, and Pi
+finish the interrupted rollback to the preceding release. Recovery refuses
+unexpected managed edits and does not modify text outside managed blocks.
 
 On POSIX, existing instruction files keep their modes across block writes.
 When rollback or recovery recreates a removed file, current backups supply its
@@ -513,18 +525,22 @@ retry briefly before reporting failure and retaining the existing recovery rules
 
 Installer protection differs across platforms:
 
-- All installers recognize installation-state schemas 1 and 2. Schema 2 includes
-  validated unique safe skill names in `skipped_skills`; invalid selection is a
-  controlled error, not a reason to reset defaults. All installers validate
-  state fields through the shared validator. New states record their owning
-  `platform`; legacy states without it remain readable, except on Claude Code,
-  which always required it. Installers from 0.11.4 and earlier reject a state
-  that carries `platform`, so after applying 0.11.5 use its own installer for
-  plan, rollback and recovery.
+- Codex, OMP, AGY, and Pi recognize installation-state schemas 1 and 2; Claude
+  Code requires schema 2 (alongside the recognized 0.9.16 manual baseline, which
+  has no `schema_version`). Schema 2 includes validated unique safe skill names
+  in `skipped_skills`; invalid selection is a controlled error, not a reason to
+  reset defaults. All five installers validate state fields through the shared
+  validator. New states record their owning `platform`; legacy states without it
+  remain readable on Codex, OMP, AGY, and Pi, whereas Claude Code always
+  required `platform: "claude"` on managed schema-2 states. Codex, OMP, AGY, and
+  Pi installers from 0.11.4 and earlier reject a state that carries `platform`
+  (0.11.4 Claude Code already accepted `platform: "claude"` on schema 2), so
+  after applying 0.11.5 or later use a matching 0.11.5+ installer for plan,
+  rollback, and recovery.
 - OMP/AGY/Pi validate the manifest stored in a backup before use and refuse a
   backup outside the target home, as Codex and Claude Code already did.
-- Codex records a schema 3 backup with an `integrity.json` sidecar binding
-  metadata, actions, and content digests.
+- Codex and Claude Code record a schema 3 backup with an `integrity.json`
+  sidecar binding metadata, actions, and content digests.
 - OMP/AGY/Pi backups carry a format marker and an `integrity.json` sidecar binding
   metadata and content digests.
 - Standalone rollback and recovery require the sidecar for current-format
@@ -534,8 +550,10 @@ Installer protection differs across platforms:
 
 Backups validate metadata and directory digests before restoring and verify
 outputs afterward. Digests detect accidental corruption, not deliberate
-tampering by someone who controls the entire private store. Shared helpers do
-not imply identical state validation across installers.
+tampering by someone who controls the entire private store. Although all five
+installers share the state validator, platform-specific compatibility rules
+(such as Claude Code's schema-2 and manual-baseline checks) and backup formats
+still differ.
 
 ## Project setup and storage
 
@@ -585,9 +603,10 @@ and exports stay protected; a separately authored shared record can cite them
 after native approval/exit. Read-only reports remain in conversation.
 
 Recovery and referenced still-needed scratch survive disposable scratch cleanup.
-Seven-day terminal-record pruning does not sweep arbitrary handoff files. After
-successful pickup and no further need, authorized cleanup removes only the
-explicitly owned handoff. An explicit custom recovery convention remains
+Seven-day terminal-record pruning does not sweep arbitrary handoff files. A
+picked-up handoff is owned by the continued work and is deleted only once that
+work finishes, or earlier once a referenced recovery record carries its content,
+never while only a session holds it; a read-only pickup deletes nothing. An explicit custom recovery convention remains
 project-local and callers pass `--state-root`. Explicit cache roots can use an
 unrelated checkout's positively proven ignored/untracked scratch only outside the
 whole target checkout, including when invoked from a module. Cache defaults do
@@ -599,8 +618,9 @@ not change. Canonical contracts:
 ## Project-aware helper examples
 
 Resolve helpers from the installed skill root, not from a target project's cwd.
-The examples use an already installed OMP layout; substitute the actual
-Codex/AGY/Pi skill directory for those tools. Replace `REPO` and `RECORD_ID` with actual values.
+The examples use an already installed OMP layout; substitute the selected host's
+actual installed skill directory (for Codex, Claude Code, AGY, or Pi, including
+any custom config home). Replace `REPO` and `RECORD_ID` with actual values.
 First inspect `current`; create recovery only when continuation actually needs it.
 
 Linux/macOS:
@@ -626,8 +646,9 @@ python $H update RECORD_ID --project REPO --expected-revision 1 --next-action "V
 ```
 
 Use the revision actually returned by the last read, not a guessed `1` on later
-updates. All commands accept `--project`/`--state-root`; create/current require a
-project. Others require one of those explicit options: no implicit cwd.
+updates. All commands accept `--project`/`--state-root`; `create`, `current`,
+and `export-handoff` require `--project`, even when `--state-root` is supplied.
+Others require one of those explicit options: no implicit cwd.
 Omitting both returns exit 2, `Default recovery storage requires --project`.
 When both are supplied, both are validated. Absent-store reads create no
 directory, lock, or ignore entry. Mutations require a safe dedicated ignored and

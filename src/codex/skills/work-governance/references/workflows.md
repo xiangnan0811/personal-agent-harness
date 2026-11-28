@@ -32,15 +32,16 @@ Use the [legacy entrypoint map](matt-catalog.md) to migrate active references.
 For uncertain large work, map the desired result, decisions, unknowns and
 dependencies before choosing the next ready action under execution.
 
-Explicit-only methods never start on the model's own initiative, but an
-unambiguous request in the user's own words is explicit invocation. Use the
-host's command/skill mechanism, or read the installed skill by path when native
-discovery is absent and host policy permits it (Claude Code: the selected
-config directory's `skills/<name>/SKILL.md`; Codex, OMP and Pi: their installed
-skill roots). On AGY App, where workspace shadowing or exclusions cannot be
-verified in-session, give generic prose requests the user-invoked slash command;
-when PAH is specifically requested there, check workspace shadowing/exclusions
-first and report shadowing or unavailability instead.
+Explicit-only methods never start on the model's own initiative; they require
+explicit user invocation. How that invocation runs is host-specific: Claude
+Code reads the installed skill from the selected config directory's
+`skills/<name>/SKILL.md` for plain-language explicit requests; AGY CLI resolves
+the active provider's `path` via `agy -p "/skills" --output-format json` (and
+discloses a non-PAH provider if the user specifically asked for PAH); AGY App
+directs generic prose requests to `/<skill-name>` and checks workspace
+shadowing or exclusions first when PAH is specifically requested; Codex, OMP,
+and Pi use their native skill invocation (reading an installed skill by path
+only when native discovery is absent and host policy permits it).
 Manual file consumption is not evidence of native discovery. No method assumes
 a tool literally named `Skill`.
 

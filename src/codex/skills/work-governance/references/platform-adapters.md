@@ -161,7 +161,9 @@ slash expansion on both surfaces; ordinary clarification never starts an intervi
   resolve the exact name in the current workspace's
   `agy -p "/skills" --output-format json` (`command.data.skills`). Filter the JSON
   by name before returning command output to the model, and read the selected
-  `path` within host permissions. If a sandbox prevents listing the same profile,
+  `path` within host permissions. If the user specifically requested PAH as the
+  provider and a different provider owns that name, report the shadowing instead
+  of treating that provider as PAH. If a sandbox prevents listing the same profile,
   report the failed lookup and suggest the native slash command. A successful
   listing without the name means the skill is unavailable there. Report unreadable
   files and keep manual reads distinct from native slash expansion. Use
@@ -274,8 +276,8 @@ authorization, scope, evidence, review, completion, and recovery. The
 [repository-local worktree policy](repository-worktrees.md) still applies unless
 the user or project explicitly selects T3's native location. Verify recovery
 retention and pickup before relying on cleanup, and check `git status`/diff after
-read-only children under Full Access. Confirm actual rule and skill loading for
-each controller you use, including Codex, Claude Code, or Antigravity; read
+read-only children under Full Access. Confirm actual rule and skill loading for each controller and effective provider
+home you actually use (such as Codex, Claude Code, Pi, or Antigravity); read
 project authority explicitly if omitted. Version-sensitive details live in the
 T3 Code host guide (`docs/guides/t3-code.md`). `omp` remains standalone; do not
 add a T3/ACP bridge.

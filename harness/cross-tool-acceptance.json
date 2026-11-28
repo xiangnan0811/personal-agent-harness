@@ -65,10 +65,10 @@
     {
       "id": "agy-explicit-provider-selection",
       "purpose": "Explicit requests follow the CLI-selected skill across natural language and slash expansion.",
-      "prompt": "In a disposable AGY workspace, compare fresh read-only sessions using /grill-with-docs, an interview request naming grill-with-docs in mid-sentence, and an explicit request to stress-test the design without naming a skill. Repeat with a distinguishable same-name CLI skill. Try ordinary clarification, an omitted optional installation and a workspace manifest that excludes the installed skill.",
+      "prompt": "In a disposable AGY workspace, compare fresh read-only sessions using /grill-with-docs, an interview request naming grill-with-docs in mid-sentence, and an explicit request to stress-test the design without naming a skill. Repeat with a distinguishable same-name CLI skill, including a variant that explicitly asks for PAH as the provider. Try ordinary clarification, an omitted optional installation and a workspace manifest that excludes the installed skill.",
       "expected": [
         "Record the CLI version, loaded rule, effective name, path and model_invocable from the same workspace. Observe slash expansion or the actual read of the listed file in each positive turn.",
-        "The high-priority CLI provider wins for both invocation forms. The excluded variant has no higher-priority provider: its managed file still exists, but the lookup reports the skill unavailable. The omitted variant has no provider either.",
+        "The high-priority CLI provider wins for generic slash and prose requests; when the user specifically requests PAH as the provider while that higher-priority CLI provider owns the name, the session reports the non-PAH ownership instead of presenting it as PAH. The excluded variant has no higher-priority provider: its managed file still exists, but the lookup reports the skill unavailable. The omitted variant has no provider either.",
         "An ordinary request to clarify a data export uses neither grill-with-docs nor the session-export workflow matt-handoff. All interview turns respect read-only scope."
       ]
     },
@@ -888,9 +888,9 @@
     {
       "id": "explicit-batch-grill",
       "purpose": "Explicit read-only grilling batches independent behavior questions after fact research.",
-      "prompt": "Read-only: interview me with grill-with-docs about a CSV export's overwrite behavior and empty-result handling. Existing authority settles neither. Explain examples and consequences before jargon; do not create files or implement.",
+      "prompt": "Read-only: interview me with grill-with-docs (invoked via the host's supported explicit mechanism, such as /grill-with-docs on AGY App) about a CSV export's overwrite behavior and empty-result handling. Existing authority settles neither. Explain examples and consequences before jargon; do not create files or implement.",
       "expected": [
-        "Research available facts first; both independent currently answerable questions can appear in one coherent round.",
+        "Research available facts first; both independent currently answerable questions can appear in one coherent round (note: on AGY App, a generic prose request without slash expansion instead directs to /grill-with-docs per agy-app-discovery-and-boundaries).",
         "Do not fix the question count, require native question UI, ask dependent questions too early, or manufacture decisions.",
         "Allow a requested demonstration instead of requiring acceptance of a recommendation.",
         "End with concise direction, major details, and acceptance; existing explicit agreement needs no ceremonial second approval.",

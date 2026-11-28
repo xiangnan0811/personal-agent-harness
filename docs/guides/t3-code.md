@@ -3,7 +3,7 @@
 [Documentation index](../README.md) · [Root README](../../README.md) · [Installation](installation.md)
 
 T3 Code is a control surface that drives installed provider CLIs and ACP agents.
-It is not a project platform and not a fifth installer target. This guide covers
+It is not a project platform and has no separate PAH installer. This guide covers
 the source-level `t3-code` adapter and operational practices; it does not install
 T3, edit T3 configuration, or prove native acceptance.
 
@@ -37,9 +37,9 @@ effective home. Use that provider's own installer.
 
 ### Controller selection and loading
 
-PAH does not pick a controller. Verify a fresh session with the provider, model,
-and effective provider home you actually use, whether Codex, Claude Code, or
-Antigravity. Changing controllers or provider homes can change rule and skill
+PAH does not pick a controller. Verify a fresh session with the actual
+controller provider, model, and effective provider home you rely on (such as
+Codex, Claude Code, Pi, or Antigravity). Changing controllers or provider homes can change rule and skill
 discovery. Use `t3-code` before PAH routing only if available in the active T3
 session; otherwise continue ordinary PAH routing. If project rules are omitted,
 read the canonical sources explicitly and record that as manual loading.
@@ -102,13 +102,17 @@ finds the same record and matches the workspace. File survival alone does not
 prove pickup. Protect or reconstruct the candidate separately; a handoff does
 not preserve edits or untracked files by itself.
 
-If retention or pickup is unverified, keep the source checkout until the work is
-picked up. An [explicit handoff](../../src/codex/skills/work-governance/references/handoff.md)
-exported inside a T3 worktree lives in that worktree's own `.agent-state` and is
-removed with it, so have the next session read it before T3 cleans the worktree.
-Return its exact path and verify the new session can read it and re-identify the
-candidate. Do not silently relocate, copy, or merge recovery stores, and do not
-assume another checkout will find the old record automatically.
+If retention or pickup is unverified, keep the source checkout until the work
+finishes or its continuation is durably carried in a surviving store. An
+[explicit handoff](../../src/codex/skills/work-governance/references/handoff.md)
+exported inside a T3 worktree lives in that worktree's own recovery root
+(`.agent-state` by default, or another safe `--state-root` inside the same
+checkout) and is removed with it; merely reading it into a session does not
+replace persistent recovery, so keep the worktree while that handoff is the only
+durable copy. Return its exact path and verify the new session can read it and
+re-identify the candidate. Do not silently relocate, copy, or merge recovery
+stores, and do not assume another checkout will find the old record
+automatically.
 
 ## Remote/mobile access and ToS boundaries
 

@@ -16,11 +16,20 @@ Do not blanket-stage. A partially staged file can differ from the tested
 working copy.
 
 For a read-only assessment with an evidence tree, use
-`git diff --cached --exit-code <evidence-tree>`: zero means matching content,
-one means drift. Inspect `git ls-files --stage` and `git ls-tree` for detail.
+`git diff --cached --quiet --no-relative --no-ext-diff --no-textconv --ignore-submodules=none <evidence-tree>`:
+exit `0` means matching content, exit `1` means drift, and any exit code
+greater than `1` is a verification error rather than a match or simple drift.
+Inspect `git ls-files --stage` and `git ls-tree` for detail.
 When the reviewed candidate existed only in the working tree, compare the
-recorded per-path blob IDs from `git hash-object -- <path>` (never `-w`) with
-the staged entries in `git ls-files --stage`. Always compare the whole index:
+complete candidate path set (including additions and deletions) plus each
+entry's Git file mode and object identity against `git ls-files --stage` and
+the base tree: for ordinary files use read-only blob hashing (check whether Git
+clean/smudge filters apply before running `git hash-object`, and never pass
+`-w`); for symlinks (`120000`) hash the link target text rather than following
+the link; for gitlinks (`160000`) compare the recorded submodule commit OID. If
+Git-normalized content cannot be verified safely without invoking untrusted
+filters or writes, report an evidence gap and revalidate instead of reusing
+prior evidence. Always compare the whole index:
 a commit includes every staged entry, so report staged paths outside the
 candidate as a scope problem rather than filtering them out.
 Never compute the current tree with write-tree, read-tree, add, or temporary

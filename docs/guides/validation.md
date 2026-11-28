@@ -79,13 +79,15 @@ Do not weaken target-project privacy merely to make source-local fixtures pass.
 Native fixed-output limitations must be identified precisely in run evidence.
 
 `verify_static.py` checks structural/security contracts, platform payload scope,
-invocation metadata, manifest-derived source skill ownership, and installed
-Markdown references, not exact prose sentences. `sync_manifests.py --check`
-compares available catalogs with canonical Codex; `--write` synchronizes them.
-The static gate verifies retained upstream resource hashes, source notices and
-local resource closure. Retained upstream material can use backlinks and output
-examples. Harness instruction links retain their acyclic installed closure check
-with optional entrypoints excluded.
+invocation metadata, manifest-derived source skill ownership, and—via
+`verify_matt_catalog.py`—retained upstream resource hashes, source notices, and
+links inside the retained upstream snapshot (not exact prose sentences).
+`sync_manifests.py --check` compares available catalogs with canonical Codex;
+`--write` synchronizes them. Retained upstream material can use backlinks and
+output examples. Harness installed Markdown link closure and acyclicity across
+all five disposable host homes (including with all optional entrypoints
+excluded) are verified by the installer fixtures in
+`tests/test_context_budget.py`, not by `verify_static.py` alone.
 Scoped Git attributes preserve snapshot LF bytes even with Windows autocrlf;
 the verifier does not normalize altered bytes to disguise content drift.
 Equal catalogs do not imply equal effective selections (users can exclude optional skills).
@@ -231,13 +233,18 @@ The [cross-tool cases](../../harness/cross-tool-acceptance.json) and
 [helper scenarios](../../harness/live-scenarios.json) cover direct work, decision
 reuse, compatibility questions, private discovery, bounded delegation,
 independent review, recovery, failed upgrades, memory maintenance, completion
-cleanup, and one-time project adoption.
+cleanup, and one-time project adoption. Dedicated cases also cover safe handoff
+identity, exclusive export, and repeat handoffs (`omp-handoff-record-identity`,
+`claude-handoff-exclusive-final-path`, `repeat-handoff-same-record`) as well as
+live external-call and new dependency-manifest boundaries
+(`external-calls-and-dependency-declarations`).
 
 For `agy-explicit-provider-selection`, install the candidate into a disposable
 CLI profile. Run the slash command and the existing `explicit-batch-grill`,
 `natural-explicit-grill` and `ordinary-clarification-no-grill` prompts in
 separate fresh sessions. Repeat the positive prompts with a distinguishable
-same-name CLI provider. Test omission and manifest exclusion independently,
+same-name CLI provider, including a variant that explicitly specifies PAH as
+the provider and verifies non-PAH ownership is reported. Test omission and manifest exclusion independently,
 with no other provider of that name. Capture the effective listing from each
 workspace and the turn's expansion or file reads. A successful `/skills`
 listing alone cannot verify an interview. In a configured two-stage session,
@@ -311,7 +318,9 @@ continues and affected dependent work remains protected. A case definition or
 pre-labeled outcome is not evidence that the agent discovered these facts.
 
 The `project-upgrade-*` cases cover indirect/conditional instructions, inherited
-versus independent policy, invocation-root retention, home-only/source-only scope,
+versus independent policy, mixed tool-home versions
+(`project-upgrade-mixed-tool-versions`), invocation-root retention,
+home-only/source-only scope,
 incomplete reference traversal and partial failure. Run these with anonymous
 projects, including a second reconciliation with no further edits. Observe the
 actual paths read and edited; a root-only search or successful installer is not
@@ -386,8 +395,9 @@ reserved run only:
   bytes and create nothing; authorized association stays locked and same-store.
 - Plan/apply/unchanged-plan/rollback through all five CLIs in fixture homes.
   Test persisted selection, changed-selection plan rejection, required/unknown
-  exclusion refusal, schema-1 to schema-2 state-only upgrade and original-schema
-  rollback. Default installation includes `matt-handoff`/`pah-implement` while
+  exclusion refusal, and (for Codex, OMP, AGY, and Pi) schema-1 to schema-2
+  state-only upgrade and original-schema rollback (Claude Code requires schema 2
+  or the recognized 0.9.16 manual baseline). Default installation includes `matt-handoff`/`pah-implement` while
   preserving unmanaged native `handoff`/`implement` bytes and ownership. Explicit
   exclusion of a renamed target also preserves foreign content at that target;
   inclusion follows ordinary adoption conflicts.

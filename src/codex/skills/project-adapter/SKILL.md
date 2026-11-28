@@ -10,14 +10,20 @@ framework or writing into the repository. Successful discovery is silent.
 
 ## Use
 
+In strict zero-write or read-only-sandbox tasks, run every helper invocation
+(`show`, `audit`, etc.) with `python3 -B` or `PYTHONDONTWRITEBYTECODE=1` so
+helper imports write no `.pyc` bytecode, and skip `discover`.
+
 1. Run the installed helper's `show` command for the current project.
 2. When it returns `profile`, run the read-only `audit` before reusing the cache;
    `show` alone does not establish freshness. Reuse only a `valid` result.
-3. For `no_adapter` or `stale`, run `discover`. Report `issues` or command errors
-   as invalid-cache evidence; do not overwrite a damaged cache or infer that the
-   project has no authority. Continue bounded discovery from current repository
-   files when possible. A `needs_link` result requires an explicit identity
-   association; do not link automatically.
+3. For `no_adapter` or `stale`, run `discover` when private cache writes are
+   allowed; in strict zero-write or read-only-sandbox tasks, skip `discover`
+   and finish bounded discovery from current repository files. Report `issues`
+   or command errors as invalid-cache evidence; do not overwrite a damaged cache
+   or infer that the project has no authority. Continue bounded discovery from
+   current repository files when possible. A `needs_link` result requires an
+   explicit identity association; do not link automatically.
 4. Use only the returned relative authority sources, stack signals, and command
    entrypoints. Read repository files through the current environment's normal
    file tools and obey nearer project instructions.

@@ -37,6 +37,8 @@ providers by surface:
   selection rather than advising a shadowed/missing slash command as PAH.
 - **Antigravity CLI:** From the target workspace, inspect effective skill `name`,
   `path`, and `model_invocable` with `agy -p "/skills" --output-format json`.
+  When the user specifies **PAH** as the provider, report if a different
+  provider owns that name.
   CLI skills under `~/.gemini/antigravity-cli/skills/` and `~/.gemini/skills/`
   take precedence over workspace and config skills. Check cross-tool
   `~/.agents/skills/` on supported CLI versions.
@@ -72,9 +74,9 @@ Use the `install_pi.py` plan/apply interfaces for separately authorized delivery
 T3 Code is a host/control surface, not a platform with an installer. Inspect the
 actual T3 version, selected provider, provider home, permission mode, worktree
 cleanup, and exposed orchestration tools. Use `t3-code` when available in a T3
-thread; otherwise continue normal PAH routing. Confirm loaded entrypoints and
-project authority for the actual controller, whether Codex, Claude Code, or
-Antigravity. Read project authority explicitly if omitted. Consult the T3 Code
+thread; otherwise continue normal PAH routing. Confirm loaded entrypoints and project authority for the actual controller and
+effective provider home you use (such as Codex, Claude Code, Pi, or
+Antigravity). Read project authority explicitly if omitted. Consult the T3 Code
 host guide (`docs/guides/t3-code.md`) for version-sensitive provider checks.
 Keep repository-local `.worktrees` as the default; T3's native location needs
 an explicit user or project override. Verify recovery retention and pickup before

@@ -30,7 +30,7 @@ T3 Code is a control surface, not a sixth platform. Apply only in T3 threads.
 ## 5. Worktrees, state, and checkpoints
 
 - Use repository-local `.worktrees/<safe-name>` by default; use T3's native location only if the user or project explicitly selects it.
-- Before relying on checkout-local `.agent-state`, verify cleanup and pickup. If unverified, keep the checkout or request an explicit handoff to a verified project-local destination; never silently move recovery state.
+- Before relying on checkout-local `.agent-state` (or a safe custom root in that checkout), verify cleanup and pickup. If unverified, keep the checkout until work finishes or continuation is durably preserved outside it: a handoff exported in a T3 worktree disappears with it, and session-only pickup is not durable. Never silently move recovery state.
 - Checkpoints are snapshots, not commits, review candidates, or license to drop unrelated edits.
 
 ## 6. Secrets, remote targets, and rules

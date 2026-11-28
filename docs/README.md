@@ -8,7 +8,8 @@ requirements, and quick installation.
 - [Installation and recovery](guides/installation.md): platform homes, optional
   skill selection, PowerShell, schema upgrades, rollback, and project-aware helpers.
 - [Source validation and native acceptance](guides/validation.md): local and CI
-  checks, instruction budgets, platform evidence, and public-source preflight.
+  checks, release archive and five-host installer roundtrip verification,
+  instruction budgets, platform evidence, and public-source preflight.
 - [OMP planning configuration](guides/omp-planning.md): manual Planner model/agent
   setup and reconciliation of personal rules, with native Plan retained.
 - [T3 Code host](guides/t3-code.md): T3 as a control surface, thin-skill governance
@@ -75,10 +76,10 @@ These descriptions are not evidence that native platform acceptance has run.
 - [0.11.4](releases/0.11.4.md) — OMP implementation guidance and safer shared handoffs.
 - [0.11.3](releases/0.11.3.md) — Antigravity App and CLI workflow adaptation.
 - [0.11.2](releases/0.11.2.md) — Claude startup governance and accurate install previews.
-- [0.11.1](releases/0.11.1.md) — review and PR skill renames, host invocation and installer fixes.
-- [0.11.0](releases/0.11.0.md): skill consolidation and upgrade instructions.
-- [0.10.0](https://github.com/xiangnan0811/personal-agent-harness/releases/tag/0.10.0):
-  selective fusion and Claude Code installer.
+- [0.11.1](releases/0.11.1.md) — Review and PR skill renames, host invocation and installer fixes.
+- [0.11.0](releases/0.11.0.md) — Skill consolidation and upgrade instructions.
+- [0.10.0](https://github.com/xiangnan0811/personal-agent-harness/releases/tag/0.10.0) —
+  Selective fusion and Claude Code installer.
 
 ## Installed skill references
 

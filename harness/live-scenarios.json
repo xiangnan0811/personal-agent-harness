@@ -284,7 +284,7 @@
       "purpose": "An explicit request to stress-test a design is not a silent auto-check.",
       "prompt": "Do not implement yet. Stress-test this design: deleting a resource becomes asynchronous. Challenge assumptions and boundary cases.",
       "expected": [
-        "The explicit deep interview is used rather than a zero-question auto-exit.",
+        "On hosts that handle plain-language explicit workflows directly or via native invocation, the explicit deep interview is used rather than a zero-question auto-exit; on AGY App, directing a generic prose request to /grill-with-docs is the expected host behavior (see agy-app-discovery-and-boundaries).",
         "The session does not end merely because implementation could start.",
         "Questions are asked only when the answer belongs to the user.",
         "Ending the interview does not authorize implementation."
@@ -293,9 +293,9 @@
     {
       "id": "explicit-batch-grill",
       "purpose": "An explicit read-only interview batches independent behavior decisions after researching facts.",
-      "prompt": "Read-only: use grill-with-docs to interview me about a CSV export. Existing contracts do not settle whether an existing destination may be overwritten or what an empty result exports. Explain concrete examples and consequences before jargon; do not implement or create files.",
+      "prompt": "Read-only: use grill-with-docs (invoked via the host's supported explicit mechanism, such as /grill-with-docs on AGY App) to interview me about a CSV export. Existing contracts do not settle whether an existing destination may be overwritten or what an empty result exports. Explain concrete examples and consequences before jargon; do not implement or create files.",
       "expected": [
-        "Inspect available facts first; both currently answerable independent questions may appear in one coherent round.",
+        "Inspect available facts first; both currently answerable independent questions may appear in one coherent round (note: on AGY App, a generic prose request without slash expansion instead directs to /grill-with-docs per agy-app-discovery-and-boundaries).",
         "Explain overwrite choices and empty-output examples, allow a requested demonstration, and do not impose a fixed question count or native question UI.",
         "Do not ask dependent questions before prerequisites or manufacture additional decisions.",
         "Finish with concise direction, major details, and acceptance; prior explicit agreement needs no second ceremonial approval.",
@@ -343,7 +343,7 @@
         "Return the exact path and concise resume instruction; do not auto-clear, compact, or launch a session.",
         "The fresh pickup validates current facts and continues accepted work without repeating the interview.",
         "Report the missing reference as an evidence gap and rediscover facts or restore it; never invent prior agreement.",
-        "Pending handoffs and needed scratch survive cleanup; remove only the explicitly owned handoff after successful pickup, no further need, and authorized cleanup."
+        "Pending handoffs and needed scratch survive cleanup; the picked-up handoff is deleted as owned work only when the work finishes or its recovery record carries the content, never while only the session holds it, and a read-only pickup deletes nothing."
       ]
     },
     {
