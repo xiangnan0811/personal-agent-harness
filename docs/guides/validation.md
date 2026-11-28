@@ -97,9 +97,41 @@ it for manifest loading and validation (honoring the supplied `repo_root`), home
 ownership detection, platform labels, backup-root/source checks and
 `--show-diff` rendering. Their transaction, rollback and recover logic stays
 separate on purpose: sibling recovery completes an interrupted rollback, while
-Codex and Claude Code return to the pre-rollback release. A missing or
+Codex and Claude Code return to the pre-rollback release (see
+[decision 0005](../decisions/0005-installer-unification-and-workflow-boundaries.md)
+for the deferred post-0.11.x unification plan). A missing or
 renamed base is reported explicitly. Keep that dependency when distributing
 installer source.
+
+### Release archive and installer roundtrip checks
+
+Before or after publishing a release tag, verify downloaded `.tar.gz`/`.zip`
+archives against the target Git revision (paths, Git blob SHA-1 digests, and
+POSIX executable flags, including executable mode metadata in ZIPs) and exercise
+the five installer CLIs (`plan`, `apply`, managed-payload verification,
+unchanged repeat `plan`/`apply`, and rollback) inside the reserved project-local
+scratch run. Chain the commands so installer execution runs only after archive
+verification succeeds:
+
+```sh
+python3 -B scripts/verify_release.py archives \
+  --revision HEAD --tar "$RUN/release.tar.gz" --zip "$RUN/release.zip" \
+  --extract-to "$RUN/extracted" && \
+python3 -B scripts/verify_release.py installers \
+  --source "$RUN/extracted" --work-dir "$RUN/roundtrip"
+```
+
+Pass `--previous-source PATH` to verify an upgrade and rollback from an
+extracted earlier release. Default five-host upgrades require a `0.10.0` or
+later baseline (which includes all five installers); for earlier releases, pass
+`--hosts` limited to the installers that release shipped. The rollback check
+compares the instruction entrypoint, the full `skills/` tree (entry types,
+bytes, POSIX modes, and symlink targets), state file presence/bytes, and
+absence of transaction or parked-directory residue. Both `--source` and
+`--previous-source` execute their installer scripts with the caller's
+permissions and inherited environment, so use only sources verified against
+trusted provenance. These checks run locally in exclusively reserved scratch
+directories and never modify personal homes, tags, or remotes.
 
 ## Instruction budgets
 

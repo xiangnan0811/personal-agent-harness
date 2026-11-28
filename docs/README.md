@@ -63,6 +63,9 @@ These descriptions are not evidence that native platform acceptance has run.
   recovery, compatibility, and on-demand procedures accepted for the 0.9.0 source.
 - [Selective upstream adoption and skill ownership](decisions/0004-selective-skill-ownership.md):
   Matt and pstack adaptations, consolidated entrypoints, and migration.
+- [Installer unification plan and 0.11.5–0.11.6 boundaries](decisions/0005-installer-unification-and-workflow-boundaries.md):
+  deferred sibling-installer wrapper unification, interrupted-rollback direction,
+  and preserved platform/recovery boundaries.
 
 ## Release notes
 
