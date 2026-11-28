@@ -70,6 +70,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.11.8](releases/0.11.8.md) — Documentation synchronization and runtime skill/entrypoint guardrail fixes.
 - [0.11.7](releases/0.11.7.md) — Reusable release verification script and 0.11.5–0.11.6 decision record.
 - [0.11.6](releases/0.11.6.md) — Approval for live external calls and new dependency declarations.
 - [0.11.5](releases/0.11.5.md) — Plain-language explicit workflows, leaner routing and handoffs, safer installers.
