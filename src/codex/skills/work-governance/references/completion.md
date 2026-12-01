@@ -16,7 +16,7 @@ Reading it grants no write authorization and requires no router loading.
   integrity, transactions, real races, published client/data compatibility and
   explicit timeout/recovery requirements. Investigate unclear safeguards before removal.
 - Weigh impact, failure modes and delivery costs. Fix defects and justify
-  safeguards. Distinguish known outcomes from unknown ones. Limit restrictions
+  safeguards. Limit restrictions
   to affected work and continue independent work when safe.
   Evidence alone creates no automatic hardening obligation. Counts do not replace judgment.
 - Propagate errors by project convention: never disguise failure as success, silently
@@ -46,13 +46,16 @@ idempotency and cross-service paths. Read `testing.md` for repeatable checks or 
 Review the actual candidate: base-to-HEAD plus relevant staged, unstaged and untracked
 material. Findings lead with a trigger and user impact, then evidence, location and
 remediation. Separate defects, hypotheses and optional improvements; follow native
-review policy without importing another host's requirements.
+review policy without importing another host's requirements. Label self-review; report
+missing required independent review as a gap, not ready.
 
 Continue authorized coding, in-scope repairs, verification and applicable review until
 requirements/checks pass without material issues. Reports are not gates. Reinvestigate
 for new evidence, candidate/condition changes or explicit expansion, not extra
 confidence. Distinguish local checks, candidate verification, deployment and
 target acceptance. Respect authorization and block readiness on required gaps.
+Distinguish known/unknown outcomes. Status: passed/failed/canceled/not-run/pending/unknown;
+pending/unknown is not green.
 
 Use observed or supplied candidate-bound results; investigate with relevant checks,
 not reruns merely to reconfirm a failure. Label inferences and unrun checks; never claim

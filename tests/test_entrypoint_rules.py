@@ -106,9 +106,10 @@ class PlatformReviewIsolationTests(unittest.TestCase):
         router = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
         self.assertIn("never implies dependency installation, commit, push", router)
         flat_router = " ".join(router.split())
-        self.assertIn("External actions include live service calls beyond documentation lookup", flat_router)
+        self.assertIn("Routing and skill invocation never widen what may be changed", flat_router)
+        self.assertIn("Live service calls beyond documentation/search need authorization", flat_router)
         self.assertIn("new manifests or unnamed dependencies need approval", flat_router)
-        self.assertIn("user-owned behavior, scope, compatibility or risk", router)
+        self.assertIn("user-owned behavior, scope, compatibility or risk", flat_router)
         self.assertIn("READY verdict is not permission", router)
         loading_entrypoints = ("src/codex/agents-blocks/work-governance.md",
                                "src/omp/agents-blocks/personal-agent-harness.md",
@@ -123,6 +124,24 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                 text = (ROOT / relative).read_text(encoding="utf-8")
                 self.assertIn("one-line", text)
                 self.assertIn("completion.md", text)
+
+    def test_completion_reports_explicit_statuses(self) -> None:
+        completion = (ROOT / "src/codex/skills/work-governance/references/completion.md").read_text(
+            encoding="utf-8")
+        self.assertIn("passed/failed/canceled/not-run/pending/unknown", completion)
+        self.assertIn("pending/unknown is not green", completion)
+
+    def test_completion_labels_self_review_and_reports_missing_independence(self) -> None:
+        completion = (ROOT / "src/codex/skills/work-governance/references/completion.md").read_text(
+            encoding="utf-8")
+        flat = " ".join(completion.split())
+        self.assertIn("plus relevant staged, unstaged and untracked material", flat)
+        self.assertIn("Findings lead with a trigger and user impact", flat)
+        self.assertIn("without importing another host's requirements", flat)
+        self.assertIn("Label self-review", flat)
+        self.assertIn("report missing required independent review as a gap, not ready", flat)
+        self.assertIn("Reports are not gates", flat)
+        self.assertIn("Distinguish known/unknown outcomes", flat)
 
     def test_claude_reads_explicit_skills_on_plain_requests(self) -> None:
         text = (ROOT / verify_static.CLAUDE_BLOCK_SOURCE).read_text(encoding="utf-8")

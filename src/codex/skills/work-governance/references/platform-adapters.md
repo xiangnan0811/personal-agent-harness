@@ -78,6 +78,9 @@ Native capabilities are candidates, not automatic equivalents:
   platform root, not the required repository-local location. Follow
   [repository worktrees](repository-worktrees.md) unless overridden. Worktrees
   do not isolate databases, ports or other external effects.
+- If a watcher or stream ends while a check is still pending, or exits non-zero
+  on a transport error (TLS, EOF), report `pending` or `unknown` and re-query the
+  authoritative status; a transport ending is neither green nor a red check.
 
 ## Codex
 
@@ -89,7 +92,11 @@ settings. Use available native delegation only within the authorized scope.
 Choose a native read-only review surface only if it can cover the entire
 candidate and required independence. Otherwise use an authorized separately
 scoped review session, or report the gap. A native goal or session continuation
-does not establish permissions or resource limits for unattended work.
+does not establish permissions or resource limits for unattended work. If
+native context compaction drops earlier decisions or evidence, re-read the
+current authority/candidate and project-local work record; do not claim retained
+context. Report the evidence limit rather than treating compaction as a PAH
+failure.
 
 ## Claude Code
 
@@ -156,7 +163,7 @@ slash expansion on both surfaces; ordinary clarification never starts an intervi
   Do not treat `agy -p "/skills"` as App-authoritative (`agy` CLI may be absent,
   blocked by the App's sandbox, or resolve CLI-only providers the App ignores),
   and never guess a sibling file path that could bypass exclusions or shadowing.
-- **Antigravity CLI:** AGY CLI 1.5.18 registers explicit-only skills as slash
+- **Antigravity CLI:** AGY CLI 1.5.18+ registers explicit-only skills as slash
   commands (`model_invocable: false`). For an explicit request without expansion,
   resolve the exact name in the current workspace's
   `agy -p "/skills" --output-format json` (`command.data.skills`). Filter the JSON
@@ -167,7 +174,11 @@ slash expansion on both surfaces; ordinary clarification never starts an intervi
   report the failed lookup and suggest the native slash command. A successful
   listing without the name means the skill is unavailable there. Report unreadable
   files and keep manual reads distinct from native slash expansion. Use
-  `/skills reload` to refresh skill commands in an open TUI.
+  `/skills reload` to refresh skill commands in an open TUI. A `~`-prefixed skill
+  path is not reliably expanded; use the absolute path listed by the native skill
+  surface or the slash command. Confirmed Plan-mode hook denial and host
+  quota/deadline failures are policy/resource limits, not authorization; report
+  the boundary and stop dependent work.
 
 Check actual providers and rule sources: on CLI, `~/.gemini/antigravity-cli/skills/`
 and `~/.gemini/skills/` outrank workspace and config skills (even with manifest

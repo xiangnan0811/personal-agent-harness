@@ -271,7 +271,7 @@ Verify loading on the surface you actually use:
   read-only, no-network proof.
 - **Antigravity CLI:** From the intended CLI workspace, run
   `agy -p "/skills" --output-format json`. In `command.data.skills`, compare the
-  entry's `name` and `path` with the intended installation. On CLI 1.5.18,
+  entry's `name` and `path` with the intended installation. On CLI 1.5.18+,
   `model_invocable: false` identifies a registered slash command hidden from the
   model's skill catalog. For an explicit natural-language request the managed
   rule points to that selected file. In an open TUI, `/skills reload` refreshes

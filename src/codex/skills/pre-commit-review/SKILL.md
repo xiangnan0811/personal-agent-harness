@@ -5,7 +5,8 @@ description: "Use on a commit request or before an authorized commit to check th
 
 # Pre-Commit Review
 
-Run on a commit request, not merely when implementation finishes. Follow nearer
+Run on a commit request or before an authorized commit, not merely when
+implementation finishes. Follow nearer
 project authority. This skill works directly without loading the work router.
 
 ## Establish the candidate

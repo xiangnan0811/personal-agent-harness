@@ -5,8 +5,9 @@ description: "Use before editing for a new implementation request, including sma
 
 # Work Governance
 
-Current instructions and nearer project authority govern. Routing never widens
-what may be changed or creates tasks, plans or journals merely to classify work.
+Current instructions and nearer project authority govern. Routing and skill
+invocation never widen what may be changed or create tasks, plans or journals
+merely to classify work.
 Direct specialists and assigned child roles skip it;
 authorized implementation workers receive applicable constraints and acceptance.
 
@@ -33,19 +34,18 @@ authorized implementation workers receive applicable constraints and acceptance.
 
 ## Authority and pauses
 
-Agreed, authorized work continues through repairs, verification and
-required review (`pah-review` when requested or required); progress reports are
-not approval gates.
+Agreed, authorized work continues through repairs, verification and required
+review (`pah-review` when requested or required).
 
 An implementation request never implies dependency installation, commit, push,
-publication, consumer-project upgrades, or destructive and external actions;
-each needs its own authorization. External actions include live service calls
-beyond documentation lookup or search; prefer mocks or local data. A user-named
-dependency may join an existing manifest; new manifests or unnamed dependencies
-need approval. Research missing evidence; an unavailable environment is an
-evidence limit, not a user question. Ask again only
-when new evidence changes a user-owned behavior, scope, compatibility or risk
-decision that current authority cannot settle, and pause only dependent work.
+publication, consumer-project upgrades, or destructive/external actions; each
+needs its own authorization. Live service calls beyond documentation/search need
+authorization; prefer mocks or local data. A user-named dependency may join an
+existing manifest; new manifests or unnamed dependencies need approval. Research
+missing evidence; an unavailable environment is an evidence limit, not a
+question. Re-ask only when new evidence changes a user-owned behavior, scope,
+compatibility or risk decision that authority cannot settle; pause only
+dependent work.
 
 ## Completion and on-demand procedures
 

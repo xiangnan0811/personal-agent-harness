@@ -26,6 +26,9 @@ ENTRYPOINTS = {
 ROUTES = {
     "known_implementation": ["work-governance/SKILL.md",
                              "work-governance/references/completion.md"],
+    "known_implementation_with_review": ["work-governance/SKILL.md",
+                                         "work-governance/references/completion.md",
+                                         "pah-review/SKILL.md"],
     "implementation_with_scratch": ["work-governance/SKILL.md",
                                     "work-governance/references/completion.md",
                                     "work-governance/references/development-scratch.md"],
@@ -98,6 +101,7 @@ ROUTES = {
 }
 ASSUMPTIONS = {
     "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, pah-review trigger or scratch artifact operation.",
+    "known_implementation_with_review": "Non-trivial implementation with an independent pah-review in a fresh context; project authority is supplied and review evidence is available.",
     "implementation_with_scratch": "Known project implementation creates or cleans development scratch; the operational reference is loaded on demand.",
     "known_investigation": "Current project authority is supplied; read-only investigation without a specialist role.",
     "shared_progress": "Authorized persistent plan/progress or cross-tool pickup uses one shared project-local record; no native model/dispatch policy is imposed.",

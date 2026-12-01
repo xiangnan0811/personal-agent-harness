@@ -137,7 +137,7 @@ class ContextBudgetTests(unittest.TestCase):
             module = importlib.util.module_from_spec(spec)
             sys.modules[spec.name] = module
             spec.loader.exec_module(module)
-            for skipped in (None, [], optional):
+            for skipped in (None, [], optional, ["pah-pr"]):
                 with self.subTest(platform=platform, skipped=skipped), TemporaryDirectory() as temporary:
                     home = Path(temporary) / "home"
                     home.mkdir()
@@ -169,6 +169,11 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertIn("src/codex/skills/work-governance/references/completion.md", route["files"])
         self.assertEqual(sum(words(ROOT / p) for p in route["files"]), route["words"])
         self.assertEqual(len(route["files"]), route["file_count"])
+        reviewed = report["platforms"]["codex"]["routes"]["known_implementation_with_review"]
+        self.assertIn("src/codex/skills/pah-review/SKILL.md", reviewed["files"])
+        self.assertIn("src/codex/skills/work-governance/references/completion.md", reviewed["files"])
+        self.assertEqual(sum(words(ROOT / p) for p in reviewed["files"]), reviewed["words"])
+        self.assertTrue(reviewed["assumptions"])
         self.assertGreater(report["catalog_words"], 0)
         reuse = report["platforms"]["codex"]["routes"]["commit_reuse"]
         self.assertEqual(reuse["words"] + words(SKILLS / "work-governance/references/completion.md"),

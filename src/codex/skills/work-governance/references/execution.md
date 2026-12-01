@@ -116,6 +116,19 @@ relevant to the changed candidate, retaining still-valid evidence. Explain a
 necessary recommendation in ordinary language with an example before jargon;
 a request for a demonstration does not require accepting that recommendation.
 
+## Blocker handling
+
+Apply the re-ask test above. A blocker stops only the dependent action; preserve
+state and continue safe independent work. Capture the failed assumption
+(expected, actual, evidence) in the existing work record or conversation; do not
+create a ledger. Escalate only a user-owned decision or missing permission that
+blocks the dependent action. For a user-owned decision, give a
+recommendation/default and consequence and batch related questions. A missing
+permission the user can grant is requested once, batched with related asks;
+a capability that is unavailable is reported as a limit. Either way continue
+independent work and do not manufacture a preference question. Reuse settled
+authority and do not reconfirm commit, merge or release already granted.
+
 ## Materialization boundaries
 
 Read-only work keeps its results in conversation. Native plan-mode artifacts

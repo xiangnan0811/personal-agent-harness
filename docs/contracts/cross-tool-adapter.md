@@ -299,6 +299,8 @@ early representative feedback, error ownership, impact and cost judgment, and
 stopping after sufficient verification. Apply it during ordinary work without extra
 reports, scoring, approval gates or proof artifacts. Complete affected responsibilities
 and retain existing protection obligations; diff size alone is not an acceptance criterion.
+Check results are reported as `passed`, `failed`, `canceled`, `not-run`, `pending`
+or `unknown`; `pending` and `unknown` are never reported as green.
 
 The paired acceptance cases cover internal guarantees versus external validation,
 defaults and degradation, compatibility, retries and races, hashes and artifacts,
@@ -531,6 +533,8 @@ Follow the current tool's native review workflow and current project requirement
 Use an independent read-only review when explicitly requested or required by the
 project. Preserve actual candidate coverage: relevant base-to-HEAD changes plus
 staged, unstaged and untracked material; HEAD-only review is insufficient.
+Self-review is labeled as such and is never reported as independent evidence;
+when required independent review is unavailable, report that gap instead of ready.
 A comprehensive review starts from the complete relevant change, not only the
 reported symptom: inventory sibling
 behaviors and variants, shared callers, query or workflow modes, persistence,
