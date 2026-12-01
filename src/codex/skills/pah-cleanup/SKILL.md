@@ -14,8 +14,8 @@ merge, release, deployment, or a generic disk-pressure tool.
 The project's own cleanup or retirement procedure governs; discover it from
 project files without asking. This method adds stop points. Resolve the
 repository/worktree, mode (`inventory`, `branches` or `artifacts`), named local
-targets, any separately named remote effects, and the evidence source (a retained
-ref or the project procedure).
+targets, and the evidence source (a retained ref or the project procedure).
+Report remote effects (upstream or remote branches, releases); never perform them.
 
 With no named target or evidence source, inventory and stop. For branches, a
 request to delete branches merged into a stated retained ref names its targets
@@ -51,9 +51,12 @@ when it covers branches (for example by saving tips first). A "merged" label or
 a successful `git branch -d` is not proof: with an upstream, `git branch -d`
 checks the upstream.
 
-Delete with `git update-ref --no-deref -d refs/heads/<branch> <recorded-tip>`,
-then remove the leftover `branch.<name>` config section if the branch is still
-absent. If the delete fails, stop. Retain anything ambiguous, unmerged, checked
+Immediately before deleting, recheck the current branch and every worktree:
+`update-ref` does not enforce Git's checked-out protection and a window remains,
+so do not claim the delete is atomic. Delete with
+`git update-ref --no-deref -d refs/heads/<branch> <recorded-tip>`, then remove the
+leftover `branch.<name>` config section if the branch is still absent. If the
+delete fails, stop. Retain anything ambiguous, unmerged, checked
 out or recovery-referenced.
 
 ## Artifacts
