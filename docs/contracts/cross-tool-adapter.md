@@ -468,6 +468,34 @@ or initiate independently unauthorized operations. Recheck the final index
 before the caller executes an authorized commit. READY is not authorization.
 Instruction-level gates are not claimed as Git hook or CI enforcement.
 
+### Delivery and cleanup methods
+
+`pah-deliver` and `pah-cleanup` are explicit-only methods (`disable-model-invocation`).
+Invoking a skill selects a method; it adds no authority beyond the user's request
+and the method's stated scope. The project's own delivery, release and
+retirement contracts govern; the methods add candidate binding and stop points,
+and expressly authorized direct Git actions remain valid outside them.
+
+`pah-deliver` implements only the `to-pr` endpoint: commit, push the verified SHA
+to a named same-repository PR head branch (one push URL, one explicit refspec,
+`--no-follow-tags`, no force), create or update the PR, and monitor the named
+checks to a terminal state for the verified head SHA. It reviews the full range
+that becomes public, applies `pre-commit-review` to a new commit, resolves an
+existing PR before pushing, rechecks the expected remote head immediately before
+each mutation and stops on detected drift (it does not claim race-free), and excludes
+merge, tag, release and deployment. `to-merge` and `to-release` are designed but
+unavailable and are never simulated. The endpoint record lives in the existing
+work record or handoff; no ledger or schema is added.
+
+`pah-cleanup` defaults to inventory. It deletes only local branches shown
+merged (ancestry, shown squash/rebase equivalence, or the project's procedure)
+with an exact-tip operation, where a request to delete branches merged into a
+stated retained ref names its targets by that criterion, and only named artifacts through a project-owned
+retirement procedure. A user-named directory or category bounds inspection, not
+deletion; path, age, size, extension and "regenerable" are not evidence. Remote
+branches, tags, releases, stashes, worktrees and recovery records are never
+deleted, and completion is reported only after a final-state check.
+
 ### 3. Native capabilities first
 
 An adapter uses the platform's native file-inspection, search, shell, and

@@ -56,6 +56,14 @@
       "target": "skills/pah-implement"
     },
     {
+      "source": "src/codex/skills/pah-deliver",
+      "target": "skills/pah-deliver"
+    },
+    {
+      "source": "src/codex/skills/pah-cleanup",
+      "target": "skills/pah-cleanup"
+    },
+    {
       "source": "src/codex/skills/matt-handoff",
       "target": "skills/matt-handoff"
     },

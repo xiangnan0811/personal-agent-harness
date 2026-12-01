@@ -21,6 +21,8 @@ covers older names.
 | `grill-with-docs` | Optional | Explicit only | Research facts and batch user-owned decisions in an explicit design interview. |
 | `improve-codebase-architecture` | Optional | Explicit only | Survey architecture friction and compare focused improvements read-only. |
 | `matt-handoff` | Optional | Explicit only | Export compact continuation to project-local recovery storage. |
+| `pah-cleanup` | Optional | Explicit only | Inventory and safely clean named local branches or project-owned artifacts. |
+| `pah-deliver` | Optional | Explicit only | Deliver an authorized candidate to a named endpoint, starting with `to-pr`. |
 | `pah-implement` | Optional | Explicit only | Complete an approved request, ticket or whole specification. |
 | `pah-pr` | Optional | Model eligible | Draft a pull request description grounded in the template and observed evidence. |
 | `pah-review` | Required | Model eligible | Review specified candidate evidence against the project standards and specification. |

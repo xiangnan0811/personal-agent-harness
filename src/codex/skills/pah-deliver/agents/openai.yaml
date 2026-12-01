@@ -1,0 +1,6 @@
+interface:
+  display_name: "PAH Deliver"
+  short_description: "Deliver an authorized candidate to a to-pr endpoint"
+  default_prompt: "Use $pah-deliver for this explicit to-pr request: bind the repository, base, PR head, candidate, full public range and effects; pass pre-commit-review for a new commit; resolve any existing PR before pushing; commit and push only the verified SHA to one named remote/head ref; open or update the PR and monitor checks for that SHA; never push the base, tags or unrelated refs, and never merge, release or deploy."
+policy:
+  allow_implicit_invocation: false

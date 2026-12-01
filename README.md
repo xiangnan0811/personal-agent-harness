@@ -35,6 +35,8 @@ Selected methods are shown below. See the [complete skill catalog](docs/skills.m
 | `to-spec` | Turn agreed direction into a buildable behavioral specification. |
 | `to-tickets` | Slice approved work into complete, verifiable dependency-linked units. |
 | `pah-implement` | Execute an approved request, ticket, or whole specification through completion. |
+| `pah-deliver` | Deliver an authorized candidate to a named endpoint, starting with `to-pr`. |
+| `pah-cleanup` | Inventory and clean named local branches or project-owned artifacts; default inventory. |
 | `matt-handoff` | Explicit compact continuation in dedicated project recovery storage. |
 | `retro` | Evidence-backed improvement proposals without automatic rule/config edits. |
 | `diagnosing-bugs` | Discriminating probes and responsible-cause repair using supplied failures. |
