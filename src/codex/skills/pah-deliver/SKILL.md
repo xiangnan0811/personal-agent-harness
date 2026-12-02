@@ -34,6 +34,25 @@ distinct from base. Prefer project defaults over questions; ask only for a
 missing target or user-owned effect. A head in another repository (fork) is out
 of scope: stop.
 
+## Resume from the verified stage
+
+Before making changes on resume, identify the intended candidate from the
+user-named PR or the existing work record or handoff. Resolve the PR by
+repository, base, head and ID when known. Use the PR's recorded head SHA if the
+branch is gone.
+
+If the lookup fails, multiple PRs match or a PR targets a different base,
+stop and report the pending action as `not-run`. A PR closed without merging
+stops delivery.
+
+For a merged PR, match its recorded head to the intended candidate and verify
+that the merge result is on the intended base. Use the merge-time base for any
+range comparison. If the requested candidate includes newer commits, stop and
+report that they need a separate delivery. For `to-pr`, report the existing PR
+and its checks. For `to-merge` and `to-release`, start with post-merge checks on
+the merge result and continue to the requested endpoint. Reuse results for the
+same SHA and skip completed mutations.
+
 ## Candidate gate
 
 Inspect base, staged/unstaged/untracked content and unrelated edits. Review
@@ -55,11 +74,9 @@ reviewed content. Do not amend or rewrite history unless named.
 
 ## Push and pull request
 
-Before any push, resolve an existing PR for the head once, by repository, base,
-head and PR ID. Multiple matches, a PR against another base, or a merged or
-closed PR stop the run: do not reopen, replace or push over it. If PR state
-cannot be resolved (service unreachable or unauthenticated), stop before pushing
-and report `not-run`.
+Resolve any existing PR for the head before pushing using the lookup rules
+above. Never reopen or replace a merged or closed PR, and never push to its
+head branch. A matching merged PR resumes as described above.
 
 Require exactly one push URL (`git remote get-url --push --all`) whose owner and
 repository match the resolved repository; stop if it differs or cannot be

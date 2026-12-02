@@ -22,5 +22,8 @@ Choose feedback with [testing](../work-governance/references/testing.md) and
 continue coding, repairs, verification and applicable review.
 [Completion](../work-governance/references/completion.md) alone governs quality,
 specification synchronization and stopping. Return observed evidence and blockers.
-No implicit commit, push, publication, dependency installation or
-external/destructive authorization.
+Implementation grants no implicit authority to commit, push, publish, install
+dependencies, or take destructive or external actions. For task-relevant
+public read-only checks, verify the endpoint and omit project data from the
+request; credentials, project data transfers, charges and external changes
+need authorization.

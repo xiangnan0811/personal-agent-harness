@@ -42,10 +42,10 @@ repository, including when optional wrapper skills are omitted.
 
 Keep work-governance at most 450 whitespace-delimited words and each platform's
 combined entrypoint block text at most 300, including titles and metadata.
-Count Claude's two imports in its startup total (at most 1100 words) and once
+Count Claude's two imports in its startup total (at most 1150 words) and once
 in every route. Other workflow references remain on demand. The complete
 known-project direct implementation path remains governance plus completion only,
-at most 1100 words per platform including its entrypoint. Explicit method-path
+at most 1150 words per platform including its entrypoint. Explicit method-path
 totals are reported separately, not squeezed into the direct-route cap.
 The full source catalog of names/descriptions stays at most 800 words; its
 model-eligible subset stays at most 400. Report implicit and explicit catalog
@@ -354,12 +354,14 @@ agent-owned. Use supplied candidate-bound failures without rerunning merely to
 reconfirm the user; perform discriminating/relevant checks.
 
 An implementation request never implies dependency installation, commit, push,
-publication, consumer-project upgrades, or destructive or external actions.
-External actions include live service calls beyond documentation lookup or
-search, such as probing a third-party API or an IP-geolocation service;
-verification prefers mocks or local data. A dependency the user named may be
-added to the project's existing manifest; creating a manifest or adding an
-unnamed dependency needs approval, and installation always does.
+publication, consumer-project upgrades, or destructive actions. Task-relevant
+public checks can proceed after confirming the endpoint is read-only and its
+URL, headers and body carry no project data. Credentials, project data
+transfers, charges and changes to external state need authorization. Prefer
+mocks or local data when sufficient. An unavailable environment limits
+evidence and does not warrant asking the user. User-named dependencies may join
+an existing manifest; creating a manifest, adding an unnamed dependency or
+installing dependencies needs approval.
 
 Unfamiliar/large work may stage discovery/prototypes before dependent
 implementation. Mid-implementation pauses require an expressly agreed milestone
@@ -487,12 +489,20 @@ project's checks to a terminal state for the verified head SHA. It reviews the
 full range that becomes public, applies `pre-commit-review` to a new commit,
 resolves an existing PR before pushing, rechecks the expected remote head
 immediately before each mutation and stops on detected drift (it does not claim
-race-free). `to-merge` squashes by default unless the project prescribes
-otherwise, binds the merge to the verified head, never bypasses a check, and
-verifies the result against the verified range. `to-release` follows the
-project's own release mechanism (a release tool's release PR is a second merge;
-manual tags only after the exact SHA's checks pass), verifies the release and
-the project's artifact checks, and does not tag by hand where a tool owns it.
+race-free). On resume, identify the candidate from the user-named PR or work
+record, bind the merge result to the intended base and reuse checks for its
+SHA. Report the pending action as `not-run` when the PR lookup fails or is
+ambiguous. A PR closed without merging stops delivery. A merged or closed PR's
+head is never pushed again by this delivery. `to-merge` squashes by default
+unless the project prescribes otherwise, binds the merge to the verified head,
+never bypasses a check, and verifies the result against the verified range.
+`to-release` follows the project's own release mechanism (a release tool's
+release PR is a second merge). Manual tags are annotated and must resolve to the
+release SHA after its checks pass; a tag is created only when the name is absent
+locally and on the remote, and an existing one is reused only if annotated at
+that SHA. The method resumes from
+a verified release PR, tag or release when one exists, and verifies the
+release and project artifacts. It does not tag by hand where a tool owns it.
 Problems at any stage are repaired in scope and re-verified; the method stops
 when the repair is large, authority is missing or the problem cannot be
 resolved. Deployment, post-merge cleanup and `to-deploy` are outside the method
@@ -503,13 +513,20 @@ work record or handoff; no ledger or schema is added.
 age, size, extension or path. A bare invocation covers the finished work's
 branches, worktrees, remote branches and intermediates; a named scope narrows it
 and a request only to look is an inventory. It deletes what is shown merged,
-superseded or useless: local branches by an exact-tip operation after rechecking
-the current branch and worktrees, worktrees without force once they hold nothing
-of value, the work's own remote branches while the remote tip is still the
-recorded one, and inspected intermediates and finished handoffs. It keeps
-unfinished or deferred work, anything a pending handoff or work record
+superseded or useless. The request covers read-only PR or MR lookups through
+the configured repository client. A merged PR or MR proves a squash or rebase
+when its head matches the target tip and its merge result is reachable from the
+retained ref. If no PR or MR exists, a reachable commit with the tip's tree and
+the fork point as its parent also proves the merge. If a required lookup fails,
+keep the affected branch and report why. Delete local branches by an exact-tip
+operation after rechecking the current branch and worktrees, worktrees without
+force once they hold nothing of value, the work's own remote branches while
+their tips still match the recorded ones, and inspected intermediates and
+finished handoffs. If a target moves or cannot be deleted, report it and
+continue with independent targets.
+Keep unfinished or deferred work, anything a pending handoff or work record
 references, tracked files and anything whose source, purpose or value cannot be
-confirmed, and reports why. Tags, releases, stashes, other people's work and
+confirmed, and report why. Tags, releases, stashes, other people's work and
 another tool's native plan artifacts are left alone, and it never prunes or
 garbage collects. The project's own cleanup procedure governs when it exists.
 Completion is reported only after a final-state check.

@@ -17,9 +17,10 @@ inventory.
 The project's own cleanup or retirement procedure governs; discover it from
 project files without asking. Resolve the repository, the retained ref (normally
 the default branch) and the finished work: its branches, worktrees, remote
-branches, scratch and intermediates. The request authorizes deleting what the
-evidence shows useless within that scope; a user-named directory or category
-bounds where to look. Judge value, not age, size, extension or "regenerable".
+branches, scratch and intermediates. The request covers read-only PR or MR
+lookups through the configured repository client and deletion of items shown
+useless within scope. A user-named directory or category bounds where to look.
+Judge value, not age, size, extension or "regenerable".
 Leave alone work outside this scope (other people's or other tasks' branches and
 worktrees, another tool's native plan artifacts and caches), stashes, tags and
 releases, and never prune, garbage collect or expire reflogs.
@@ -52,11 +53,14 @@ safe: preserve uncommitted content you judged valuable (commit, archive or leave
 it with a report) before switching, and report instead of forcing if local work
 blocks it. Only then delete.
 
-A branch is shown merged by tip ancestry, by an equivalence you can show (for a
-squash or rebase, a retained-ref commit whose tree equals the tip's tree and
-whose parent is the branch's fork point), or by the project's procedure, which
-replaces this generic path when it covers branches (for example by saving tips
-first). A "merged" label or a successful `git branch -d` is not proof.
+Follow the project's branch procedure when it has one. Otherwise check tip
+ancestry first. For squash or rebase, match the merged PR or MR's recorded
+head in the resolved repository to the tip being judged. Its merge result
+must be reachable from the retained ref. With no PR or MR, verify there is a
+commit reachable from the retained ref whose tree equals the tip's tree and
+whose parent is the branch's fork point. If a required PR or MR lookup fails,
+keep that branch and report why. A "merged" label or a successful
+`git branch -d` is not proof.
 
 Never delete the retained ref, a symbolic ref, the current branch, or a branch
 checked out, attached to a worktree or mid-rebase/bisect. Immediately before
@@ -75,7 +79,8 @@ a window remains and the delete is not claimed atomic.
   `git push --force-with-lease=<ref>:<tip> origin :<ref>`). Never the default or a
   protected branch, another person's branch, tags or releases.
 
-If a delete fails, stop.
+If a tip changes or a deletion fails, leave that target and any dependent
+deletions alone, report it, and continue with independent verified targets.
 
 ## Intermediates
 

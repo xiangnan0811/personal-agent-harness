@@ -1,6 +1,6 @@
 interface:
   display_name: "PAH Deliver"
   short_description: "Deliver finished work through to-pr, to-merge or to-release (default to-release)"
-  default_prompt: "Use $pah-deliver for this explicit delivery request, ending at the named endpoint (to-pr, to-merge or to-release; to-release when none is named): bind the repository, base, PR head, candidate, full public range and effects; pass pre-commit-review for a new commit; resolve any existing PR before pushing; push only the verified SHA; wait for the project's checks on that SHA, repair problems in scope, and never go beyond the endpoint, bypass checks, deploy or clean up."
+  default_prompt: "Use $pah-deliver for this explicit delivery request, ending at the named endpoint (to-pr, to-merge or to-release; to-release when none is named): bind the repository, base, PR head, candidate, full public range and effects; resume from the latest verified stage; pass pre-commit-review for a new commit; push only the verified SHA; wait for the project's checks on that SHA, repair problems in scope, and never go beyond the endpoint, bypass checks, deploy or clean up."
 policy:
   allow_implicit_invocation: false

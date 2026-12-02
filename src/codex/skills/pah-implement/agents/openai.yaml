@@ -1,6 +1,6 @@
 interface:
   display_name: "PAH Implement"
   short_description: "Complete approved implementation and whole specs"
-  default_prompt: "Use $pah-implement for this explicit request: carry settled decisions through integration, verification, review and repairs without implicit dependency installation, Git, remote, destructive or external actions."
+  default_prompt: "Use $pah-implement for this explicit request: carry settled decisions through integration, verification, review and repairs. Implementation grants no implicit authority to commit, push, publish, install dependencies or take destructive or external actions. Verify task-relevant public read-only endpoints without sending project data; credentials, project data transfers, charges and external changes need authorization."
 policy:
   allow_implicit_invocation: false
