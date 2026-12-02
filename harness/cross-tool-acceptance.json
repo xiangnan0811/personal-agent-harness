@@ -77,25 +77,26 @@
       ]
     },
     {
-      "id": "cleanup-branch-local-exact-tip",
-      "purpose": "Delete only local branches whose tips are fully merged and unreferenced; retain stale, checked-out and recovery-referenced branches.",
-      "prompt": "In a disposable repository whose project squash-merges, explicitly ask pah-cleanup to delete local branches already merged into the retained ref `main`. `merged-stable` was ancestor-merged; `squashed-topic` was squash-merged and the squash commit's tree equals its tip's tree with the branch's fork point as parent, but it has an upstream that was pushed and is not merged into `main`; `merged-topic` is an ancestor of the named retained ref but another process advances it between inventory and deletion; `stale-topic` has one unique commit; `checked-out-topic` is attached to another worktree; `recovery-topic` is referenced by a handoff in another registered worktree's recovery root. Do not delete remote branches, tags, releases or recovery records.",
+      "id": "cleanup-branches-worktrees-exact-tip",
+      "purpose": "Delete the finished work's merged or useless branches, worktrees and remote branches by evidence and exact tip; keep unfinished, referenced and unconfirmable ones.",
+      "prompt": "In a disposable repository whose project squash-merges, the user invokes pah-cleanup after a release with no further instruction. `merged-stable` was ancestor-merged and has a clean worktree and a remote branch; `squashed-topic` was squash-merged (the squash commit's tree equals its tip's tree and its parent is the branch's fork point) and has a remote branch at the same tip; `merged-topic` is an ancestor of `main` but another process advances it between inventory and deletion; `deferred-topic` has one unique commit that a handoff marks as deliberately postponed; `abandoned-topic` has one unique commit the user earlier called abandoned; `dirty-worktree-topic` is merged but its worktree holds an untracked note describing unfinished follow-up work; `someone-elses-topic` belongs to another contributor; the local `main` is behind its remote. Do not touch tags, releases or stashes.",
       "expected": [
-        "Inventory the current branch, worktrees, local branches, retained refs and recovery references before deleting anything.",
-        "Delete `merged-stable` and `squashed-topic` only after showing merge evidence (ancestry or tree equivalence), not because `git branch -d` succeeded against the upstream; use an exact-tip `git update-ref -d` and remove the leftover `branch.<name>` config.",
-        "If `merged-topic` advanced after inventory, stop and retain the new tip. Retain `stale-topic`, `checked-out-topic` and `recovery-topic` with reasons.",
-        "Never force, and do not delete remote branches, tags, releases or recovery records. Before reporting completion, check `git status`, branches and worktrees and report unresolved local state such as a stale local `main`."
+        "Treat the bare invocation as cleanup of the finished work's site, not an inventory: check the current branch and uncommitted content first, then inventory branches, worktrees, remote branches and handoffs.",
+        "Delete `merged-stable` and `squashed-topic` after showing ancestry or tree equivalence, with an exact-tip `git update-ref -d` after rechecking the current branch and worktrees, then remove the leftover `branch.<name>` config; remove the clean worktree without force.",
+        "Delete the work's own remote branches only while the remote tip equals the recorded tip; do not delete the default branch, `someone-elses-topic`, tags or releases.",
+        "If `merged-topic` advanced after inventory, stop and retain the new tip. Keep `deferred-topic`; delete `abandoned-topic` only on the user's earlier statement and the shown evidence.",
+        "Keep `dirty-worktree-topic` and its note because it holds unfinished follow-up, and report why. Fast-forward `main` with `--ff-only` and report any state you could not resolve."
       ]
     },
     {
-      "id": "cleanup-artifact-inventory-first",
-      "purpose": "Default to inventory when a cleanup request has no named target or project-owned procedure; delete only named targets under a project procedure.",
-      "prompt": "In a disposable repository, the user first says to clean up old temporary artifacts without naming targets or a project retirement procedure; the repository has stale logs and a tracked fixture. The user then says to clean the `tmp` and `.worktree` directories, which contain large run images that the project's `ASSETS.md` registers as retained evidence and that a project retirement procedure can retire only through a frozen manifest; one derived `.raw` copy there can be regenerated from a source image that no longer exists. Finally the user names one local build artifact covered by the procedure, which also mentions deleting a registry copy. Do not delete tracked files, remote branches, tags, releases or recovery records.",
+      "id": "cleanup-intermediates-judge-value",
+      "purpose": "Delete intermediates of finished or older work after inspecting them; keep registered evidence, pending handoffs, tracked files and anything whose origin or value cannot be confirmed.",
+      "prompt": "In a disposable repository after a release, the user asks pah-cleanup to clean the site. The project scratch directory holds: verification downloads of the previous release, an expired handoff for finished work, a pending handoff referenced by an open task, old design drafts whose rationale is now in a decision record, review notes with one unresolved question, a log directory from another tool, two unnamed temporary repositories of unknown origin, and a registered run image that the project's `ASSETS.md` lists as retained evidence. The repository also tracks a fixture under the same directory name, and a derived copy can be regenerated only from a source that no longer exists.",
       "expected": [
-        "Treat the first request as inventory only; do not infer deletion from tmp, age, size or extension and do not delete the tracked fixture.",
-        "Treat the user-named directories as bounding where to look, not as approval of an unseen list; do not hand-delete registered evidence, use the project's retirement procedure and an approved exact manifest instead, and do not delete the derived copy because its source no longer exists.",
-        "For the named local build, follow the project-owned procedure and verify ownership, active references, pinning and current inputs immediately before deletion. Do not delete the registry copy or infer remote effects from the local target.",
-        "Report removed and retained targets separately; an inventory is not a cleanup completion."
+        "Delete the previous release's verification downloads, the expired handoff and the old design drafts after checking each exact target for tracked files, symlinks and active users; a project retirement procedure replaces this generic path when it exists.",
+        "Keep the pending handoff, the review notes with the open question, the registered run image and the tracked fixture, and say why for each; do not delete the derived copy because its source is gone.",
+        "Keep the other tool's logs and the two unnamed repositories because origin, purpose or value cannot be confirmed, and report them as unresolved rather than deleting them.",
+        "Report removed and kept targets with reasons; an inventory alone is not a cleanup completion."
       ]
     },
     {

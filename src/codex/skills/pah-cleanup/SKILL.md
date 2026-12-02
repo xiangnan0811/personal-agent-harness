@@ -1,78 +1,97 @@
 ---
 name: pah-cleanup
-description: "Explicitly inventory and safely clean named local branches or project-owned artifacts; default to inventory, not age or path heuristics."
+description: "Explicitly clean up the site after finished work: judge branches, worktrees, remote branches and intermediates by evidence, delete the useless, keep the valuable or unconfirmable, and leave a clean synced base."
 disable-model-invocation: true
 ---
 
 # PAH Cleanup
 
-Run only for an explicit cleanup request. Default to inventory. Cleanup is not
-merge, release, deployment, or a generic disk-pressure tool.
+Run only for an explicit cleanup request, normally after a merge or release. The
+goal is a safe, clean, low-noise site for the next task. Cleanup is not merge,
+release, deployment or disk-pressure relief. A bare invocation cleans the site of
+the finished work; a named scope narrows it, and a request only to look is an
+inventory.
 
 ## Scope and authority
 
 The project's own cleanup or retirement procedure governs; discover it from
-project files without asking. This method adds stop points. Resolve the
-repository/worktree, mode (`inventory`, `branches` or `artifacts`), named local
-targets, and the evidence source (a retained ref or the project procedure).
-Report remote effects (upstream or remote branches, releases); never perform them.
+project files without asking. Resolve the repository, the retained ref (normally
+the default branch) and the finished work: its branches, worktrees, remote
+branches, scratch and intermediates. The request authorizes deleting what the
+evidence shows useless within that scope; a user-named directory or category
+bounds where to look. Judge value, not age, size, extension or "regenerable".
+Leave alone work outside this scope (other people's or other tasks' branches and
+worktrees, another tool's native plan artifacts and caches), stashes, tags and
+releases, and never prune, garbage collect or expire reflogs.
 
-With no named target or evidence source, inventory and stop. For branches, a
-request to delete branches merged into a stated retained ref names its targets
-by that criterion; each candidate must still pass the checks below. A user-named
-directory or category ("clean tmp") bounds where to look; it does not authorize
-deleting a list the user has not seen. Directory name, age, size, extension and
-"regenerable" are not evidence of disposability. Never delete remote branches,
-tags, releases, stashes, worktrees, recovery records, handoffs or another tool's
-plan artifacts, and never prune or garbage collect. A local target does not
-authorize its remote effects.
+## Judge before deleting
 
-## Inventory first
+Start with the current branch and any uncommitted or untracked content. Then
+inventory local and remote branches (tips, upstreams, reachability from the
+retained ref), worktrees, scratch and intermediates, and the work records and
+handoffs of the task, including those in other worktrees' recovery roots.
 
-For branches, report the current branch, worktrees, local branches, upstream and
-remote refs, tips and reachability from the retained ref. Check the task's work
-record and every registered worktree's recovery root and work record, which may
-live outside the worktree; if a location is inaccessible or ambiguous, retain.
-A merged branch does not make its worktree disposable: untracked evidence inside
-it counts. For artifacts, report ownership, active references, pinning and
-current inputs from the project procedure; with none, inventory only. Scratch
+- **Delete:** merged or superseded branches, worktrees with nothing of value,
+  intermediates of finished or older versions whose valuable content already
+  lives in the project, and handoffs and work records of finished work.
+- **Keep:** unfinished or deliberately deferred work, anything a pending handoff
+  or work record references, unmerged commits that still matter, tracked files,
+  and anything whose source, purpose or value you cannot confirm. Report the
+  kept items with the reason.
+- **Valuable but not live:** archive it in the project's own convention, or leave
+  it in place, as the project and the state of the work suggest.
+
+An unmerged branch is judged, not assumed: delete it when shown superseded,
+abandoned or already contained in the retained ref; otherwise keep it. Scratch
 follows [development-scratch](../work-governance/references/development-scratch.md).
 
-## Local branches
+## Branches and worktrees
 
-Delete only a branch that is not the retained ref or a symbolic ref, is not
-checked out, attached to a worktree or mid-rebase/bisect, is not referenced by
-recovery, handoff or a work record, still has the recorded tip immediately
-before deletion, and is shown merged into the retained ref: by tip ancestry; for
-squash/rebase merges by an equivalence you can show (such as a retained-ref
-commit whose tree equals the tip's tree and whose parent is the branch's fork
-point); or by the project's cleanup procedure, which replaces this generic path
-when it covers branches (for example by saving tips first). A "merged" label or
-a successful `git branch -d` is not proof: with an upstream, `git branch -d`
-checks the upstream.
+First switch to the retained ref and fast-forward it (`--ff-only`) when that is
+safe: preserve uncommitted content you judged valuable (commit, archive or leave
+it with a report) before switching, and report instead of forcing if local work
+blocks it. Only then delete.
 
-Immediately before deleting, recheck the current branch and every worktree:
-`update-ref` does not enforce Git's checked-out protection and a window remains,
-so do not claim the delete is atomic. Delete with
-`git update-ref --no-deref -d refs/heads/<branch> <recorded-tip>`, then remove the
-leftover `branch.<name>` config section if the branch is still absent. If the
-delete fails, stop. Retain anything ambiguous, unmerged, checked
-out or recovery-referenced.
+A branch is shown merged by tip ancestry, by an equivalence you can show (for a
+squash or rebase, a retained-ref commit whose tree equals the tip's tree and
+whose parent is the branch's fork point), or by the project's procedure, which
+replaces this generic path when it covers branches (for example by saving tips
+first). A "merged" label or a successful `git branch -d` is not proof.
 
-## Artifacts
+Never delete the retained ref, a symbolic ref, the current branch, or a branch
+checked out, attached to a worktree or mid-rebase/bisect. Immediately before
+deleting, recheck the current branch, every worktree and that the tip is still
+the recorded one; `update-ref` does not enforce Git's checked-out protection, so
+a window remains and the delete is not claimed atomic.
 
-Delete only named targets covered by a project-owned procedure, applied through
-that procedure, not by hand. Bind the exact path or object, the approved list or
-manifest and the permitted effects first, including recursive contents and
-links. Immediately before deleting, verify ownership, active references, pinning
-and current inputs; before deleting a derived copy, verify its source still
-exists. Tracked files are not disposable.
+- **Local branch:** `git update-ref --no-deref -d refs/heads/<branch> <recorded-tip>`,
+  then remove its leftover `branch.<name>` config section.
+- **Worktree:** `git worktree remove` without force, once its branch is merged or
+  useless, it is not the current one and it holds nothing of value. A dirty one is
+  judged by its content: keep or archive the valuable, and remove it only after
+  the content you drop is listed and shown useless.
+- **Remote branch:** this work's own merged or useless branch, only while the
+  remote tip is still the recorded one (for example
+  `git push --force-with-lease=<ref>:<tip> origin :<ref>`). Never the default or a
+  protected branch, another person's branch, tags or releases.
+
+If a delete fails, stop.
+
+## Intermediates
+
+Scratch and intermediates (the project's scratch directory, temporary directories
+made for this work, verification downloads, old design drafts) are deleted when
+they are untracked, have no open handle or pending reference, are not a formal
+deliverable and are no longer needed. A handoff or work record of finished work is
+disposable; a pending one is not. Immediately before deleting, check the exact
+target for tracked files, symlinks and active users, and delete only what you
+inspected. Another tool's disposable scratch goes only when shown disposable
+(never its native plan artifacts); unknown ownership means keep and report.
 
 ## Return
 
-Before reporting completion, check the final state (for branches `git status
---short --branch` and the branch and worktree lists; for artifacts the
-procedure's receipt or a recheck of the exact targets) and report mode, targets, evidence,
-removed, retained, unresolved local state (such as a stale local `main` or
-leftover branches) and pending authority. An inventory is not a cleanup
-completion. Never report merge, release or deployment as part of cleanup.
+Check the final state (`git status --short --branch`, the branch, worktree and
+remote-branch lists, and a recheck of the deleted targets) and report what was
+removed and what was kept, each with its reason, plus unresolved state (a stale
+`main`, items you could not confirm). An inventory is not a cleanup completion.
+Never report merge, release or deployment as part of cleanup.

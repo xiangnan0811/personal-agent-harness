@@ -36,7 +36,7 @@ Selected methods are shown below. See the [complete skill catalog](docs/skills.m
 | `to-tickets` | Slice approved work into complete, verifiable dependency-linked units. |
 | `pah-implement` | Execute an approved request, ticket, or whole specification through completion. |
 | `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |
-| `pah-cleanup` | Inventory and clean named local branches or project-owned artifacts; default inventory. |
+| `pah-cleanup` | Clean the site after finished work: delete useless branches, worktrees and intermediates by evidence, keep the valuable or unconfirmable. |
 | `matt-handoff` | Explicit compact continuation in dedicated project recovery storage. |
 | `retro` | Evidence-backed improvement proposals without automatic rule/config edits. |
 | `diagnosing-bugs` | Discriminating probes and responsible-cause repair using supplied failures. |
