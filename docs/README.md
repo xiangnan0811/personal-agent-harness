@@ -70,6 +70,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.11.12](releases/0.11.12.md) — `pah-cleanup` now judges value and cleans the site of finished work instead of defaulting to inventory.
 - [0.11.11](releases/0.11.11.md) — `pah-deliver` now delivers through merge and release (default `to-release`), never deploying or cleaning up.
 - [0.11.10](releases/0.11.10.md) — Tighter `pah-deliver` and `pah-cleanup` boundaries, and decision record 0006.
 - [0.11.9](releases/0.11.9.md) — Explicit-only delivery and cleanup methods, and clearer authority, self-review and status reporting.
