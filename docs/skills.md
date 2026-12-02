@@ -22,7 +22,7 @@ covers older names.
 | `improve-codebase-architecture` | Optional | Explicit only | Survey architecture friction and compare focused improvements read-only. |
 | `matt-handoff` | Optional | Explicit only | Export compact continuation to project-local recovery storage. |
 | `pah-cleanup` | Optional | Explicit only | Inventory and safely clean named local branches or project-owned artifacts. |
-| `pah-deliver` | Optional | Explicit only | Deliver an authorized candidate to a named endpoint, starting with `to-pr`. |
+| `pah-deliver` | Optional | Explicit only | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |
 | `pah-implement` | Optional | Explicit only | Complete an approved request, ticket or whole specification. |
 | `pah-pr` | Optional | Model eligible | Draft a pull request description grounded in the template and observed evidence. |
 | `pah-review` | Required | Model eligible | Review specified candidate evidence against the project standards and specification. |

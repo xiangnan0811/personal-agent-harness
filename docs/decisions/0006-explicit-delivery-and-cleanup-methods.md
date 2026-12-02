@@ -27,6 +27,10 @@ checked-out protection). They never claim race-free or atomic behavior.
 
 ### Delivery covers only `to-pr`
 
+Superseded by [0007](0007-delivery-chain-ends-at-release.md): the chain now
+extends through `to-merge` and `to-release`. The reasoning below records why
+0.11.9 stopped at `to-pr`.
+
 `to-merge` and `to-release` are named as designed but unavailable and are not
 simulated with manual Git. Their evidence depends on server and project facts
 that have not been exercised yet; more prose would be a guess. The pull request

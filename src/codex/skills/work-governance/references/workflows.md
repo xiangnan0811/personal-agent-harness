@@ -52,7 +52,7 @@ a tool literally named `Skill`.
 | `to-spec` | Synthesize agreed discussion and authority into a buildable behavior spec; expose genuinely open decisions rather than repeat the interview. |
 | `to-tickets` | Slice an approved request/spec into independently verifiable end-to-end units with references, blockers and an acyclic dependency graph. Process artifacts are scratch; tracker publication is separate. |
 | `pah-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. |
-| `pah-deliver` | Deliver an authorized candidate to a named endpoint; start with `to-pr`, bind candidate/refs/effects, and never merge or deploy implicitly. |
+| `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); bind candidate/refs/effects, never go past the endpoint, never deploy. |
 | `pah-cleanup` | Inventory and clean only named local branches or project-owned artifacts; bind each deletion to evidence, retain ambiguous/checked-out/recovery-referenced items, and never delete remote branches, tags, releases or recovery automatically. |
 | `matt-handoff` | Explicitly export compact continuation to the dedicated recovery handoff location; return its exact path/resume instruction without launching or clearing sessions. |
 | `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
