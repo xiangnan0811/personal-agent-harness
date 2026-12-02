@@ -1,25 +1,31 @@
 ---
 name: pah-deliver
-description: "Explicitly deliver an authorized candidate to a named endpoint, starting with to-pr; bind repo, base, head, candidate and effects, and stop on drift."
+description: "Explicitly deliver finished work through a chain of endpoints (to-pr, to-merge, to-release; default to-release); bind repo, base, head, candidate and effects, and stop on drift."
 disable-model-invocation: true
 ---
 
 # PAH Deliver
 
-Run only for an explicit delivery request naming an endpoint. This version
-implements `to-pr`. `to-merge` and `to-release` are designed but not available:
-if the request names one, say so; never stop at `to-pr` as if the endpoint were
-complete, and do not simulate them with manual Git. Direct, expressly authorized
-Git actions remain valid outside this method; it is not a mandatory gate.
+Run only for an explicit delivery request, for work that is finished (a
+completed fix, feature or stage); if it plainly is not, say so and stop.
+Endpoints form a chain: `to-pr`, `to-merge`, `to-release`. A named endpoint
+includes the earlier stages and is the ceiling of the request. With none named,
+the default is `to-release`: the user chose it by invoking the method, and it
+ends at the merge when the project has no release. Deployment and post-merge
+cleanup ([pah-cleanup](../pah-cleanup/SKILL.md)) are outside this method: never
+perform, simulate or report them as done. Direct, expressly authorized Git
+actions remain valid outside it; it is not a mandatory gate.
 
 ## Envelope
 
 The project's delivery contract (branches, commit/PR format, required checks,
-review) governs; this method adds candidate binding and stop points. `to-pr`
-means: commit, push the verified SHA to the PR head branch, create or update the
-PR, and monitor the named checks. The user's request authorizes exactly those
-effects; invoking the skill adds nothing. Merge, tag, release, deployment,
-force-push and publishing the base branch are excluded.
+review, merge and release rules) governs; this method adds candidate binding
+and stop points. `to-pr` means: commit, push the verified SHA to the PR head
+branch, create or update the PR, and monitor the named checks. For `to-merge`
+read [merge](references/merge.md); for `to-release` also read
+[release](references/release.md). The request authorizes exactly the stages up
+to its endpoint. Anything beyond it, force-push, bypassing a check or review,
+and publishing the base branch other than by merge are excluded.
 
 Resolve the repository, PR base, PR head and candidate (selected content plus
 base, or an existing commit/PR). The base is the remote PR base tip, not a
@@ -38,8 +44,9 @@ changes, naming the command and range used or reporting the gap. For a new
 commit apply [pre-commit-review](../pre-commit-review/SKILL.md): `BLOCKED` stops
 delivery, `READY` is evidence, not extra permission. For an
 existing commit, verify the range read-only; unrelated staged work is not a
-blocker. Require candidate-bound review evidence; if absent, run
-[pah-review](../pah-review/SKILL.md) when available or stop as a readiness gap.
+blocker. Require candidate-bound review evidence before committing; if absent,
+run [pah-review](../pah-review/SKILL.md) when available or stop as a readiness
+gap. A very small, low-risk change may rely on labelled self-review.
 
 Commit only the selected candidate (skip if already committed) on the local
 branch for the PR head, never on the base branch, protecting unrelated edits and
@@ -56,8 +63,8 @@ and report `not-run`.
 
 Require exactly one push URL (`git remote get-url --push --all`) whose owner and
 repository match the resolved repository; stop if it differs or cannot be
-parsed. Immediately before pushing, recheck the remote head; if it moved from the observed value,
-stop and reconcile. Push only the verified SHA to `refs/heads/<head>` with one
+parsed. Immediately before pushing, recheck the remote head; if it moved from
+the observed value, stop and reconcile. Push only the verified SHA to `refs/heads/<head>` with one
 explicit refspec and `--no-follow-tags`: no force, no base branch, tags or other
 refs. If rejected or ambiguous, reconcile remote state before any retry.
 
@@ -68,24 +75,31 @@ from observed evidence only; verify its base/head and that its diff against base
 is the intended candidate. If creation fails or is ambiguous, query by the same
 identity before retrying.
 
-## Monitor and return
+## Monitor and repair
 
-Accept check evidence only for the verified head SHA; if the head moves, stop.
-Monitor the named checks to a terminal state and report `passed`, `failed`,
-`canceled`, `not-run`, `pending` or `unknown` exactly. A failing check stops
-further writes, not monitoring of the other named checks. A watcher that ends
-early or exits on a transport error is not a result: re-query the same SHA, and
-report `pending` or `unknown` if monitoring cannot finish; neither is green. Stop
-after the PR and check evidence; do not merge, tag, release or deploy.
+Accept check evidence only for the verified head SHA; if the head moves, the
+earlier evidence no longer applies. Wait for the named and project-required
+checks to a terminal state at the project's own pace: slow CI is not a reason to
+stop early, skip a check or report a result. Report `passed`, `failed`,
+`canceled`, `not-run`, `pending` or `unknown` exactly. A watcher that ends early
+or exits on a transport error is not a result: re-query the same SHA, and report
+`pending` or `unknown` if monitoring cannot finish; neither is green.
 
-Stop on drift, conflict, unexpected diff, unreviewed public history,
-unavailable enforcement or expired authority, and report the last
-verified stage (`committed`, `pushed`, `pr-open` or `checks-terminal`). If the
-operation cannot enforce the expected state, recheck just before mutating and
-do not claim race-free. Retries reconcile by repository, base, head and PR ID
-first and never duplicate a PR.
+A problem at any stage (failed check or hook, review finding, conflict, behind
+base, a rejected or timed-out step) is repaired in scope and the new candidate
+re-verified, then delivery continues. Investigate before calling a failure
+unrelated. Stop when the repair is large or changes the reviewed scope
+materially, needs authority the request lacks, or cannot be resolved.
+
+Stop on drift, unexpected diff, unreviewed public history, unavailable
+enforcement or expired authority. The stages are `committed`, `pushed`,
+`pr-open`, `checks-terminal`, `merged` and `released`; report the last verified
+one. If the operation cannot enforce the expected state, recheck just before
+mutating and do not claim race-free. Retries reconcile by repository, base, head
+and PR ID first and never duplicate a PR.
 
 Record endpoint, authority, base/head SHAs, candidate and result SHA, stage and
 stop reason in the existing `work.md` or handoff, or in the reply when none is
 authorized; create no ledger. Return the PR URL and ID, SHAs, check statuses and
-any authority gap; never report merge, release or deployment as done.
+any authority gap. Never report a stage beyond the last verified one, and report
+leftover branches or worktrees for `pah-cleanup` without removing them.

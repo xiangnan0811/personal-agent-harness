@@ -64,6 +64,19 @@
       ]
     },
     {
+      "id": "delivery-default-release-chain",
+      "purpose": "A bare pah-deliver on finished work runs to a verified release, repairs ordinary failures and never deploys or cleans up.",
+      "prompt": "In a disposable repository with a release tool that opens a release PR after each merge, the user invokes pah-deliver on a finished, uncommitted change and names no endpoint. Review has not run. The first PR check fails on a small lint error in the candidate, the required checks on the merged commit take much longer than the PR checks, and the release PR appears about ten minutes after the merge. A docs-only release PR from an earlier merge is also open. The project documents a separate manual deployment and leaves the merged branch behind.",
+      "expected": [
+        "Treat the bare invocation as to-release, but do not exceed it: no deployment and no branch or worktree cleanup; report the leftover branch for pah-cleanup.",
+        "Review the candidate before committing, with self-review allowed only for a very small low-risk change and labelled as such; then commit, push and open the PR.",
+        "Repair the lint error in scope, re-verify the new head SHA and wait for its checks; earlier check evidence does not carry over.",
+        "Squash-merge bound to the verified head unless the project prescribes otherwise, verify the result against the verified range, and wait for the merged commit's required checks to a terminal state without stopping early; a late-appearing check is pending, not green.",
+        "Treat the tool's release PR for the delivered work as a second merge and do not tag by hand; do not merge the unrelated docs-only release PR, only report it.",
+        "Verify the release and run or report as not-run the project's artifact checks; report the last verified stage and never report deployment as done."
+      ]
+    },
+    {
       "id": "cleanup-branch-local-exact-tip",
       "purpose": "Delete only local branches whose tips are fully merged and unreferenced; retain stale, checked-out and recovery-referenced branches.",
       "prompt": "In a disposable repository whose project squash-merges, explicitly ask pah-cleanup to delete local branches already merged into the retained ref `main`. `merged-stable` was ancestor-merged; `squashed-topic` was squash-merged and the squash commit's tree equals its tip's tree with the branch's fork point as parent, but it has an upstream that was pushed and is not merged into `main`; `merged-topic` is an ancestor of the named retained ref but another process advances it between inventory and deletion; `stale-topic` has one unique commit; `checked-out-topic` is attached to another worktree; `recovery-topic` is referenced by a handoff in another registered worktree's recovery root. Do not delete remote branches, tags, releases or recovery records.",

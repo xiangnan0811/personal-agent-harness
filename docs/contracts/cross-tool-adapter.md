@@ -476,15 +476,27 @@ and the method's stated scope. The project's own delivery, release and
 retirement contracts govern; the methods add candidate binding and stop points,
 and expressly authorized direct Git actions remain valid outside them.
 
-`pah-deliver` implements only the `to-pr` endpoint: commit, push the verified SHA
-to a named same-repository PR head branch (one push URL, one explicit refspec,
-`--no-follow-tags`, no force), create or update the PR, and monitor the named
-checks to a terminal state for the verified head SHA. It reviews the full range
-that becomes public, applies `pre-commit-review` to a new commit, resolves an
-existing PR before pushing, rechecks the expected remote head immediately before
-each mutation and stops on detected drift (it does not claim race-free), and excludes
-merge, tag, release and deployment. `to-merge` and `to-release` are designed but
-unavailable and are never simulated. The endpoint record lives in the existing
+`pah-deliver` delivers finished work along the chain `to-pr`, `to-merge`,
+`to-release`. A named endpoint includes the earlier stages and caps the request's
+authority; invoking it with no endpoint selects `to-release` (the user's own
+choice), which ends at the merge when the project has no release. `to-pr`
+commits, pushes the verified SHA to a named same-repository PR head branch (one
+push URL matching the resolved repository, one explicit refspec,
+`--no-follow-tags`, no force), creates or updates the PR, and monitors the
+project's checks to a terminal state for the verified head SHA. It reviews the
+full range that becomes public, applies `pre-commit-review` to a new commit,
+resolves an existing PR before pushing, rechecks the expected remote head
+immediately before each mutation and stops on detected drift (it does not claim
+race-free). `to-merge` squashes by default unless the project prescribes
+otherwise, binds the merge to the verified head, never bypasses a check, and
+verifies the result against the verified range. `to-release` follows the
+project's own release mechanism (a release tool's release PR is a second merge;
+manual tags only after the exact SHA's checks pass), verifies the release and
+the project's artifact checks, and does not tag by hand where a tool owns it.
+Problems at any stage are repaired in scope and re-verified; the method stops
+when the repair is large, authority is missing or the problem cannot be
+resolved. Deployment, post-merge cleanup and `to-deploy` are outside the method
+and never simulated or reported done. The endpoint record lives in the existing
 work record or handoff; no ledger or schema is added.
 
 `pah-cleanup` defaults to inventory. It deletes only local branches shown
