@@ -107,7 +107,12 @@ class PlatformReviewIsolationTests(unittest.TestCase):
         self.assertIn("never implies dependency installation, commit, push", router)
         flat_router = " ".join(router.split())
         self.assertIn("Routing and skill invocation never widen what may be changed", flat_router)
-        self.assertIn("Live service calls beyond documentation/search need authorization", flat_router)
+        self.assertIn("Run task-relevant public checks after confirming a read-only endpoint "
+                      "and no project data in URLs, headers or bodies", flat_router)
+        self.assertIn("Credentials, project data transfers, charges and external changes "
+                      "need authorization", flat_router)
+        self.assertIn("Prefer mocks or local data when sufficient", flat_router)
+        self.assertIn("Unavailable environments limit evidence and warrant no question", flat_router)
         self.assertIn("new manifests or unnamed dependencies need approval", flat_router)
         self.assertIn("user-owned behavior, scope, compatibility or risk", flat_router)
         self.assertIn("READY verdict is not permission", router)
@@ -124,6 +129,16 @@ class PlatformReviewIsolationTests(unittest.TestCase):
                 text = (ROOT / relative).read_text(encoding="utf-8")
                 self.assertIn("one-line", text)
                 self.assertIn("completion.md", text)
+
+    def test_direct_implement_retains_authority_rules_without_the_router(self) -> None:
+        skill = ROOT / "src/codex/skills/pah-implement"
+        for path in (skill / "SKILL.md", skill / "agents/openai.yaml"):
+            with self.subTest(path=path):
+                text = " ".join(path.read_text(encoding="utf-8").split())
+                self.assertIn("no implicit authority to commit, push, publish, install dependencies", text)
+                self.assertIn("destructive or external actions", text)
+                self.assertIn("public read-only", text)
+                self.assertIn("project data transfers", text)
 
     def test_completion_reports_explicit_statuses(self) -> None:
         completion = (ROOT / "src/codex/skills/work-governance/references/completion.md").read_text(

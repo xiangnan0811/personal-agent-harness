@@ -145,9 +145,9 @@ UTF-8 text. Agreed source caps are:
 | Surface | Maximum words |
 | --- | ---: |
 | Each platform's combined entrypoint block text | 300 |
-| Claude startup including both native imports | 1,100 |
+| Claude startup including both native imports | 1,150 |
 | Work-governance router | 450 |
-| Known direct implementation (governance + completion only) | 1,100 |
+| Known direct implementation (governance + completion only) | 1,150 |
 | Full available skill catalog descriptions | 800 |
 | Implicit-eligible catalog descriptions | 400 |
 

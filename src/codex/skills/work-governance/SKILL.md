@@ -34,18 +34,20 @@ authorized implementation workers receive applicable constraints and acceptance.
 
 ## Authority and pauses
 
-Agreed, authorized work continues through repairs, verification and required
-review (`pah-review` when requested or required).
+Authorized work continues through repairs, verification and review
+(`pah-review` when requested or required).
 
-An implementation request never implies dependency installation, commit, push,
-publication, consumer-project upgrades, or destructive/external actions; each
-needs its own authorization. Live service calls beyond documentation/search need
-authorization; prefer mocks or local data. A user-named dependency may join an
-existing manifest; new manifests or unnamed dependencies need approval. Research
-missing evidence; an unavailable environment is an evidence limit, not a
-question. Re-ask only when new evidence changes a user-owned behavior, scope,
-compatibility or risk decision that authority cannot settle; pause only
-dependent work.
+Implementation never implies dependency installation, commit, push, publication,
+consumer-project upgrades or destructive actions. Run task-relevant public
+checks after confirming a read-only endpoint and no project data in URLs,
+headers or bodies. Credentials, project data transfers, charges and external
+changes need authorization. Prefer mocks or local data when sufficient.
+User-named dependencies may join existing manifests; new manifests or unnamed
+dependencies need approval.
+
+Research missing evidence. Unavailable environments limit evidence and warrant
+no question. Re-ask only when authority cannot settle changed user-owned
+behavior, scope, compatibility or risk. Pause only dependent work.
 
 ## Completion and on-demand procedures
 
