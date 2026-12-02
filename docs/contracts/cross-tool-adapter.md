@@ -499,14 +499,20 @@ resolved. Deployment, post-merge cleanup and `to-deploy` are outside the method
 and never simulated or reported done. The endpoint record lives in the existing
 work record or handoff; no ledger or schema is added.
 
-`pah-cleanup` defaults to inventory. It deletes only local branches shown
-merged (ancestry, shown squash/rebase equivalence, or the project's procedure)
-with an exact-tip operation, where a request to delete branches merged into a
-stated retained ref names its targets by that criterion, and only named artifacts through a project-owned
-retirement procedure. A user-named directory or category bounds inspection, not
-deletion; path, age, size, extension and "regenerable" are not evidence. Remote
-branches, tags, releases, stashes, worktrees and recovery records are never
-deleted, and completion is reported only after a final-state check.
+`pah-cleanup` cleans the site after finished work and judges by evidence, not
+age, size, extension or path. A bare invocation covers the finished work's
+branches, worktrees, remote branches and intermediates; a named scope narrows it
+and a request only to look is an inventory. It deletes what is shown merged,
+superseded or useless: local branches by an exact-tip operation after rechecking
+the current branch and worktrees, worktrees without force once they hold nothing
+of value, the work's own remote branches while the remote tip is still the
+recorded one, and inspected intermediates and finished handoffs. It keeps
+unfinished or deferred work, anything a pending handoff or work record
+references, tracked files and anything whose source, purpose or value cannot be
+confirmed, and reports why. Tags, releases, stashes, other people's work and
+another tool's native plan artifacts are left alone, and it never prunes or
+garbage collects. The project's own cleanup procedure governs when it exists.
+Completion is reported only after a final-state check.
 
 ### 3. Native capabilities first
 

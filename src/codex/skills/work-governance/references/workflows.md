@@ -53,7 +53,7 @@ a tool literally named `Skill`.
 | `to-tickets` | Slice an approved request/spec into independently verifiable end-to-end units with references, blockers and an acyclic dependency graph. Process artifacts are scratch; tracker publication is separate. |
 | `pah-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. |
 | `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); bind candidate/refs/effects, never go past the endpoint, never deploy. |
-| `pah-cleanup` | Inventory and clean only named local branches or project-owned artifacts; bind each deletion to evidence, retain ambiguous/checked-out/recovery-referenced items, and never delete remote branches, tags, releases or recovery automatically. |
+| `pah-cleanup` | Clean the site after finished work: judge branches, worktrees, remote branches and intermediates by evidence, delete the useless, keep the valuable or unconfirmable, and never touch tags, releases or other people's work. |
 | `matt-handoff` | Explicitly export compact continuation to the dedicated recovery handoff location; return its exact path/resume instruction without launching or clearing sessions. |
 | `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
 | `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |

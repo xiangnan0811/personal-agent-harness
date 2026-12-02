@@ -1,6 +1,6 @@
 interface:
   display_name: "PAH Cleanup"
-  short_description: "Inventory and safely clean named local branches or project-owned artifacts"
-  default_prompt: "Use $pah-cleanup for this explicit request: inventory the named repository, branches or project artifacts, bind each deletion to retained-ref or project-owned evidence and an exact tip or ownership check, retain unmerged, ambiguous, checked-out, recovery-referenced and tracked items, treat a user-named directory as scope for inspection only, and never delete remote branches, tags, releases or recovery records."
+  short_description: "Clean up the site after finished work: delete the useless, keep the valuable or unconfirmable"
+  default_prompt: "Use $pah-cleanup for this explicit request: judge the finished work's branches, worktrees, remote branches and intermediates by evidence, delete the merged or useless with an exact-tip or inspected-target check, keep unfinished, referenced, tracked or unconfirmable items and report why, fast-forward the retained ref, and never touch tags, releases or other people's work."
 policy:
   allow_implicit_invocation: false

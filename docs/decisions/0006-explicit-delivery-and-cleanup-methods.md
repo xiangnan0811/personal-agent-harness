@@ -47,6 +47,9 @@ deterministic; the run names the command and range used or reports the gap.
 
 ### Cleanup defaults to inventory
 
+Superseded by [0008](0008-cleanup-judges-value.md): cleanup now judges value and
+deletes the useless. The text below records why 0.11.9 started conservatively.
+
 Without a named target and an evidence source the skill inventories and stops.
 Artifacts are retired only through a project-owned procedure, so the skill is a
 procedure executor and not a general temporary-file cleaner; a general cleaner
