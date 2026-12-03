@@ -158,6 +158,27 @@ class PlatformReviewIsolationTests(unittest.TestCase):
         self.assertIn("Reports are not gates", flat)
         self.assertIn("Distinguish known/unknown outcomes", flat)
 
+    def test_completion_sizes_safeguards_and_counts_operator_steps(self) -> None:
+        completion = (ROOT / "src/codex/skills/work-governance/references/completion.md").read_text(
+            encoding="utf-8")
+        flat = " ".join(completion.split())
+        # Safeguards need a real trigger, not a stated audience-blind default.
+        self.assertIn("Fit safeguards to the stated audience, scale and threat model", flat)
+        self.assertIn("a trigger plausible in real use", flat)
+        self.assertIn("why existing mechanisms miss it", flat)
+        self.assertIn("pre-empts blame", flat)
+        # Operator-facing cost is a design input the user decides.
+        self.assertIn("are product surface", flat)
+        self.assertIn("state any added step against the current path", flat)
+        self.assertIn("Show slow, empty or large states as such, not as errors", flat)
+        self.assertIn("Deliver requested behavior whole", flat)
+        # Review findings need a reachable trigger; hardening never widens the change.
+        self.assertIn("a trigger reachable in the stated use", flat)
+        self.assertIn("never widen the change", flat)
+        # The protections that guard real failures stay.
+        self.assertIn("Preserve authentication, authorization", flat)
+        self.assertIn("real races", flat)
+
     def test_claude_reads_explicit_skills_on_plain_requests(self) -> None:
         text = (ROOT / verify_static.CLAUDE_BLOCK_SOURCE).read_text(encoding="utf-8")
         self.assertIn("plainly asks for one in their own words", text)

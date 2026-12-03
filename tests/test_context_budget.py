@@ -119,7 +119,7 @@ class ContextBudgetTests(unittest.TestCase):
         paths = [*(ROOT / "src/codex/agents-blocks").glob("*.md"),
                  SKILLS / "work-governance/SKILL.md",
                  SKILLS / "work-governance/references/completion.md"]
-        self.assertLessEqual(sum(words(p) for p in paths), 1150)
+        self.assertLessEqual(sum(words(p) for p in paths), 1210)
 
     def test_references_survive_each_platform_and_optional_selection(self) -> None:
         # Check installed payloads, not source links that may accidentally resolve
@@ -180,7 +180,7 @@ class ContextBudgetTests(unittest.TestCase):
                          reuse["selected_plus_available_words"])
         self.assertTrue(reuse["assumptions"])
         for platform in report["platforms"].values():
-            self.assertLessEqual(platform["routes"]["known_implementation"]["words"], 1150)
+            self.assertLessEqual(platform["routes"]["known_implementation"]["words"], 1210)
             # The engineering procedure remains in the measured mandatory path.
             self.assertEqual(set(platform["entrypoints"]["files"]) | {
                 "src/codex/skills/work-governance/SKILL.md",
@@ -252,7 +252,7 @@ class ContextBudgetTests(unittest.TestCase):
                 "src/codex/skills/work-governance/SKILL.md",
                 "src/codex/skills/work-governance/references/completion.md",
             ])
-            self.assertLessEqual(startup["words"], 1150)
+            self.assertLessEqual(startup["words"], 1210)
             for route in platform["routes"].values():
                 for path in startup["files"]:
                     self.assertEqual(1, route["files"].count(path))

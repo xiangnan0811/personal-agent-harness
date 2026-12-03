@@ -12,13 +12,19 @@ Reading it grants no write authorization and requires no router loading.
 - Prefer no new mechanism, simplification, project/platform capabilities, then new
   code. Cover affected callers, readers/writers, migrations and regressions; avoid
   speculative consumers, compatibility, frameworks and unrelated refactoring.
+  Deliver requested behavior whole; phase it only at the user's request.
 - Preserve authentication, authorization, redaction, resource release, data
   integrity, transactions, real races, published client/data compatibility and
   explicit timeout/recovery requirements. Investigate unclear safeguards before removal.
-- Weigh impact, failure modes and delivery costs. Fix defects and justify
-  safeguards. Limit restrictions
-  to affected work and continue independent work when safe.
-  Evidence alone creates no automatic hardening obligation. Counts do not replace judgment.
+- Fit safeguards to the stated audience, scale and threat model, else the simplest
+  design that meets the request. Add one only for a trigger plausible in real use,
+  its user-visible consequence and why existing mechanisms miss it; a check that only
+  pre-empts blame is not one. Limit restrictions to affected work and continue
+  independent work when safe. Counts do not replace judgment.
+- Setup, deployment, upgrade, configuration, credential and manual steps are product
+  surface: before implementing, state any added step against the current path for
+  the user to decide; prefer simplifying or automating. Show slow, empty or large
+  states as such, not as errors.
 - Propagate errors by project convention: never disguise failure as success, silently
   repair invalid data, add unjustified coercion or scatter assertions, wrappers or panic.
   Contractual defaults, normal empty results and display degradation remain valid.
@@ -45,7 +51,8 @@ idempotency and cross-service paths. Read `testing.md` for repeatable checks or 
 
 Review the actual candidate: base-to-HEAD plus relevant staged, unstaged and untracked
 material. Findings lead with a trigger and user impact, then evidence, location and
-remediation. Separate defects, hypotheses and optional improvements; follow native
+remediation. Separate defects (a trigger reachable in the stated use), hypotheses and
+optional improvements, which never widen the change; follow native
 review policy without importing another host's requirements. Label self-review; report
 missing required independent review as a gap, not ready.
 
@@ -60,5 +67,6 @@ pending/unknown is not green.
 Use observed or supplied candidate-bound results; investigate with relevant checks,
 not reruns merely to reconfirm a failure. Label inferences and unrun checks; never claim
 an unrun command ran. Acknowledge mistakes, repair in-scope problems and continue; report
-impact and uncertainty without invented percentages or repetitive disclaimers. Guidance
+what changes the user's next decision, unrun checks in one line, without invented
+percentages or repetitive disclaimers. Guidance
 is not hooks, CI or a lifecycle.

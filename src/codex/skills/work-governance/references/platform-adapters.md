@@ -31,9 +31,11 @@ Main supplies the goal, current checkout/baseline and changes, project authority
 scope/authorization, settled decisions, acceptance and available evidence, including
 the shared work record when present. Planner may inspect the project with explicitly
 read-only tools; it returns grounded choices/reasons, dependencies and ordered work,
-verification, evidence gaps and genuinely user-owned decisions. Main owns architecture,
-checks the result against current code/contracts, resolves material gaps and maintains
-the shared plan/progress under [execution](execution.md).
+verification, evidence gaps and genuinely user-owned decisions, including each added
+operator step against the current path and each safeguard's trigger (completion's
+proportionate safeguards). Main owns architecture, checks the result against current
+code/contracts, resolves material gaps and maintains the shared plan/progress under
+[execution](execution.md).
 The planning worker returns findings; main writes authorized project artifacts.
 
 Use native task dispatch and check actual model/effort and completion evidence,

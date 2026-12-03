@@ -36,11 +36,13 @@ and assess the results against the same candidate and conditions.
   concurrency where relevant, measured performance, maintainability,
   compatibility, configuration drift and material test gaps.
 - Check duplicate guarantees, silent correction, speculative compatibility,
-  unnecessary state and abstractions against completion's engineering judgment.
+  unnecessary state and abstractions, and added safeguards, configuration or
+  operator steps without a trigger plausible in the stated use, against completion's
+  engineering judgment.
 - Lead with findings in severity order. Give each trigger, user-visible impact,
   reproducible evidence, precise file and line, responsibility and remediation.
-  Distinguish verified defects, hypotheses and optional improvements. Keep
-  hypotheses and optional improvements non-blocking.
+  Distinguish verified defects (a trigger reachable in the stated use), hypotheses
+  and optional improvements. Keep hypotheses and optional improvements non-blocking.
 - State when no actionable issue is found. Avoid manufactured findings, scores
   and generic advice. Report environment-specific and other evidence limits.
   Local checks establish only the conditions exercised.

@@ -42,10 +42,10 @@ repository, including when optional wrapper skills are omitted.
 
 Keep work-governance at most 450 whitespace-delimited words and each platform's
 combined entrypoint block text at most 300, including titles and metadata.
-Count Claude's two imports in its startup total (at most 1150 words) and once
+Count Claude's two imports in its startup total (at most 1210 words) and once
 in every route. Other workflow references remain on demand. The complete
 known-project direct implementation path remains governance plus completion only,
-at most 1150 words per platform including its entrypoint. Explicit method-path
+at most 1210 words per platform including its entrypoint. Explicit method-path
 totals are reported separately, not squeezed into the direct-route cap.
 The full source catalog of names/descriptions stays at most 800 words; its
 model-eligible subset stays at most 400. Report implicit and explicit catalog
@@ -55,6 +55,19 @@ token guarantees. Project documents, tool outputs and repeated reads are not
 covered. Native acceptance records actual loaded files and extra reads, verifies
 retained behaviors and discloses unavailable platforms. Static assertions and
 simulated agents do not establish installed fresh-session compliance.
+
+Proportionate safeguards belong to completion's engineering judgment and bind
+every platform. A safeguard fits the project's stated audience, scale and threat
+model, else the simplest design meeting the request, and needs a trigger plausible
+in real use, a user-visible consequence and a reason existing mechanisms miss it.
+Setup, deployment, upgrade, configuration, credential and manual steps are product
+surface: an added step is stated against the current path for the user to decide.
+A review finding binds only through a trigger reachable in the stated use; other
+hardening is optional and never widens the change. Safeguards that guard real
+failures (authentication, authorization, data integrity, real races, published
+compatibility, explicit recovery) stay. Host-specific planner, reviewer and
+orchestration prompts supply the same counterweight locally; they are not owned
+by this repository.
 
 Rule ownership: work-governance owns routing and execution.md owns implementation
 continuation; completion owns engineering judgment, specification synchronization,
@@ -606,9 +619,11 @@ evidence. The reviewer records coverage and evidence limits before concluding;
 missing coverage or target-environment evidence remains a blocker or explicit
 limit. The reviewer does not write or delegate the review.
 Review checks duplicate guarantees, silent correction, speculative compatibility,
-unnecessary state and abstraction. Each finding leads with a concrete triggering
-scenario and user-visible consequence, then evidence, location, responsibility
-and remediation. Distinguish verified defects, hypotheses and optional improvements;
+unnecessary state and abstraction, and added safeguards, configuration or operator
+steps without a trigger plausible in the stated use. Each finding leads with a
+concrete triggering scenario and user-visible consequence, then evidence, location,
+responsibility and remediation. Distinguish verified defects (a trigger reachable in
+the stated use), hypotheses and optional improvements;
 uncertain hardening does not become blocking merely through review.
 Repair review reuses valid coverage; reopen investigation for new evidence,
 candidate or condition changes, or an explicit expanded request. After current
