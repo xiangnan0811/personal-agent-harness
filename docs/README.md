@@ -70,6 +70,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.11.14](releases/0.11.14.md) — Safeguards are sized to the project's audience and need a real trigger, added operator steps are the user's decision, and review findings bind only through a reachable trigger.
 - [0.11.13](releases/0.11.13.md) — `pah-deliver` resumes from a verified stage, `pah-cleanup` proves squash merges by the merged PR, and public read-only checks no longer need a question.
 - [0.11.12](releases/0.11.12.md) — `pah-cleanup` now judges value and cleans the site of finished work instead of defaulting to inventory.
 - [0.11.11](releases/0.11.11.md) — `pah-deliver` now delivers through merge and release (default `to-release`), never deploying or cleaning up.
