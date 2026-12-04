@@ -37,6 +37,8 @@ Selected methods are shown below. See the [complete skill catalog](docs/skills.m
 | `pah-implement` | Execute an approved request, ticket, or whole specification through completion. |
 | `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |
 | `pah-cleanup` | Clean the site after finished work: delete useless branches, worktrees and intermediates by evidence, keep the valuable or unconfirmable. |
+| `pah-reframe` | Reframe a request with up to eight evidence-bound terms and a rewritten brief; read-only. |
+| `pah-sharpen` | Deepen a request against real project constraints and rewrite it with evidence-bound methods; read-only. |
 | `matt-handoff` | Explicit compact continuation in dedicated project recovery storage. |
 | `retro` | Evidence-backed improvement proposals without automatic rule/config edits. |
 | `diagnosing-bugs` | Discriminating probes and responsible-cause repair using supplied failures. |
@@ -113,7 +115,7 @@ cannot be verified, report the gap and label any read-by-path consumption.
 
 ## Quick install
 
-This source targets **`0.11.14`**, matching the five installer manifests. Verify
+This source targets **`0.11.15`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

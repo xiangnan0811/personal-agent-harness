@@ -75,9 +75,11 @@ quality feedback and stopping; `pah-review` owns read-only scope and repair
 review; pre-commit-review owns candidate identity, evidence reuse and authorized
 repair; project-memory owns retrieval; project-adapter owns discovery and its
 on-demand setup/adoption methods. Grill owns explicit interviews and decision-document
-thresholds. workflows.md is an on-demand human/method index, not another router.
-Short role safeguards may repeat; do not duplicate complete procedures or introduce
-a mandatory shared megafile.
+thresholds; `request-framing` owns the shared read-only reframe/sharpen
+contract and the two optional skills own their explicit procedures.
+workflows.md is an on-demand human/method index, not another router. Short role
+safeguards may repeat; do not duplicate complete procedures or introduce a
+mandatory shared megafile.
 
 Verification claims must correspond to observed command results or explicitly
 supplied candidate-bound evidence. An inferred failure is not an executed test.
@@ -543,6 +545,32 @@ confirmed, and report why. Tags, releases, stashes, other people's work and
 another tool's native plan artifacts are left alone, and it never prunes or
 garbage collects. The project's own cleanup procedure governs when it exists.
 Completion is reported only after a final-state check.
+
+### Request-framing methods
+
+`pah-reframe` and `pah-sharpen` are explicit-only, read-only methods. Invoking
+them selects a way to rewrite the request, not authority to implement it. They
+run only when the user names or clearly asks for the method; ordinary
+clarification and prose polishing do not load them. They do not write the
+workspace, scratch, recovery state or a private cache, and they stop at a
+rewritten request in the conversation only when their gate permits it.
+
+`pah-reframe` names at most eight terms with no minimum, counting candidate
+labels as terms, and uses project terminology first. It states one working
+interpretation, marks inference, asks at most one decision-changing question
+when the material is ambiguous, and does not choose scope for the user.
+Supported readings that point to different change sites, layers or owners are
+ambiguous even when both could be pursued; they are not merged into one rewrite.
+`pah-sharpen` first establishes three to five checkable project facts with
+`path:line`, each stating what it makes necessary or rules out; with fewer than
+two, it asks one question or stops rather than substituting generic best
+practice. User quotations support recommendations but do not count as gate
+facts. Every recommendation carries a project or user basis, a real trigger and
+the user-visible consequence. A public source is verified, labelled
+`未验证示例` without a URL when it is only illustrative, or reported as
+`无已验证来源` when none is claimed; a term that depends on an unconfirmed
+source is removed. Both methods keep project data out of external searches and
+may mention `prototype` without running it.
 
 ### 3. Native capabilities first
 
