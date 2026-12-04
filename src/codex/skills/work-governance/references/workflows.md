@@ -54,6 +54,8 @@ a tool literally named `Skill`.
 | `pah-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. |
 | `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); bind candidate/refs/effects, never go past the endpoint, never deploy. |
 | `pah-cleanup` | Clean the site after finished work: judge branches, worktrees, remote branches and intermediates by evidence, delete the useless, keep the valuable or unconfirmable, and never touch tags, releases or other people's work. |
+| `pah-reframe` | Explicitly reframe a request: one-sentence interpretation, at most eight evidence-bound terms, rewritten brief; read-only and stops before implementation. |
+| `pah-sharpen` | Explicitly deepen a request: establish three to five path-backed project facts, then give evidence-bound methods and a rewritten brief; read-only and stops before implementation. |
 | `matt-handoff` | Explicitly export compact continuation to the dedicated recovery handoff location; return its exact path/resume instruction without launching or clearing sessions. |
 | `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
 | `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |
@@ -92,7 +94,8 @@ Implementation continuation belongs to execution; quality/spec synchronization
 and stopping belong to completion. Shared installed methods live under
 `work-governance/references/`: `specification.md`, `ticket-slicing.md`, `handoff.md`,
 `diagnosing-bugs.md`, `testing.md`, `codebase-design.md`, `prototype.md`,
-`retrospective.md` and `writing-for-agents.md`. Read only the relevant method;
+`retrospective.md`, `request-framing.md` and
+`writing-for-agents.md`. Read only the relevant method;
 optional wrapper omission must not remove its shared reference owner.
 
 Use the existing approved spec/contract home, not a competing authority. Drafts,

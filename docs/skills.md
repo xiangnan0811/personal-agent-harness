@@ -25,7 +25,9 @@ covers older names.
 | `pah-deliver` | Optional | Explicit only | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |
 | `pah-implement` | Optional | Explicit only | Complete an approved request, ticket or whole specification. |
 | `pah-pr` | Optional | Model eligible | Draft a pull request description grounded in the template and observed evidence. |
+| `pah-reframe` | Optional | Explicit only | Reframe a request with up to eight evidence-bound terms and a rewritten brief; read-only. |
 | `pah-review` | Required | Model eligible | Review specified candidate evidence against the project standards and specification. |
+| `pah-sharpen` | Optional | Explicit only | Deepen a request against real project constraints and rewrite it with evidence-bound methods; read-only. |
 | `pre-commit-review` | Required | Model eligible | Assess the actual commit candidate and reuse valid evidence. |
 | `project-adapter` | Required | Model eligible | Discover project authority, stack and verification entrypoints. |
 | `project-memory` | Required | Model eligible | Retrieve current project contracts and lasting decisions. |

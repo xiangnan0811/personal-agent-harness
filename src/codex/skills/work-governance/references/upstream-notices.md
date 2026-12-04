@@ -38,9 +38,9 @@ to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 
 The table describes the procedures adapted into PAH. Installers ship these
 through the named owners. Other pstack material, including Poteto Mode and its
-playbooks, generators, communication skills, model routing and PR automation,
-is outside the PAH catalog. Updates are selected explicitly against the pins
-above.
+playbooks, generators, other communication skills, model routing and PR
+automation, is outside the PAH catalog. Updates are selected explicitly
+against the pins above.
 
 | Upstream method | PAH destination |
 | --- | --- |
@@ -52,6 +52,7 @@ above.
 | TDD, Teach and Prototype | PAH's existing methods. Reuse the same behavioral feedback, bounded learning and runnable experiment routes. |
 | PR delivery and decision records | `pull-request.md`, `execution.md` and existing project authority. Reuse candidate evidence and record decision reasons where they govern future work. |
 | Correct and Reflect | `execution.md`, `retrospective.md` and existing project memory. Apply corrections in-session, then promote warranted long-lived improvements with authorization. |
+| Reframe and Sharpen | `pah-reframe` and `pah-sharpen`, backed by `request-framing.md`. Read-only request clarification: one-sentence working interpretation, at most eight ranked terms, project-reality evidence before expert advice, and a rewritten request only when the gate permits it. |
 
 These adaptations use the project's verification tools, the host's native
 dispatch and the existing work record. The table records adopted behavior

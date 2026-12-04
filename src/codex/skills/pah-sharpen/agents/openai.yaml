@@ -1,0 +1,6 @@
+interface:
+  display_name: "PAH Sharpen"
+  short_description: "Deepen a request against real project constraints, read-only"
+  default_prompt: "Use $pah-sharpen for this explicit deepening request: read the shared request-framing contract; first establish three to five path-backed project facts; if fewer than two are available, ask one question and stop; keep the workspace and caches unchanged; otherwise return one rewritten request with evidence-bound methods and stop before implementation."
+policy:
+  allow_implicit_invocation: false

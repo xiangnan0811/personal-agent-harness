@@ -1,0 +1,6 @@
+interface:
+  display_name: "PAH Reframe"
+  short_description: "Reframe a request with a small evidence-bound vocabulary, read-only"
+  default_prompt: "Use $pah-reframe for this explicit reframing request: read the shared request-framing contract; keep the workspace and caches unchanged; if a scope-changing ambiguity remains, ask one question and stop; otherwise return one rewritten request with at most eight ranked terms and verified or labeled sources; stop before implementation."
+policy:
+  allow_implicit_invocation: false

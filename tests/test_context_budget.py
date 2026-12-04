@@ -281,6 +281,8 @@ class ContextBudgetTests(unittest.TestCase):
         module = load_budget()
         methods = {
             "explicit_grill": ("grill-with-docs", "grill-with-docs/references/decision-interview.md"),
+            "reframe": ("pah-reframe", "work-governance/references/request-framing.md"),
+            "sharpen": ("pah-sharpen", "work-governance/references/request-framing.md"),
             "specification": ("to-spec", "work-governance/references/specification.md"),
             "ticketing": ("to-tickets", "work-governance/references/ticket-slicing.md"),
             "implementation_from_spec": ("pah-implement", "work-governance/references/execution.md"),
