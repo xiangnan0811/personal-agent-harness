@@ -3,7 +3,9 @@ from __future__ import annotations
 import importlib.util
 import io
 import json
+import os
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -41,6 +43,190 @@ class InstallOmpTests(unittest.TestCase):
         home.mkdir()
         (home / "config.yml").write_text("keep: true\n", encoding="utf-8")
         return temporary, home
+
+    def make_sparse_source(self, directory: Path) -> tuple[Path, bytes, bytes]:
+        source = directory / "source"
+        for folder in ("src", "harness", "scripts"):
+            shutil.copytree(ROOT / folder, source / folder, ignore=shutil.ignore_patterns("__pycache__"))
+        variants = source / "src/omp/skills"
+        if variants.exists():
+            shutil.rmtree(variants)
+        base = source / "src/codex/skills/work-governance/SKILL.md"
+        original = base.read_bytes()
+        canonical = original + b"\nCANONICAL FIXTURE PAYLOAD\n"
+        effective = original + b"\nOMP VARIANT FIXTURE PAYLOAD\n"
+        base.write_bytes(canonical)
+        replacement = variants / "work-governance/SKILL.md"
+        replacement.parent.mkdir(parents=True)
+        replacement.write_bytes(effective)
+        return source, canonical, effective
+
+    @staticmethod
+    def tree_bytes(root: Path) -> dict[str, bytes]:
+        return {path.relative_to(root).as_posix(): path.read_bytes()
+                for path in root.rglob("*") if path.is_file()}
+
+    def test_sparse_preview_apply_and_repeat_use_effective_bytes(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        source, canonical, effective = self.make_sparse_source(Path(temporary.name))
+        before = self.tree_bytes(home)
+        env = dict(os.environ, HOME=temporary.name, USERPROFILE=temporary.name,
+                   TMPDIR=temporary.name, TEMP=temporary.name, TMP=temporary.name,
+                   PYTHONDONTWRITEBYTECODE="1")
+        preview = subprocess.run(
+            [sys.executable, "-B", str(source / "scripts/install_omp.py"), "plan",
+             "--omp-home", str(home), "--show-diff"],
+            cwd=source, env=env, capture_output=True, text=True, timeout=60,
+        )
+        self.assertEqual(0, preview.returncode, preview.stderr)
+        self.assertIn("--- skills/work-governance/SKILL.md", preview.stdout)
+        self.assertIn("+OMP VARIANT FIXTURE PAYLOAD", preview.stdout)
+        self.assertNotIn("+CANONICAL FIXTURE PAYLOAD", preview.stdout)
+        self.assertEqual(before, self.tree_bytes(home))
+        plan = install_omp.build_plan(home, source)
+        self.assertIn(f"Plan ID: {plan['plan_id']}", preview.stdout)
+        self.assertEqual(before, self.tree_bytes(home))
+        replacement = source / "src/omp/skills/work-governance/SKILL.md"
+        replacement.write_bytes(effective + b"changed before apply\n")
+        with self.assertRaises(install_omp.InstallError):
+            install_omp.apply_plan(home, plan["plan_id"], repo_root=source)
+        self.assertEqual(before, self.tree_bytes(home))
+        replacement.write_bytes(effective)
+        action = next(a for a in plan["actions"] if a["target"] == "skills/work-governance")
+        self.assertEqual("src/codex/skills/work-governance", action["source"])
+        first = install_omp.apply_plan(home, plan["plan_id"], repo_root=source)
+        installed = home / "skills/work-governance"
+        self.assertNotEqual(canonical, effective)
+        self.assertEqual(effective, (installed / "SKILL.md").read_bytes())
+        sibling = "references/completion.md"
+        self.assertEqual((source / "src/codex/skills/work-governance" / sibling).read_bytes(),
+                         (installed / sibling).read_bytes())
+        state_path = home / install_omp.STATE_NAME
+        state = state_path.read_bytes()
+        self.assertEqual(action["desired"], json.loads(state)["directories"]["skills/work-governance"])
+        installed_bytes = self.tree_bytes(installed)
+        repeated = install_omp.build_plan(home, source)
+        self.assertTrue(all(action["status"] == "unchanged" for action in repeated["actions"]))
+        second = install_omp.apply_plan(home, repeated["plan_id"], repo_root=source)
+        self.assertTrue(second["unchanged"])
+        self.assertEqual(first["backup"], second["backup"])
+        self.assertEqual(state, state_path.read_bytes())
+        self.assertEqual(installed_bytes, self.tree_bytes(installed))
+
+    def test_sparse_upgrade_rejects_drift_before_publish_and_rolls_back(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        source, canonical, effective = self.make_sparse_source(Path(temporary.name))
+        variant = source / "src/omp/skills/work-governance/SKILL.md"
+        variant.unlink()
+        variant.parent.rmdir()
+        variant.parent.parent.rmdir()
+        initial = install_omp.build_plan(home, source)
+        install_omp.apply_plan(home, initial["plan_id"], repo_root=source)
+        target = home / "skills/work-governance"
+        self.assertEqual(canonical, (target / "SKILL.md").read_bytes())
+        before = self.tree_bytes(target)
+        state_path = home / install_omp.STATE_NAME
+        previous_state = state_path.read_bytes()
+        agents = (home / "AGENTS.md").read_bytes()
+        variant.parent.mkdir(parents=True)
+        variant.write_bytes(effective)
+        upgrade = install_omp.build_plan(home, source)
+        selected = next(a for a in upgrade["actions"] if a["target"] == "skills/work-governance")
+        self.assertEqual("update", selected["status"])
+        real_copy = install_omp.ic._copy_directory_atomic
+        drifted = False
+        copy_returned = False
+        observed_at_failure = None
+        parked = target.with_name(".work-governance.harness-previous")
+
+        def changing_copy(src, dst, *args, **kwargs):
+            nonlocal drifted, copy_returned, observed_at_failure
+            if dst != target or drifted:
+                return real_copy(src, dst, *args, **kwargs)
+            drifted = True
+            variant.write_bytes(effective + b"changed after locked plan\n")
+            try:
+                result = real_copy(src, dst, *args, **kwargs)
+            except BaseException:
+                observed_at_failure = (self.tree_bytes(target), parked.exists())
+                raise
+            copy_returned = True
+            return result
+
+        with patch.object(install_omp.ic, "_copy_directory_atomic", side_effect=changing_copy):
+            with self.assertRaises(install_omp.InstallError):
+                install_omp.apply_plan(home, upgrade["plan_id"], repo_root=source)
+        self.assertTrue(drifted)
+        self.assertFalse(copy_returned, "drifted staged data was published before rejection")
+        self.assertEqual((before, False), observed_at_failure)
+        self.assertEqual(before, self.tree_bytes(target))
+        self.assertEqual(previous_state, state_path.read_bytes())
+        self.assertEqual(agents, (home / "AGENTS.md").read_bytes())
+        self.assertFalse(target.with_name(".work-governance.harness-previous").exists())
+        if (home / install_omp.TRANSACTION_NAME).exists():
+            install_omp.recover(home)
+        variant.write_bytes(effective)
+        upgrade = install_omp.build_plan(home, source)
+        install_omp.apply_plan(home, upgrade["plan_id"], repo_root=source)
+        self.assertEqual(effective, (target / "SKILL.md").read_bytes())
+        install_omp.rollback(home)
+        self.assertEqual(before, self.tree_bytes(target))
+        self.assertEqual(previous_state, state_path.read_bytes())
+        self.assertEqual(agents, (home / "AGENTS.md").read_bytes())
+
+    def test_sparse_sources_cannot_add_or_claim_ignored_files(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        source, _, _ = self.make_sparse_source(Path(temporary.name))
+        variant = source / "src/omp/skills/work-governance"
+        before = self.tree_bytes(home)
+        for relative in ("new-file.md", "agents/openai.yaml", "__pycache__/junk.pyc"):
+            extra = variant / relative
+            extra.parent.mkdir(parents=True, exist_ok=True)
+            extra.write_bytes(b"not eligible\n")
+            with self.subTest(relative=relative), self.assertRaises(install_omp.InstallError):
+                install_omp.build_plan(home, source)
+            self.assertEqual(before, self.tree_bytes(home))
+            extra.unlink()
+            if extra.parent != variant:
+                extra.parent.rmdir()
+        linked = variant / "references/completion.md"
+        linked.parent.mkdir()
+        try:
+            linked.symlink_to(source / "src/codex/skills/work-governance/references/completion.md")
+        except (OSError, NotImplementedError):
+            pass  # Symlink creation is not always available to Windows users.
+        else:
+            with self.assertRaises(install_omp.InstallError):
+                install_omp.build_plan(home, source)
+            self.assertEqual(before, self.tree_bytes(home))
+
+    def test_variant_root_rejects_unknown_skill_even_with_optional_skipped(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        source, _, _ = self.make_sparse_source(Path(temporary.name))
+        variants = source / "src/omp/skills"
+        typo = variants / "work-governace"
+        typo.mkdir()
+        typo_file = typo / "SKILL.md"
+        typo_file.write_bytes(b"intended OMP replacement\n")
+        optional = variants / "matt-handoff"
+        optional.mkdir()
+        (optional / "not-a-replacement.md").write_bytes(b"not eligible if selected\n")
+        before = self.tree_bytes(home)
+        with self.assertRaises(install_omp.InstallError):
+            install_omp.build_plan(home, source, skipped_skills=["matt-handoff"])
+        self.assertEqual(before, self.tree_bytes(home))
+        typo_file.unlink()
+        typo.rmdir()
+        plan = install_omp.build_plan(home, source, skipped_skills=["matt-handoff"])
+        self.assertNotIn("skills/matt-handoff", {action["target"] for action in plan["actions"]})
+        self.assertEqual(before, self.tree_bytes(home))
+        with self.assertRaises(install_omp.InstallError):
+            install_omp.build_plan(home, source, skipped_skills=[])
+        self.assertEqual(before, self.tree_bytes(home))
 
     def test_plan_mismatch_leaves_fresh_home_unchanged(self) -> None:
         temporary, home = self.make_home()
@@ -152,6 +338,8 @@ class InstallOmpTests(unittest.TestCase):
     def test_install_upgrade_rollback_preserves_user_orchestration(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)
+        user_notes = b"# Personal OMP notes\n"
+        (home / "AGENTS.md").write_bytes(user_notes)
         preserved = {
             "config.yml": b"modelRoles:\r\n  planner: fixture/model:high\r\n",
             "RULES.md": "# Personal rules\r\n保留手工策略\r\n".encode(),
@@ -172,7 +360,11 @@ class InstallOmpTests(unittest.TestCase):
         self.assertTrue(set(preserved).isdisjoint(action["target"] for action in first["actions"]))
         install_omp.apply_plan(home, first["plan_id"], repo_root=ROOT)
         check_preserved()
-        installed_agents = (home / "AGENTS.md").read_bytes()
+        agents = home / "AGENTS.md"
+        self.assertTrue(agents.read_bytes().startswith(user_notes))
+        added_note = b"\n# User note after install\n"
+        agents.write_bytes(agents.read_bytes() + added_note)
+        installed_agents = agents.read_bytes()
 
         # Personal policy may change between installs and must survive an upgrade
         # and its rollback, rather than being restored from an installer snapshot.
@@ -186,6 +378,7 @@ class InstallOmpTests(unittest.TestCase):
         upgrade = install_omp.build_plan(home, source)
         install_omp.apply_plan(home, upgrade["plan_id"], repo_root=source)
         self.assertIn(b"Fixture upgrade marker", (home / "AGENTS.md").read_bytes())
+        self.assertTrue(agents.read_bytes().endswith(added_note))
         check_preserved()
         unchanged = install_omp.build_plan(home, source)
         self.assertTrue(all(action["status"] == "unchanged" for action in unchanged["actions"]))

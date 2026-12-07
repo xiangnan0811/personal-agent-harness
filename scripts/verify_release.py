@@ -380,6 +380,27 @@ def _resolve_existing_source(path: Path, label: str) -> Path:
     return resolved
 
 
+def _validate_omp_variant_root(source: Path, manifest: dict) -> None:
+    """Check all variant owners against the full manifest without reading their contents."""
+    variants = source / "src/omp/skills"
+    _assert_no_reparse_points(variants, "OMP variant root")
+    if not variants.exists():
+        return
+    if not variants.is_dir():
+        raise ReleaseVerifyError(f"OMP variant root is not a directory: {variants}")
+    names = {Path(item["target"]).name for item in manifest.get("managed_directories", [])}
+    for skill in variants.iterdir():
+        if _is_reparse_point(skill):
+            raise ReleaseVerifyError(f"Invalid OMP variant skill: {skill}")
+        if skill.is_dir():
+            if skill.name in IGNORED_TREE_NAMES or skill.name in names:
+                continue
+        elif skill.is_file() and (skill.name in IGNORED_TREE_NAMES
+                                  or skill.suffix.lower() in IGNORED_TREE_SUFFIXES):
+            continue
+        raise ReleaseVerifyError(f"Invalid OMP variant skill: {skill}")
+
+
 def _preflight_source(source: Path, hosts: tuple[str, ...], label: str) -> dict[str, dict]:
     manifests: dict[str, dict] = {}
     for host in hosts:
@@ -389,6 +410,8 @@ def _preflight_source(source: Path, hosts: tuple[str, ...], label: str) -> dict[
         if not script.is_file():
             raise ReleaseVerifyError(f"{label} lacks installer for {host}: {script}")
         manifests[host] = _load_host_manifest(source, host)
+        if host == "omp":
+            _validate_omp_variant_root(source, manifests[host])
     return manifests
 
 
@@ -515,6 +538,35 @@ def _collect_tree_files(root: Path, ignored_names: set[str], label: str) -> dict
     return collected
 
 
+def _omp_expected_files(source: Path, item: dict, files: dict[str, bytes], ignored: set[str]) -> dict[str, bytes]:
+    """Compose OMP replacements independently of the installer, including old-source fallback."""
+    variant = source / "src/omp/skills" / Path(item["target"]).name
+    base = source / item["source"]
+    _assert_no_reparse_points(variant, "OMP variant source")
+    if not variant.exists():
+        return files
+    if not variant.is_dir():
+        raise ReleaseVerifyError(f"OMP variant source is not a directory: {variant}")
+    for current_name, directories, filenames in os.walk(variant, topdown=True, followlinks=False):
+        current = Path(current_name)
+        for name in sorted(directories + filenames):
+            entry = current / name
+            rel = entry.relative_to(variant).as_posix()
+            if _is_reparse_point(entry):
+                raise ReleaseVerifyError(f"Unsafe OMP variant entry: {entry}")
+            if name in IGNORED_TREE_NAMES | ignored or entry.suffix.lower() in IGNORED_TREE_SUFFIXES:
+                raise ReleaseVerifyError(f"Ignored name in OMP variant: {entry}")
+            if entry.is_dir():
+                original = base / rel
+                if _is_reparse_point(original) or not original.is_dir():
+                    raise ReleaseVerifyError(f"OMP variant directory has no eligible source: {entry}")
+                continue
+            if not entry.is_file() or rel not in files:
+                raise ReleaseVerifyError(f"OMP variant does not replace an eligible source file: {entry}")
+            files[rel] = entry.read_bytes()
+    return files
+
+
 def _tree_digest(files: dict[str, bytes]) -> str:
     digest = hashlib.sha256()
     for rel in sorted(files):
@@ -587,6 +639,8 @@ def _assert_installed_payload(home: Path, source: Path, host: str, manifest: dic
         if not dst_dir.is_dir() or _is_reparse_point(dst_dir):
             raise ReleaseVerifyError(f"{host}: missing managed directory {item['target']}")
         expected_files = _collect_tree_files(src_dir, source_ignored, f"{host} source {item['source']}")
+        if host == "omp":
+            expected_files = _omp_expected_files(source, item, expected_files, source_ignored)
         actual_files = _collect_tree_files(dst_dir, target_ignored, f"{host} installed {item['target']}")
         if set(actual_files) != set(expected_files):
             missing_files = sorted(set(expected_files) - set(actual_files))

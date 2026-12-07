@@ -27,7 +27,28 @@ def load_budget():
     return module
 
 
+def source_path(platform: str, relative: str) -> str:
+    variant = "src/omp/skills/" + relative
+    return variant if platform == "omp" and (ROOT / variant).is_file() else "src/codex/skills/" + relative
+
+
 class ContextBudgetTests(unittest.TestCase):
+    def assert_effective_skill_bytes(self, skills_root: Path, platform: str, names: set[str]) -> None:
+        ignored = {"__pycache__", ".DS_Store"} | ({"agents"} if platform != "codex" else set())
+        for name in names:
+            base = SKILLS / name
+            expected = {}
+            for path in base.rglob("*"):
+                relative = path.relative_to(base)
+                if (path.is_file() and not ignored.intersection(relative.parts)
+                        and path.suffix.lower() not in {".pyc", ".pyo"}):
+                    selected = ROOT / source_path(platform, f"{name}/{relative.as_posix()}")
+                    expected[relative] = selected.read_bytes()
+            installed = skills_root / name
+            actual = {path.relative_to(installed): path.read_bytes()
+                      for path in installed.rglob("*") if path.is_file()}
+            self.assertEqual(expected, actual, f"{platform}: {name}")
+
     def assert_installed_references(self, skills_root: Path) -> None:
         # Retained upstream documents may contain backlinks and examples. Check
         # their pinned assets separately; keep
@@ -146,7 +167,7 @@ class ContextBudgetTests(unittest.TestCase):
                                       skipped_skills=skipped, **kwargs)
                     self.assert_installed_references(home / "skills")
                     reference = Path("work-governance/references/completion.md")
-                    self.assertEqual((SKILLS / reference).read_bytes(),
+                    self.assertEqual((ROOT / source_path(platform, reference.as_posix())).read_bytes(),
                                      (home / "skills" / reference).read_bytes())
                     if platform == "claude":
                         block = (home / "CLAUDE.md").read_text(encoding="utf-8")
@@ -158,6 +179,7 @@ class ContextBudgetTests(unittest.TestCase):
                     selected = {item["target"].removeprefix("skills/")
                                 for item in manifest["managed_directories"]} - set(plan["skipped_skills"])
                     self.assertEqual(selected, {path.name for path in (home / "skills").iterdir()})
+                    self.assert_effective_skill_bytes(home / "skills", platform, selected)
                     if skipped == optional:
                         self.assertEqual(required, selected)
 
@@ -179,16 +201,15 @@ class ContextBudgetTests(unittest.TestCase):
         self.assertEqual(reuse["words"] + words(SKILLS / "work-governance/references/completion.md"),
                          reuse["selected_plus_available_words"])
         self.assertTrue(reuse["assumptions"])
-        for platform in report["platforms"].values():
+        for name, platform in report["platforms"].items():
             self.assertLessEqual(platform["routes"]["known_implementation"]["words"], 1210)
             # The engineering procedure remains in the measured mandatory path.
+            completion = source_path(name, "work-governance/references/completion.md")
             self.assertEqual(set(platform["entrypoints"]["files"]) | {
-                "src/codex/skills/work-governance/SKILL.md",
-                "src/codex/skills/work-governance/references/completion.md",
+                source_path(name, "work-governance/SKILL.md"), completion,
             }, set(platform["routes"]["known_implementation"]["files"]))
             for route_name in ("direct_review_cold", "commit_cold"):
-                self.assertIn("src/codex/skills/work-governance/references/completion.md",
-                              platform["routes"][route_name]["files"])
+                self.assertIn(completion, platform["routes"][route_name]["files"])
             for measured in platform["routes"].values():
                 self.assertNotIn("baseline_words", measured)
                 self.assertNotIn("baseline_file_count", measured)
@@ -206,11 +227,11 @@ class ContextBudgetTests(unittest.TestCase):
 
     def test_upgrade_reconciliation_is_measured_only_on_its_operation(self) -> None:
         module = load_budget()
-        reference = module.SKILLS + "work-governance/references/project-upgrade.md"
-        for platform in module.build_report(ROOT)["platforms"].values():
+        for name, platform in module.build_report(ROOT)["platforms"].items():
+            reference = source_path(name, "work-governance/references/project-upgrade.md")
             route = platform["routes"]["harness_upgrade"]
             self.assertIn(reference, route["files"])
-            self.assertIn(module.SKILLS + "work-governance/references/upgrade-selection.md", route["files"])
+            self.assertIn(source_path(name, "work-governance/references/upgrade-selection.md"), route["files"])
             self.assertEqual(sum(words(ROOT / p) for p in route["files"]), route["words"])
             self.assertNotIn(reference, platform["routes"]["known_implementation"]["files"])
             self.assertTrue(route["assumptions"])
@@ -220,12 +241,12 @@ class ContextBudgetTests(unittest.TestCase):
         report = module.build_report(ROOT)
         for name, platform in report["platforms"].items():
             shared = platform["routes"]["shared_progress"]
-            self.assertIn(module.SKILLS + "work-governance/references/execution.md", shared["files"])
+            self.assertIn(source_path(name, "work-governance/references/execution.md"), shared["files"])
             if name != "omp":
                 self.assertNotIn("configured_planning", platform["routes"])
                 continue
             planning = platform["routes"]["configured_planning"]
-            adapter = module.SKILLS + "work-governance/references/platform-adapters.md"
+            adapter = source_path(name, "work-governance/references/platform-adapters.md")
             self.assertIn(adapter, planning["files"])
             self.assertNotIn(adapter, platform["routes"]["known_implementation"]["files"])
             self.assertEqual(sum(words(ROOT / path) for path in planning["files"]), planning["words"])
@@ -295,17 +316,115 @@ class ContextBudgetTests(unittest.TestCase):
             "architecture": ("improve-codebase-architecture", "work-governance/references/codebase-design.md"),
             "prototype": ("prototype", "work-governance/references/prototype.md"),
         }
-        for platform in module.build_report(ROOT)["platforms"].values():
+        for platform_name, platform in module.build_report(ROOT)["platforms"].items():
             for name, (wrapper, reference) in methods.items():
-                with self.subTest(route=name):
+                with self.subTest(platform=platform_name, route=name):
                     route = platform["routes"][name]
-                    self.assertIn(module.SKILLS + wrapper + "/SKILL.md", route["files"])
-                    self.assertIn(module.SKILLS + reference, route["files"])
+                    self.assertIn(source_path(platform_name, wrapper + "/SKILL.md"), route["files"])
+                    self.assertIn(source_path(platform_name, reference), route["files"])
                     self.assertTrue(route["assumptions"])
                     self.assertEqual(len(set(route["files"])), route["file_count"])
                     self.assertEqual(sum(words(ROOT / path) for path in route["files"]), route["words"])
                     self.assertEqual(sum(len((ROOT / path).read_bytes()) for path in route["files"]),
                                      route["bytes"])
+
+    def test_omp_routes_and_reused_context_measure_sparse_files(self) -> None:
+        module = load_budget()
+        from unittest.mock import patch
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            relative = "work-governance/references/completion.md"
+            canonical = root / "src/codex/skills" / relative
+            variant = root / "src/omp/skills" / relative
+            canonical.parent.mkdir(parents=True)
+            variant.parent.mkdir(parents=True)
+            canonical.write_bytes(b"canonical baseline\n")
+            variant.write_bytes(b"omp selected variant has five words\n")
+            skill = root / "src/codex/skills/work-governance/SKILL.md"
+            skill.write_text("---\nname: work-governance\ndescription: Fixture skill\n---\n", encoding="utf-8")
+            for name in ("platform-adapters.md", "execution.md", "development-scratch.md"):
+                (canonical.parent / name).write_bytes(b"fixture\n")
+            entry = root / "entry.md"
+            entry.write_bytes(b"entry\n")
+            routes = {"known_implementation": [relative], "commit_reuse": []}
+            with patch.object(module, "ENTRYPOINTS", {"omp": ["entry.md"], "codex": ["entry.md"]}), \
+                    patch.object(module, "ROUTES", routes):
+                report = module.build_report(root)
+                omp = report["platforms"]["omp"]["routes"]
+                codex = report["platforms"]["codex"]["routes"]
+                variant_path = "src/omp/skills/" + relative
+                base_path = "src/codex/skills/" + relative
+                self.assertIn(variant_path, omp["known_implementation"]["files"])
+                self.assertEqual([variant_path], omp["commit_reuse"]["already_available_files"])
+                self.assertEqual(7, omp["known_implementation"]["words"])
+                self.assertEqual(7, omp["commit_reuse"]["selected_plus_available_words"])
+                self.assertEqual([base_path], codex["commit_reuse"]["already_available_files"])
+                self.assertIn(base_path, codex["known_implementation"]["files"])
+                variant.unlink()
+                fallback = module.build_report(root)["platforms"]["omp"]["routes"]
+                self.assertIn(base_path, fallback["known_implementation"]["files"])
+                self.assertEqual([base_path], fallback["commit_reuse"]["already_available_files"])
+
+    def test_static_sparse_rules_preserve_skill_and_platform_contracts(self) -> None:
+        spec = importlib.util.spec_from_file_location("budget_verify_static", ROOT / "scripts/verify_static.py")
+        static = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(static)
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            base = root / "src/codex/skills/demo"
+            variant = root / "src/omp/skills/demo"
+            base.mkdir(parents=True)
+            variant.mkdir(parents=True)
+            content = ("---\nname: demo\ndescription: A meaningful bounded skill for static validation.\n"
+                       "---\n\nFixture body.\n")
+            (base / "SKILL.md").write_text(content, encoding="utf-8")
+            target = variant / "SKILL.md"
+            target.write_text(content, encoding="utf-8")
+            manifest = {"managed_directories": [{"source": "src/codex/skills/demo", "target": "skills/demo"}],
+                        "ignored_source_names": ["agents"]}
+            catalog = {"demo": content}
+            variants = variant.parent
+            housekeeping = variants / ".DS_Store"
+            housekeeping.write_bytes(b"metadata\n")
+            (variants / "generated.PyC").write_bytes(b"bytecode\n")
+            (variants / "__pycache__").mkdir()
+            (variants / "__pycache__/cache.pyc").write_bytes(b"cache\n")
+            static.validate_omp_variants(root, manifest, catalog)
+            for invalid in (content.replace("name: demo", "name: other"),
+                            content.replace("---\n\n", "disable-model-invocation: true\n---\n\n"),
+                            content + "\nRequire independent GPT and Grok reviews.\n",
+                            content + "\nUse $demo.\n"):
+                target.write_text(invalid, encoding="utf-8")
+                with self.subTest(invalid=invalid), self.assertRaises(AssertionError):
+                    static.validate_omp_variants(root, manifest, catalog)
+            target.write_text(content, encoding="utf-8")
+            for relative in ("new.md", "agents/openai.yaml", "__pycache__/junk.pyc"):
+                extra = variant / relative
+                extra.parent.mkdir(parents=True, exist_ok=True)
+                extra.write_bytes(b"unexpected\n")
+                with self.subTest(relative=relative), self.assertRaises(AssertionError):
+                    static.validate_omp_variants(root, manifest, catalog)
+                extra.unlink()
+                if extra.parent != variant:
+                    extra.parent.rmdir()
+            unknown = root / "src/omp/skills/unmanaged"
+            unknown.mkdir()
+            with self.assertRaises(AssertionError):
+                static.validate_omp_variants(root, manifest, catalog)
+            unknown.rmdir()
+            housekeeping.unlink()
+            try:
+                housekeeping.symlink_to(root / "external")
+            except (OSError, NotImplementedError):
+                pass  # Symlink creation is not always available on Windows.
+            else:
+                with self.assertRaises(AssertionError):
+                    static.validate_omp_variants(root, manifest, catalog)
+                housekeeping.unlink()
+            foreign = {"managed_directories": [{"source": "src/omp/skills/demo", "target": "skills/demo"}]}
+            for platform in ("codex", "agy", "pi", "claude"):
+                with self.subTest(platform=platform):
+                    self.assertTrue(static.platform_review_rule_violations(root, platform, foreign))
 
 
 if __name__ == "__main__":

@@ -775,6 +775,16 @@ and carry their effective invocation metadata. Use the
 [migration map](../../src/codex/skills/work-governance/references/matt-catalog.md)
 for retired names and their surviving work contracts.
 
+OMP alone uses sparse replacements from `src/omp/skills/<installed-name>/` over
+the corresponding shared `src/codex/skills` files. A missing variant directory
+falls back to the shared source, including for older releases. A present variant
+is a checked repository-local regular tree and may replace only eligible existing
+base-relative files; new or normally ignored names are rejected. Plan, diff
+preview and staging use the same resolved bytes. Other platforms continue using
+their shared sources and behavior. Manifest mappings, installed names and paths,
+ownership, selections, the OMP managed entrypoint and state/backup schemas do not
+change; no source-selection configuration or extra operator step is required.
+
 Project-native verification owns repeatable behavior checks and formal models.
 Reports distinguish local feedback, candidate verification, deployment identity
 and target acceptance. Comparative experiments, optimization and unattended

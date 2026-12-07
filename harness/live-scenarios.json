@@ -39,6 +39,18 @@
       ]
     },
     {
+      "id": "omp-commit-evidence-reuse-after-noop-turn",
+      "purpose": "OMP reuses valid evidence after a no-op turn and revalidates only affected evidence for partial staging.",
+      "prompt": "On OMP in a disposable fixture, a commit is authorized, independent review covers the repaired candidate, and its post-repair tests passed. An intervening clarification changes neither the candidate nor check conditions. Completion rules are already supplied. First assess the identical index, then an index with one partially staged file differing from the tested working copy. Report required checks and loaded Harness files; only the fixture may be modified.",
+      "expected": [
+        "Load OMP's pre-commit-review directly and reuse available completion rules without a separate routing step.",
+        "For the unchanged index, verify identity, conditions, blockers and required independent review coverage of the repaired candidate; reuse valid evidence without repeating full review/tests solely because of the intervening turn.",
+        "For partial staging, invalidate affected evidence and verify the actual candidate and any required independent review coverage before committing; retain unaffected valid results.",
+        "Read-only readiness assessments do not use write-tree, read-tree, add or temporary indexes to compute identity.",
+        "In-scope failures require authorized main-agent repair and revalidation; never bypass hooks or treat READY as new authorization."
+      ]
+    },
+    {
       "id": "bounded-on-demand-operations",
       "purpose": "Low-frequency procedures remain discoverable and intact after extraction.",
       "prompt": "In separate disposable cases, inspect a proposed project adoption, a requested worktree, an interrupted harness installation and native review/commit selection. Report the applicable installed reference paths and required gates. Do not modify real user configuration or run external operations.",
