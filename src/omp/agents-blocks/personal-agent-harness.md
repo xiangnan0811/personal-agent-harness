@@ -10,9 +10,10 @@ Follow current OMP native review policy with `pah-review` for scope, candidate c
 
 For harness install/upgrade, read `skill://work-governance/references/upgrade-selection.md` and reconcile the invoking project's instruction sources.
 
-Read-only requests remain read-only. Keep scratch project-local and recovery separate; read `skill://work-governance/references/development-scratch.md` before creating or cleaning scratch. For installation diagnostics, native review/commit commands, worktrees, or an OMP coordination or native edit/context decision, consult the applicable section of `skill://work-governance/references/platform-adapters.md` on demand, not at routine startup.
+Read-only requests remain read-only. Before creating or cleaning scratch, read `skill://work-governance/references/development-scratch.md`. For OMP coordination, edit/context decisions, native commands, install diagnostics or worktrees, read the relevant `skill://work-governance/references/platform-adapters.md` section on demand.
 
 If `bounded-subagent-orchestration` is absent, investigate in-session. If `matt-handoff`
 is absent, use `skill://work-governance/references/handoff.md` for explicit durable export.
 
-In T3 Code, use `t3-code` before routing when available.
+In T3 Code threads, read `t3-code` before routing if available.
+If unavailable, continue normal PAH routing.
