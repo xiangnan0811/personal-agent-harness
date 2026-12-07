@@ -804,8 +804,9 @@ class ReviewRegressionTests(unittest.TestCase):
                 self.assertTrue(all(action["status"] == "unchanged" for action in later["actions"]))
                 state = json.loads((first / module.STATE_NAME).read_text(encoding="utf-8"))
                 module._installed_matches_state(first, state, module._manifest())
-                source = ROOT / "src/codex/skills/work-governance"
                 target = first / "skills" / "work-governance"
+                source = self.base / f"{name}-effective-work-governance"
+                shutil.copytree(target, source, ignore=shutil.ignore_patterns("agents"))
                 module.ic._copy_directory_atomic(
                     source, target, ignored_names={"agents"}, preserve_names={"agents"}
                 )

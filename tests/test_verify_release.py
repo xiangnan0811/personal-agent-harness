@@ -325,6 +325,10 @@ class VerifyReleaseInstallerTests(unittest.TestCase):
         shutil.copytree(ROOT / "scripts", destination / "scripts", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(ROOT / "src", destination / "src", ignore=shutil.ignore_patterns("__pycache__"))
         shutil.copytree(ROOT / "harness", destination / "harness")
+        # Historical sources had no OMP replacements; verify fallback on upgrade.
+        variants = destination / "src/omp/skills"
+        if variants.exists():
+            shutil.rmtree(variants)
         retired = destination / "src/codex/skills/legacy-temp-skill"
         (retired / "agents").mkdir(parents=True)
         (retired / "SKILL.md").write_text(
@@ -434,6 +438,89 @@ class VerifyReleaseInstallerTests(unittest.TestCase):
             results = VR.verify_installers(ROOT, upgrade_work, previous_source=prior)
             self.assertEqual(list(VR.HOSTS), [item["host"] for item in results])
             self.assertTrue(all(item["mode"] == "upgrade" and item["from_version"] == "0.11.0" for item in results))
+
+    def test_unknown_omp_variant_is_rejected_before_work_directory_creation(self) -> None:
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            for folder in ("scripts", "src", "harness"):
+                shutil.copytree(ROOT / folder, source / folder, ignore=shutil.ignore_patterns("__pycache__"))
+            typo = source / "src/omp/skills/work-governace"
+            typo.mkdir(parents=True)
+            (typo / "SKILL.md").write_bytes(b"intended OMP replacement\n")
+            work_dir = root / "run"
+            with self.assertRaises(VR.ReleaseVerifyError):
+                VR.verify_installers(source, work_dir, hosts=("omp",))
+            self.assertFalse(work_dir.exists())
+            (typo / "SKILL.md").unlink()
+            typo.rmdir()
+            variants = source / "src/omp/skills"
+            housekeeping = variants / ".DS_Store"
+            housekeeping.write_bytes(b"harmless metadata\n")
+            (variants / "__pycache__").mkdir()
+            (variants / "generated.PyC").write_bytes(b"harmless bytecode\n")
+            results = VR.verify_installers(source, work_dir, hosts=("omp",))
+            self.assertEqual(["omp"], [item["host"] for item in results])
+
+            housekeeping.unlink()
+            try:
+                housekeeping.symlink_to(root / "external", target_is_directory=False)
+            except (OSError, NotImplementedError):
+                pass  # Symlink creation is not always available on Windows.
+            else:
+                linked_run = root / "linked-run"
+                with self.assertRaises(VR.ReleaseVerifyError):
+                    VR.verify_installers(source, linked_run, hosts=("omp",))
+                self.assertFalse(linked_run.exists())
+
+
+    def test_payload_verifier_composes_only_eligible_omp_replacements(self) -> None:
+        with TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            source = root / "source"
+            base = source / "src/codex/skills/demo"
+            variant = source / "src/omp/skills/demo"
+            installed = root / "home/skills/demo"
+            for directory in (base, variant, installed):
+                directory.mkdir(parents=True)
+            (base / "SKILL.md").write_bytes(b"canonical\n")
+            (base / "sibling.md").write_bytes(b"shared sibling\n")
+            (variant / "SKILL.md").write_bytes(b"omp replacement\n")
+            (installed / "SKILL.md").write_bytes(b"omp replacement\n")
+            (installed / "sibling.md").write_bytes(b"shared sibling\n")
+            manifest = {"harness_version": "0.11.6", "ignored_source_names": ["agents"],
+                        "managed_directories": [{"source": "src/codex/skills/demo", "target": "skills/demo"}],
+                        "managed_blocks": []}
+            state = {"platform": "omp", "harness_version": "0.11.6",
+                     "directories": {"skills/demo": VR._tree_digest({
+                         "SKILL.md": b"omp replacement\n", "sibling.md": b"shared sibling\n"})}, "blocks": {}}
+            state_path = root / "home" / VR.STATE_NAME
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            VR._assert_installed_payload(root / "home", source, "omp", manifest)
+            (installed / "SKILL.md").write_bytes(b"canonical\n")
+            state["directories"]["skills/demo"] = VR._tree_digest({
+                "SKILL.md": b"canonical\n", "sibling.md": b"shared sibling\n"})
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            with self.assertRaises(VR.ReleaseVerifyError):
+                VR._assert_installed_payload(root / "home", source, "omp", manifest)
+            for platform in ("codex", "agy", "pi", "claude"):
+                state["platform"] = platform
+                state_path.write_text(json.dumps(state), encoding="utf-8")
+                VR._assert_installed_payload(root / "home", source, platform, manifest)
+            state["platform"] = "omp"
+            state_path.write_text(json.dumps(state), encoding="utf-8")
+            shutil.rmtree(variant)
+            VR._assert_installed_payload(root / "home", source, "omp", manifest)
+            variant.mkdir()
+            for relative in ("unowned.md", "agents/openai.yaml"):
+                extra = variant / relative
+                extra.parent.mkdir(parents=True, exist_ok=True)
+                extra.write_bytes(b"not eligible\n")
+                with self.subTest(relative=relative), self.assertRaises(VR.ReleaseVerifyError):
+                    VR._assert_installed_payload(root / "home", source, "omp", manifest)
+                extra.unlink()
+                if extra.parent != variant:
+                    extra.parent.rmdir()
 
     def test_payload_checks_reject_malformed_installations(self) -> None:
         with TemporaryDirectory() as temporary:

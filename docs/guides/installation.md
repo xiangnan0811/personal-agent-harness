@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout targets **0.11.15**. All five installers share the same selected
+This checkout targets **0.11.16**. All five installers share the same selected
 catalog. Project setup and home installation have separate scopes.
 
 ## Select a release
@@ -167,6 +167,10 @@ disable the Codex discovery provider, or delete `~/.codex`. Pi reads the same
 `PI_CODING_AGENT_DIR` variable, so when you use both OMP and Pi, do not export it
 globally; pass `--omp-home` and `--pi-home` explicitly.
 
+OMP uses the shared skill catalog with sparse replacements from
+[`src/omp/skills`](../../src/omp/skills/); files without replacements come from
+`src/codex/skills`. Installed skill names and relative paths stay the same.
+
 A named profile uses `--omp-home` pointing at that profile's `agent` directory.
 Do not point OMP at a Pi, AGY, or Codex home. All five installers and their
 recovery commands refuse a home owned by another platform, recognized from its
@@ -175,9 +179,15 @@ state, its backup or only its managed entry block, and report
 managed entrypoint.
 
 The [manual Planner setup](omp-planning.md) configures its own model/effort and
-planning agent while retaining manual native Plan. Reconcile old mandatory Plan
-rules manually; installing the AGENTS block/skills alone cannot complete that
-personal-policy migration or change a running session.
+planning agent while retaining manual native Plan. User-owned `RULES.md`,
+`WATCHDOG.md`, `references/ORCHESTRATION.md`, custom agent definitions and notes
+outside the managed `AGENTS.md` block can contain older or conflicting guidance.
+Conflicting personal guidance needs separately authorized manual reconciliation;
+the [OMP adapter](../../src/omp/skills/work-governance/references/platform-adapters.md#omp)
+describes the source guidance. Do not assume the managed block shadows personal
+instructions or that an install reconciles them, changes roles, concurrency or
+Advisor, or changes a running session. Old mandatory Plan rules remain a manual
+reconciliation issue.
 
 Linux/macOS:
 

@@ -4,7 +4,9 @@
 from __future__ import annotations
 
 import json
+import os
 import re
+import stat
 import sys
 from pathlib import Path
 
@@ -55,6 +57,10 @@ def platform_review_rule_violations(root: Path, platform: str, manifest: dict) -
     violations = []
     for collection in ("managed_directories", "managed_files", "managed_blocks"):
         for item in manifest.get(collection, []):
+            if platform != "omp" and (item["source"] == "src/omp/skills"
+                                      or item["source"].startswith("src/omp/skills/")):
+                violations.append(f"{platform}: OMP variant source outside OMP payload")
+                continue
             for owner, (label, entrypoint, target) in entrypoints.items():
                 if (platform == owner and collection == "managed_blocks"
                         and item["source"] == entrypoint and item["target"] == target):
@@ -153,6 +159,67 @@ def validate_skill_catalog(root: Path, manifest: dict) -> dict[str, str]:
     return catalog
 
 
+def validate_omp_variants(root: Path, manifest: dict, catalog: dict[str, str]) -> None:
+    """Check sparse OMP files without replacing or weakening canonical validation."""
+    variants = root / "src/omp/skills"
+
+    def unsafe(path: Path) -> bool:
+        info = path.lstat()
+        return path.is_symlink() or bool(
+            getattr(info, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        )
+
+    if variants.is_symlink() or (variants.exists() and (unsafe(variants) or not variants.is_dir())):
+        fail(f"Invalid OMP variant root: {variants}")
+    if not variants.exists():
+        return
+    mappings = {Path(item["target"]).name: root / item["source"]
+                for item in manifest["managed_directories"]}
+    housekeeping = {"__pycache__", ".DS_Store"}
+    ignored = housekeeping | set(manifest.get("ignored_source_names", []))
+    for skill in variants.iterdir():
+        if unsafe(skill):
+            fail(f"Invalid OMP variant skill: {skill}")
+        if skill.is_dir():
+            if skill.name in housekeeping:
+                continue
+            if skill.name not in mappings:
+                fail(f"Invalid OMP variant skill: {skill}")
+        elif skill.is_file() and (skill.name in housekeeping or skill.suffix.lower() in {".pyc", ".pyo"}):
+            continue
+        else:
+            fail(f"Invalid OMP variant skill: {skill}")
+        base = mappings[skill.name]
+        for current_name, directories, filenames in os.walk(skill, followlinks=False):
+            current = Path(current_name)
+            for name in directories + filenames:
+                path = current / name
+                relative = path.relative_to(skill)
+                original = base / relative
+                if (unsafe(path) or name in ignored or path.suffix.lower() in {".pyc", ".pyo"}
+                        or not original.exists() or unsafe(original)):
+                    fail(f"Ineligible OMP replacement: {path}")
+                if path.is_dir():
+                    if not original.is_dir():
+                        fail(f"Ineligible OMP replacement: {path}")
+                    continue
+                if not path.is_file() or not original.is_file():
+                    fail(f"Ineligible OMP replacement: {path}")
+                if relative == Path("SKILL.md"):
+                    text = validate_skill(path, skill.name)
+                    flag = r"(?m)^disable-model-invocation:\s*true\s*$"
+                    if bool(re.search(flag, text.split("---", 2)[1])) != bool(
+                            re.search(flag, catalog[skill.name].split("---", 2)[1])):
+                        fail(f"OMP variant changes invocation policy: {path}")
+                if path.suffix in {".md", ".yaml"}:
+                    text = read(path)
+                    if PLATFORM_REVIEW_TERMS.search(normalized(text)):
+                        fail(f"OMP variant contains platform-only review instruction: {path}")
+                    violations = codex_syntax_violations(text, catalog.keys())
+                    if violations:
+                        fail(f"OMP variant uses Codex skill-reference syntax: {path}")
+
+
 def main() -> int:
     from verify_matt_catalog import validate_repository
     validate_repository(ROOT)
@@ -241,6 +308,7 @@ def main() -> int:
         fail("Pi adapter must ignore Codex agents descriptors")
     if "ignored_source_names" in manifest:
         fail("Codex adapter must keep skill agents descriptors")
+    validate_omp_variants(ROOT, omp_manifest, catalog)
     omp_rule = read(ROOT / "src/omp/agents-blocks/personal-agent-harness.md")
     agy_rule = read(ROOT / "src/agy/agents-blocks/personal-agent-harness.md")
     pi_rule = read(ROOT / "src/pi/agents-blocks/personal-agent-harness.md")

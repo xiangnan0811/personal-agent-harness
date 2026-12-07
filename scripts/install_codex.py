@@ -16,6 +16,7 @@ import stat
 import sys
 import tempfile
 import time
+from collections.abc import Callable, Iterable
 from contextlib import contextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
@@ -525,23 +526,29 @@ def _source_ignores(manifest: dict[str, Any]) -> set[str] | None:
     return _skill_source_ignores(manifest["platform"]) or _preserved_names(manifest)
 
 
-def _tree_hash(path: Path, ignored_names: set[str] | None = None) -> str | None:
-    if not path.exists():
-        return None
-    if _is_reparse_point(path) or not path.is_dir():
-        raise InstallError(f"Managed directory target is not a normal directory: {path}")
+def _tree_hash_entries(files: Iterable[tuple[str, Path]]) -> str:
+    """Hash ordered relative paths and their source bytes using the tree framing."""
     digest = hashlib.sha256()
-    files = _tree_files(path, ignored_names)
-    for item in files:
+    for name, item in files:
         if _is_reparse_point(item):
             raise InstallError(f"Reparse points are not supported in managed directories: {item}")
-        relative = item.relative_to(path).as_posix().encode("utf-8")
+        relative = name.encode("utf-8")
         digest.update(len(relative).to_bytes(4, "big"))
         digest.update(relative)
         data = item.read_bytes()
         digest.update(len(data).to_bytes(8, "big"))
         digest.update(data)
     return digest.hexdigest()
+
+
+def _tree_hash(path: Path, ignored_names: set[str] | None = None) -> str | None:
+    if not path.exists():
+        return None
+    if _is_reparse_point(path) or not path.is_dir():
+        raise InstallError(f"Managed directory target is not a normal directory: {path}")
+    return _tree_hash_entries(
+        (item.relative_to(path).as_posix(), item) for item in _tree_files(path, ignored_names)
+    )
 
 
 def _tree_files(path: Path, ignored_names: set[str] | None = None) -> list[Path]:
@@ -1159,9 +1166,12 @@ def validate_preserved_entries(root: Path, names: set[str]) -> None:
             pending.extend(entry for entry in entries if entry.name not in ignored and entry.is_dir())
 
 
-def _copy_tree(source: Path, target: Path, *, ignore_patterns: tuple[str, ...] = COPY_IGNORE_PATTERNS) -> None:
+def _copy_tree(
+    source: Path, target: Path, *, ignore_patterns: tuple[str, ...] = COPY_IGNORE_PATTERNS,
+    copy_function: Callable[[str, str], Any] = shutil.copy2,
+) -> None:
     check_entries = partial(_checked_copy_exclusions, ignore_patterns=ignore_patterns)
-    shutil.copytree(source, target, symlinks=True, ignore=check_entries)
+    shutil.copytree(source, target, symlinks=True, ignore=check_entries, copy_function=copy_function)
 
 
 def _copy_directory_atomic(
@@ -1170,6 +1180,8 @@ def _copy_directory_atomic(
     *,
     ignored_names: set[str] | None = None,
     preserve_names: set[str] | None = None,
+    source_files: dict[str, Path] | None = None,
+    expected_digest: str | None = None,
 ) -> None:
     _assert_no_reparse_points(source, "managed source")
     _assert_no_reparse_points(target, "managed target")
@@ -1183,7 +1195,21 @@ def _copy_directory_atomic(
         raise InstallError(f"Previous directory requires transaction recovery: {parked}")
     try:
         shutil.rmtree(temporary)
-        _copy_tree(source, temporary, ignore_patterns=(*COPY_IGNORE_PATTERNS, *sorted(ignored_names or ())))
+        def copy_effective(source_file: str, destination: str) -> Any:
+            original = Path(source_file)
+            selected = source_files.get(original.relative_to(source).as_posix(), original)
+            if selected != original:
+                _assert_no_reparse_points(selected, "managed source")
+                if not selected.is_file():
+                    raise InstallError(f"Managed source is not a regular file: {selected}")
+            return shutil.copy2(selected, destination)
+
+        _copy_tree(
+            source, temporary, ignore_patterns=(*COPY_IGNORE_PATTERNS, *sorted(ignored_names or ())),
+            copy_function=copy_effective if source_files is not None else shutil.copy2,
+        )
+        if expected_digest is not None and _tree_hash(temporary, ignored_names) != expected_digest:
+            raise InstallError(f"Managed source changed since plan: {source}")
         _assert_no_reparse_points(target, "managed target")
         if target.exists():
             if not target.is_dir():
@@ -1213,8 +1239,10 @@ def _text_for_diff(path: Path) -> list[str]:
 
 def _directory_diff(source: Path, target: Path, source_label: str, target_label: str,
                     *, source_ignores: set[str] | None = None,
-                    target_ignores: set[str] | None = None) -> list[str]:
-    source_files = {
+                    target_ignores: set[str] | None = None,
+                    effective_sources: dict[str, Path] | None = None,
+                    repo_root: Path | None = None) -> list[str]:
+    source_files = effective_sources if effective_sources is not None else {
         item.relative_to(source).as_posix(): item for item in _tree_files(source, source_ignores)
     }
     target_files = (
@@ -1233,14 +1261,18 @@ def _directory_diff(source: Path, target: Path, source_label: str, target_label:
                 before,
                 after,
                 fromfile=f"{target_label}/{relative}",
-                tofile=f"{source_label}/{relative}",
+                tofile=(source_files[relative].relative_to(repo_root).as_posix()
+                        if repo_root is not None and relative in source_files
+                        else f"{source_label}/{relative}"),
             )
         )
     return output
 
 
 def render_diff(codex_home: Path, plan: dict[str, Any], repo_root: Path = REPO_ROOT, *,
-                platform: str = "codex") -> str:
+                platform: str = "codex",
+                directory_sources: Callable[[dict[str, Any], Path, set[str] | None],
+                                            dict[str, Path] | None] | None = None) -> str:
     codex_home = _validated_codex_home(codex_home, label=_home_label(platform))
     manifest = _load_manifest(repo_root, platform=platform)
     output: list[str] = []
@@ -1254,9 +1286,13 @@ def render_diff(codex_home: Path, plan: dict[str, Any], repo_root: Path = REPO_R
             item = next(item for item in manifest["managed_directories"] if item["target"] == action["target"])
             source = _safe_source(repo_root, item["source"])
             target = _safe_target(codex_home, item["target"])
+            effective_sources = (directory_sources(item, source, _source_ignores(manifest))
+                                 if directory_sources is not None else None)
             output.extend(_directory_diff(
                 source, target, item["source"], item["target"],
                 source_ignores=_source_ignores(manifest), target_ignores=_preserved_names(manifest),
+                effective_sources=effective_sources,
+                repo_root=_lexical_absolute(repo_root) if effective_sources is not None else None,
             ))
             continue
         item = next(

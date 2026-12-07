@@ -70,6 +70,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.11.16](releases/0.11.16.md) — OMP-specific coordination, evidence reuse, native edit and context guidance, and accurate installer previews.
 - [0.11.15](releases/0.11.15.md) — Optional explicit-only `pah-reframe` and `pah-sharpen` request-framing methods; read-only, evidence-bound and stopped before implementation.
 - [0.11.14](releases/0.11.14.md) — Safeguards are sized to the project's audience and need a real trigger, added operator steps are the user's decision, and review findings bind only through a reachable trigger.
 - [0.11.13](releases/0.11.13.md) — `pah-deliver` resumes from a verified stage, `pah-cleanup` proves squash merges by the merged PR, and public read-only checks no longer need a question.

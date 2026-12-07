@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SKILLS = "src/codex/skills/"
+OMP_SKILLS = "src/omp/skills/"
 ENTRYPOINTS = {
     "codex": ["src/codex/agents-blocks/work-governance.md",
               "src/codex/agents-blocks/grill-with-docs.md"],
@@ -182,9 +183,15 @@ def build_report(root: Path = ROOT) -> dict:
                 "work-governance/references/development-scratch.md",
                 "work-governance/references/completion.md",
             ]
+        def source_path(relative: str) -> str:
+            variant = OMP_SKILLS + relative
+            if platform == "omp" and (root / variant).is_file():
+                return variant
+            return SKILLS + relative
+
         for name, relatives in platform_routes.items():
-            result = measure(root, startup + [SKILLS + path for path in relatives])
-            available = ([SKILLS + "work-governance/references/completion.md"]
+            result = measure(root, startup + [source_path(path) for path in relatives])
+            available = ([source_path("work-governance/references/completion.md")]
                          if name in {"repair_review_reuse", "commit_reuse"} else [])
             assumption = ASSUMPTIONS[name]
             available = [path for path in available if path not in startup]

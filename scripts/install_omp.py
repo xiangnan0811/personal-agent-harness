@@ -70,6 +70,98 @@ def _source_ignores(manifest: dict[str, Any] | None = None) -> set[str]:
     return set((manifest or _manifest()).get("ignored_source_names") or [])
 
 
+def _validate_variant_catalog(repo_root: Path, manifest: dict[str, Any]) -> None:
+    """Reject variant roots not named by the full, unfiltered skill catalog."""
+    relative = "src/omp/skills"
+    root = ic._lexical_absolute(repo_root) / relative
+    ic._assert_no_reparse_points(root, "managed source")
+    if not root.exists():
+        return
+    root = ic._safe_source(repo_root, relative)
+    if not root.is_dir():
+        raise InstallError(f"Managed OMP variants root is not a directory: {root}")
+
+    skills = ic._skill_names(manifest)
+    try:
+        for entry in root.iterdir():
+            entry = ic._safe_source(repo_root, f"{relative}/{entry.name}")
+            if entry.is_dir():
+                if entry.name in ic.IGNORED_TREE_NAMES:
+                    continue
+                if entry.name not in skills:
+                    raise InstallError(f"Unknown managed OMP variant skill: {entry}")
+            elif entry.is_file() and (
+                entry.name in ic.IGNORED_TREE_NAMES or entry.suffix.lower() in ic.IGNORED_TREE_SUFFIXES
+            ):
+                continue
+            else:
+                raise InstallError(f"Managed OMP variant is not a directory: {entry}")
+    except OSError as exc:
+        raise InstallError(f"Cannot inspect managed OMP variants root: {root}") from exc
+
+
+def _effective_skill_sources(
+    repo_root: Path, item: dict[str, Any], source: Path, ignored_names: set[str] | None,
+) -> dict[str, Path] | None:
+    """Resolve a sparse OMP variant over eligible canonical skill files."""
+    target_parts = item["target"].split("/")
+    if len(target_parts) != 2 or target_parts[0] != "skills":
+        return None
+    variant_relative = f"src/omp/skills/{target_parts[1]}"
+    variant = ic._lexical_absolute(repo_root) / variant_relative
+    ic._assert_no_reparse_points(variant, "managed source")
+    if not variant.exists():
+        return None
+    variant = ic._safe_source(repo_root, variant_relative)
+    if not variant.is_dir():
+        raise InstallError(f"Managed OMP variant is not a directory: {variant}")
+
+    copy_ignored = shutil.ignore_patterns(*ic.COPY_IGNORE_PATTERNS, *sorted(ignored_names or ()))
+    base_files = {
+        relative: path
+        for path in ic._tree_files(source, ignored_names)
+        for relative in [path.relative_to(source).as_posix()]
+        if not any(copy_ignored("", [part]) for part in relative.split("/"))
+    }
+    base_directories = {
+        parent.as_posix()
+        for relative in base_files
+        for parent in Path(relative).parents
+        if parent != Path(".")
+    }
+    # Inspect the entire variant, including names the normal tree walker ignores.
+    # They are not eligible replacements and must not acquire user-owned paths.
+    def walk_error(error: OSError) -> None:
+        raise InstallError(f"Cannot inspect managed OMP variant: {error.filename}") from error
+
+    variant_files = ic._tree_files(variant)
+    for current_name, directories, filenames in os.walk(
+        variant, topdown=True, followlinks=False, onerror=walk_error,
+    ):
+        current = Path(current_name)
+        for is_directory, names in ((True, directories), (False, filenames)):
+            for name in names:
+                child = current / name
+                relative = child.relative_to(variant).as_posix()
+                ic._safe_source(repo_root, f"{variant_relative}/{relative}")
+                if (name in ic.IGNORED_TREE_NAMES or name in (ignored_names or set())
+                        or copy_ignored("", [name])
+                        or (not is_directory and child.suffix.lower() in ic.IGNORED_TREE_SUFFIXES)):
+                    raise InstallError(f"Ignored name in managed OMP variant: {child}")
+                allowed = base_directories if is_directory else base_files
+                if relative not in allowed:
+                    raise InstallError(f"Unknown managed OMP variant path: {child}")
+    base_files.update({path.relative_to(variant).as_posix(): path for path in variant_files})
+    return base_files
+
+
+def _render_diff(home: Path, plan: dict[str, Any], repo_root: Path = REPO_ROOT) -> str:
+    def directory_sources(item: dict[str, Any], source: Path, ignored_names: set[str] | None):
+        return _effective_skill_sources(repo_root, item, source, ignored_names)
+
+    return ic.render_diff(home, plan, repo_root, platform=PLATFORM, directory_sources=directory_sources)
+
+
 def _validate_home(home: Path) -> Path:
     return ic._validated_codex_home(home, label="OMP home")
 
@@ -327,6 +419,7 @@ def build_plan(
         _ensure_idle(home)
     manifest = _manifest(repo_root)
     state = _owned_state(home)
+    _validate_variant_catalog(repo_root, manifest)
     skipped_skills = ic.resolve_skipped_skills(manifest, state, skipped_skills, platform=PLATFORM)
     manifest = ic.select_skill_manifest(manifest, skipped_skills)
     if state is not None and ic._compare_semver(state["harness_version"], manifest["harness_version"]) > 0:
@@ -342,7 +435,10 @@ def build_plan(
         if not source.is_dir():
             raise InstallError(f"Missing managed source directory: {source}")
         target = ic._safe_target(home, item["target"])
-        desired = ic._tree_hash(source, ignored_names=_source_ignores(manifest))
+        effective_sources = _effective_skill_sources(repo_root, item, source, _source_ignores(manifest))
+        desired = (ic._tree_hash(source, ignored_names=_source_ignores(manifest))
+                   if effective_sources is None
+                   else ic._tree_hash_entries(sorted(effective_sources.items())))
         current = ic._tree_hash(target, ignored_names=_source_ignores(manifest)) if target.exists() else None
         expected = previous_directories.get(item["target"])
         actions.append(
@@ -588,11 +684,14 @@ def apply_plan(
                 source = ic._safe_source(repo_root, action["source"])
                 if action["kind"] == "directory":
                     ignores = _source_ignores(manifest)
+                    effective_sources = _effective_skill_sources(repo_root, action, source, ignores)
                     ic._copy_directory_atomic(
                         source,
                         target,
                         ignored_names=ignores,
                         preserve_names=ignores,
+                        source_files=effective_sources,
+                        expected_digest=action["desired"],
                     )
                 else:
                     body = source.read_text(encoding="utf-8")
@@ -976,7 +1075,7 @@ def main(argv: list[str] | None = None) -> int:
             plan = build_plan(args.omp_home, skipped_skills=skipped_skills)
             _print_plan(plan)
             if args.show_diff:
-                rendered = ic.render_diff(args.omp_home, plan, platform=PLATFORM)
+                rendered = _render_diff(args.omp_home, plan)
                 print("\n" + (rendered if rendered else "No managed differences."))
         elif args.command == "apply":
             if not args.expected_plan:
