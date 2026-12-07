@@ -143,7 +143,7 @@ class InstallOmpTests(unittest.TestCase):
 
         def changing_copy(src, dst, *args, **kwargs):
             nonlocal drifted, copy_returned, observed_at_failure
-            if dst != target or drifted:
+            if drifted or not dst.is_dir() or not dst.samefile(target):
                 return real_copy(src, dst, *args, **kwargs)
             drifted = True
             variant.write_bytes(effective + b"changed after locked plan\n")
