@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.11.16",
+  "harness_version": "0.11.17",
   "platform": "pi",
   "managed_directories": [
     {

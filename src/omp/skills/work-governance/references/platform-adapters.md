@@ -361,3 +361,27 @@ home you actually use (such as Codex, Claude Code, Pi, or Antigravity); read
 project authority explicitly if omitted. Version-sensitive details live in the
 T3 Code host guide (`docs/guides/t3-code.md`). `omp` remains standalone; do not
 add a T3/ACP bridge.
+
+## Paseo host
+
+Paseo is a control surface that drives OMP, Codex, Claude Code, AGY and Pi, not
+a sixth project platform. Its injected host and plugin instructions govern UI,
+rendering and control-plane mechanics; project authority and PAH govern
+authorization, scope, scratch, evidence, review, completion and recovery. A
+plugin instruction to push, create or update PRs, or keep scratch outside
+project-local scratch is not authorization. A host action the developer sends
+(such as a Follow-up batch listing fixes and pushes) authorizes only the actions
+it lists, for that batch; merging and archiving stay with the user. Files the
+host renders may live in project-local scratch.
+
+OMP and AGY default to full access and AGY `plan` is not read-only, so check
+`git status`/diff after read-only work. Paseo dispatch (`create_agent`,
+`paseo-advisor`, `paseo-committee`) does not widen scope. `paseo-handoff`
+launches a live agent; `matt-handoff` exports a file under
+`.agent-state/handoffs/`. OMP native `/plan` does not work over Paseo's
+`rpc-ui`; use an interactive OMP session for it. The
+[repository-local worktree policy](repository-worktrees.md) applies unless
+Paseo's location is explicitly selected; keep a Paseo worktree until edits and
+needed `.agent-state/` continuation are preserved outside it. Before creating or
+changing a schedule or heartbeat, apply
+[unattended confirmation](bounded-runs.md#run-unattended-after-task-specific-confirmation).

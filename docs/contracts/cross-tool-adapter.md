@@ -126,7 +126,8 @@ host-specific installation. Verify native loading through target diagnostics,
 with separately authorized installation and fresh-session acceptance. Label
 read-by-path consumption as manual evidence.
 
-A host/control surface that drives several supported tools, such as T3 Code, is
+A host/control surface that drives several supported tools, such as T3 Code or
+Paseo, is
 not another project platform and does not change `required_platforms`. Its host
 mechanics—threads, worktrees, child dispatch, permission modes and provider
 homes—remain host-local. An installed host adapter may translate PAH work policy

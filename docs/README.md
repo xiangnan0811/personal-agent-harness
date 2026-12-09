@@ -67,9 +67,26 @@ These descriptions are not evidence that native platform acceptance has run.
 - [Installer unification plan and 0.11.5–0.11.6 boundaries](decisions/0005-installer-unification-and-workflow-boundaries.md):
   deferred sibling-installer wrapper unification, interrupted-rollback direction,
   and preserved platform/recovery boundaries.
+- [Explicit-only delivery and cleanup methods](decisions/0006-explicit-delivery-and-cleanup-methods.md):
+  `pah-deliver` and `pah-cleanup` as explicit-only entries for 0.11.9.
+- [Delivery chain ends at release](decisions/0007-delivery-chain-ends-at-release.md):
+  delivery runs through merge and release, never deploy or cleanup.
+- [Cleanup judges value](decisions/0008-cleanup-judges-value.md): cleanup
+  removes the site of finished work instead of defaulting to inventory.
+- [Resumable delivery and public read-only checks](decisions/0009-resumable-delivery-and-public-read-only-checks.md):
+  resume from a verified stage, prove squash merges by PR, run public read-only
+  checks without asking.
+- [Proportionate safeguards](decisions/0010-proportionate-safeguards.md):
+  safeguards sized to the audience with a real trigger; added operator steps are
+  the user's decision.
+- [Request framing methods](decisions/0011-request-framing.md): explicit-only,
+  read-only `pah-reframe` and `pah-sharpen`.
+- [Paseo host assessment](decisions/0012-paseo-host-assessment.md): Paseo is a
+  host, not a platform; project authority outranks host and plugin prompts.
 
 ## Release notes
 
+- [0.11.17](releases/0.11.17.md) — Paseo host boundaries in the on-demand platform adapter notes, decision record 0012, and a complete decision index.
 - [0.11.16](releases/0.11.16.md) — OMP-specific coordination, evidence reuse, native edit and context guidance, and accurate installer previews.
 - [0.11.15](releases/0.11.15.md) — Optional explicit-only `pah-reframe` and `pah-sharpen` request-framing methods; read-only, evidence-bound and stopped before implementation.
 - [0.11.14](releases/0.11.14.md) — Safeguards are sized to the project's audience and need a real trigger, added operator steps are the user's decision, and review findings bind only through a reachable trigger.
