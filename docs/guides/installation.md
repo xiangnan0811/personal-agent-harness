@@ -7,7 +7,7 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout targets **0.11.16**. All five installers share the same selected
+This checkout targets **0.11.17**. All five installers share the same selected
 catalog. Project setup and home installation have separate scopes.
 
 ## Select a release
