@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "harness_version": "0.11.17",
+  "harness_version": "0.12.0",
   "platform": "codex",
   "managed_directories": [
     {

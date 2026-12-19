@@ -5,58 +5,28 @@ description: "Retrieve relevant current project contracts or major decision reco
 
 # Project Memory
 
-Use durable project knowledge without permanent task history. When relevant
-current authority is already available, apply it without repeating retrieval.
-Otherwise retrieve before non-trivial implementation, diagnosis, or release
-decisions, including fixed versions and compatibility. Successful retrieval is
-silent and helps work continue.
+Retrieve when a relevant current contract or prior decision may affect the task
+and is not already available. Skip facts recoverable from code and tests, and
+reuse current authority already in context. Current user and nearer project
+instructions prevail; code and tests establish implementation evidence. Check
+scope and staleness when they disagree. Historical material is a lead, not
+authority.
 
-## Authority
+Run `scripts/project_memory.py` from the loaded skill root, not the project cwd.
+Search with the current project path and compact goal, path and domain terms.
+Read returned current, in-scope sources, starting at anchors; recheck sources for
+important decisions. Do not load entire memory files or scan task history by
+default. Successful retrieval is silent.
 
-Apply current user instructions and nearer project rules first. Project memory
-expresses intended behavior; current code and tests provide implementation
-evidence. When they disagree, investigate scope and staleness before changing
-either. Historical tasks, journals, archived discussions, and old summaries are
-leads only.
+An empty or unmatched index does not establish that no convention exists: search
+current project authority. Report a retrieval error or degraded result when a
+relevant decision may exist; do not ask the user to repeat it. Read the
+[retrieval policy](references/retrieval-policy.md) for result meanings, identity,
+storage or index maintenance when needed.
 
-## Two-stage retrieval
-
-1. Read [references/retrieval-policy.md](references/retrieval-policy.md).
-2. Run the installed helper's `search` command with the current project path and
-   a compact query made from the goal, affected paths, and domain terms.
-3. Read at most the returned sources, starting at a returned anchor when one is
-   present. Search within a long source before reading a range. Do not inject an
-   entire memory file or scan historical task directories by default.
-4. Apply only entries whose `status` is `current` and whose scope covers the
-   request. Recheck the cited source before relying on an important decision.
-5. Continue silently when the lookup succeeds without conflict. An empty index
-   or no relevant match is not a failure and does not justify a user question.
-6. When the helper returns an error and a relevant prior decision may exist,
-   report a retrieval failure rather than claiming there is no decision or
-   asking the user to repeat it.
-
-Run `scripts/project_memory.py` from this skill directory (the folder that
-contains `SKILL.md`). Resolve that helper from the loaded skill root, never
-from the project cwd. Shared identity code lives in the sibling
-`work-governance/scripts/` directory delivered with this harness.
-
-## Maintaining the index
-
-The private index is a cache of pointers, not a source of truth. After verifying
-an authoritative current contract or major decision record, use `register` to
-replace its entry in place. Use `retire` when a record becomes superseded or
-historical, `remove` when an entry has no remaining retrieval value, and `audit`
-after moving or deleting indexed documents. Do not register code, tests, task
-chronology, command output, complete conversations, temporary research, or a
-claim that lacks an authoritative repository source.
-
-When the index is empty, run the helper `seed` command for a preview of
-current `AGENTS.md`, `docs/architecture.md`, `docs/contracts/`, and
-`docs/decisions/` pointers. Apply only with `--apply`. Seeding does not scan
-task history, framework task directories, or README files, and does not write project
-documents. The index remains an accelerator: still search the current
-authority files.
-
-Creating or updating the private index does not authorize editing the project.
-Create a durable project document only under the current project's rules and
-only when the contract or major-decision threshold is met.
+The index caches pointers, not authority. After verifying a current contract or
+major decision record, register its pointer; retire superseded records, remove
+useless entries and audit moved or deleted sources. When empty, preview `seed`;
+apply only with `--apply`. Do not register code, tests, task history, output,
+conversations, temporary research or unsupported claims. Index updates do not
+authorize project edits or creation of durable project documents.

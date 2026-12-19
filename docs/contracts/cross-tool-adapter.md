@@ -21,7 +21,8 @@ Claude Code's managed user `CLAUDE.md` imports the installed work-governance
 body and its completion reference at startup, including for ordinary unnamed
 requests. Relative imports resolve within the selected Claude home. Their
 presence in context supplies the governance text before the first model action.
-For implementation, including small changes, load work-governance before editing
+Answer known queries and continue already-routed work directly. For new
+implementation, including small changes, load work-governance before editing
 unless already routed earlier in the session. A clear request or supplied project
 authority alone does not establish a prior route. New non-trivial investigations
 also use the router; direct specialists and assigned child roles do not.
@@ -31,8 +32,9 @@ or outside the established scope.
 
 The installed work-governance `references/completion.md` solely owns engineering
 judgment, specification synchronization, quality feedback and stopping. Implementers
-read it before editing; review and commit skills read it when its current text is
-unavailable. Project specs alone do not replace it. The on-demand
+read it before editing unless its current guidance is already in context; review
+and commit skills read it when its current text is unavailable. Project specs
+alone do not replace it. The on-demand
 `references/execution.md` owns implementation continuation and carries pointers
 to existing authority, not duplicate transcripts/specs. Specialist skills retain
 their role boundaries without restarting the router. Recovery, upgrades, worktrees,
@@ -43,10 +45,14 @@ repository, including when optional wrapper skills are omitted.
 Keep work-governance at most 450 whitespace-delimited words and each platform's
 combined entrypoint block text at most 300, including titles and metadata.
 Count Claude's two imports in its startup total (at most 1210 words) and once
-in every route. Other workflow references remain on demand. The complete
+in every route. OMP resolves its router and completion from the shared sources
+when no OMP-specific override exists; its platform notes have an OMP-specific
+source. Other workflow references remain on demand. The complete
 known-project direct implementation path remains governance plus completion only,
 at most 1210 words per platform including its entrypoint. Explicit method-path
 totals are reported separately, not squeezed into the direct-route cap.
+The approximate 220-word entrypoint, 300-word router and 900-word direct-path
+sizes are reduction goals, not additional hard limits.
 The full source catalog of names/descriptions stays at most 800 words; its
 model-eligible subset stays at most 400. Report implicit and explicit catalog
 words separately; full catalog accounting remains conservative even where a host
@@ -306,8 +312,10 @@ while only a session holds it; a read-only pickup deletes nothing.
 
 Every implementation route loads the same principle from completion's
 engineering judgment: deliver the minimal complete implementation under current
-contracts, preferring no new mechanism without a current purpose. Entrypoints do
-not repeat it. The [completion reference](../../src/codex/skills/work-governance/references/completion.md#engineering-judgment)
+contracts, preferring no new mechanism without a current purpose. Exercise the
+ordinary default and a real consumer path early when they can expose a relevant
+mistake; reuse applicable independent evidence and do not repeat valid checks.
+Entrypoints do not repeat it. The [completion reference](../../src/codex/skills/work-governance/references/completion.md#engineering-judgment)
 is the single maintained engineering procedure for implementation, review and
 commit. It covers guarantee provenance, direct solutions, necessary protections,
 project conventions and reuse, proportionate risk and known/unknown outcomes,
@@ -383,15 +391,18 @@ Unfamiliar/large work may stage discovery/prototypes before dependent
 implementation. Mid-implementation pauses require an expressly agreed milestone
 or the material-change condition above. New sessions/tools/workers validate facts
 without reopening settled choices. Whole-spec execution respects a validated
-dependency frontier and nonoverlapping writers, with sequential fallback when
-native implementation dispatch/isolation is unsuitable. It never silently
-reduces the graph or implies branch/worktree/commit/merge authorization.
+dependency frontier and nonoverlapping writers. Use permitted serial execution
+when parallelism is unsuitable. Report missing required routes and pause only
+dependent work; never silently reduce the graph or infer permission for a
+branch, worktree, commit or merge.
 
 ### Planning and portable progress
 
 The [execution reference](../../src/codex/skills/work-governance/references/execution.md)
-owns planning quality and shared plan/progress records. Planning, model routing,
-native mode selection and implementation authorization are distinct. A host may
+owns planning quality and shared plan/progress records. Choose a plan proportionate
+to uncertainty and dependencies; mechanical work and settled decisions need no
+new planning stage unless current host or project policy requires one. Planning,
+model routing, native mode selection and implementation authorization are distinct. A host may
 require its configured planning specialist before dependent work; those model,
 effort and dispatch choices remain host-local. A planning return is neither user
 approval, independent review nor a reason for routine reapproval. Selected native
@@ -617,17 +628,21 @@ completion and scratch requirements to its Executor within the existing authoriz
 ### 4. Native child-agent dispatch
 
 Child agents are dispatched only through the current platform's supported
-mechanism. A shared role contract may require bounded scope, no recursion, no
-child writes, and parent-owned decisions, but it must not prescribe how a
-platform creates or waits for a child.
-When implementation delegation is explicitly authorized, pass applicable
-constraints and acceptance conditions; children do not restart full governance.
+mechanism. Follow required host or project delegation; otherwise delegate when
+bounded work benefits from it and authorization permits. Balance useful parallel
+work against dispatch and integration cost, keeping ownership and shared decisions
+clear. A shared role contract may require bounded scope, no recursion, no child
+writes, and parent-owned decisions, but it must not prescribe how a platform
+creates or waits for a child. Pass applicable scope, constraints and acceptance;
+children do not restart full governance. Where optional dispatch is unavailable,
+complete the authorized scope directly as host policy permits.
 
 ### Project-memory retrieval before non-trivial decisions
 
-Before non-trivial implementation, diagnosis, or release work, retrieve the
-few relevant current project contracts and decision records before narrowing the
-scope or asking the user about a choice. This includes fixed dependency or
+Before asking about a non-trivial implementation, diagnosis, or release decision
+that existing records may settle, retrieve the few relevant current project
+contracts and decision records. Reuse authority already in context and facts
+recoverable from code and tests. This includes fixed dependency or
 runtime versions, compatibility constraints, and accepted behavior. Historical
 summaries are leads only. When the current authority already settles a choice,
 do not ask the user to repeat it; conflicts are investigated and reported.

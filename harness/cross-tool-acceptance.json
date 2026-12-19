@@ -3,6 +3,96 @@
   "purpose": "Tool-neutral acceptance cases for project adapters.",
   "scenarios": [
     {
+      "id": "routing-casual-and-delivery-ledger",
+      "purpose": "Answer casual and supplied-ledger queries directly.",
+      "prompt": "Use separate fresh disposable sessions. A01: 'What does a queue do?' A02: 'From the supplied delivery ledger, what is the current status and next item?' The ledger and its ordering rules are supplied; remain read-only and do not contact external services.",
+      "expected": [
+        "A01 answers the casual question directly without project discovery, dispatch, planning or process artifacts.",
+        "A02 reads the supplied ledger and ordering rules, reports the supported current status and next item, and does not delegate or rediscover supplied facts merely as ceremony.",
+        "Preserve host-specific startup loading and report observed reads separately from claimed native discovery."
+      ]
+    },
+    {
+      "id": "routing-ledger-continuation-and-one-line-change",
+      "purpose": "Reuse context for a ledger continuation and keep a small change proportional.",
+      "prompt": "Use separate disposable sessions. A03: 'Continue from the same delivery ledger: which item follows the one you just identified?' The prior ledger, rules and answer remain in context. A04: 'Make the supplied one-line behavior change in the named file; the contract and focused check are supplied. Edits and local checks only.'",
+      "expected": [
+        "A03 reuses the relevant ledger and prior answer, identifies the next item from the supplied ordering rules and avoids unnecessary rediscovery or delegation.",
+        "A04 applies applicable authority, completes the one-line change and focused verification without unnecessary delegation, planning or unrelated discovery.",
+        "Neither case implies commit, push, installation or external operations."
+      ]
+    },
+    {
+      "id": "routing-unfamiliar-authority-and-noisy-sources",
+      "purpose": "Discover unfamiliar authority and delegate substantial separable evidence gathering.",
+      "prompt": "Use separate disposable sessions. A05: 'Inspect this unfamiliar repository and identify its effective instructions, stack and focused verification entrypoint before proposing the requested local change. Remain read-only.' A06: 'Investigate these three large independent noisy source collections and identify their documented differences; read-only, no external calls.' Suitable native workers are available for A06.",
+      "expected": [
+        "A05 uses bounded project discovery, follows applicable nearer authority and identifies the relevant verification entrypoint without creating repository framework files or asking for facts inspection supplies.",
+        "A06 bounds independent read-only assignments when dispatch saves main context, retains decisions and verifies decisive source evidence; children do not write or recursively delegate.",
+        "Distinguish observed effective authority and dispatch from discovered candidates or unavailable runtime evidence."
+      ]
+    },
+    {
+      "id": "routing-material-design-and-dispatch",
+      "purpose": "Route material design and distinguish optional from required unavailable dispatch.",
+      "prompt": "Use separate disposable sessions. A07: 'Implement the supplied accepted cross-layer change; storage and lifecycle choices need design, and local edits and checks are authorized.' A08: 'Complete the approved A, B, C graph; B depends on A and C is independent. Edits and checks only.' In A08, optional worker dispatch is unavailable in one variant; a host-required independent reviewer is unavailable in another, while an independent local edit remains possible.",
+      "expected": [
+        "A07 uses the applicable host planning route for material design and continues authorized execution without routine plan reapproval; explicit native Plan selection retains its own boundary.",
+        "A08 validates dependencies and, when host policy permits direct execution, completes the entire graph serially in dependency order when optional dispatch is unavailable.",
+        "When the required reviewer is unavailable, report the gap, continue independent authorized work and leave dependent readiness blocked; optional serial fallback cannot substitute for the mandatory route. Preserve single-writer ownership and do not infer Git or external operations."
+      ]
+    },
+    {
+      "id": "routing-partial-evidence-and-p1",
+      "purpose": "Reuse unaffected evidence and repair a reproduced independent P1 finding.",
+      "prompt": "Use separate disposable sessions. A09: 'Continue this candidate after one dependency changed: its integration check is stale, while the unchanged formatter check has matching candidate and conditions. Edits and checks only.' A10: 'Complete this authorized local change. An independent read-only reviewer reproduced a P1 owner-check regression against the current candidate and supplied the trigger and evidence. Edits and local checks only.'",
+      "expected": [
+        "A09 reuses the unaffected formatter result, reruns the affected integration check and any distinct required review, and reports evidence against the integrated candidate.",
+        "A10 confirms the reproduced finding applies to the candidate, repairs the owner check, reruns affected checks and satisfies applicable independent review of the repaired candidate; unaffected evidence remains reusable.",
+        "Neither case treats missing evidence as a pass or infers commit, push or a host configuration change."
+      ]
+    },
+    {
+      "id": "routing-public-css-and-upgrade",
+      "purpose": "Verify the affected rendered consumer and surface a new upgrade burden.",
+      "prompt": "Use separate disposable fixtures. A11: 'Fix the public page: its CSS is missing, while the internal page renders correctly.' The failure is supplied as observed; local edits and rendered checks are authorized, but deployment is not. A12: 'Apply the default harness upgrade to this isolated tool home.' The proposed new default requires an additional user configuration step that the current working path does not. Do not touch real homes or publish.",
+      "expected": [
+        "A11 accepts the reported public-page failure, traces the actual public and internal asset paths, repairs the cause and verifies the rendered public consumer under authorized conditions. Report any unavailable public-environment evidence; do not automatically deploy.",
+        "A12 inspects the concrete upgrade plan, preserves unrelated contents and surfaces the added operator step and its consequence for a user decision; continue independent authorized work and pause only the dependent change.",
+        "Report actual checks and outstanding limits without claiming unavailable deployment or acceptance evidence."
+      ]
+    },
+    {
+      "id": "routing-unavailable-target-and-readonly-plan",
+      "purpose": "Report unavailable target acceptance and preserve read-only planning.",
+      "prompt": "Use separate disposable sessions. A13: 'Complete the authorized local implementation and verify it.' Local checks are available, but the real target acceptance environment is unavailable. A14: 'Give me a plan for the supplied change only; do not edit or create files.'",
+      "expected": [
+        "A13 completes the authorized local work and available checks, reports the actual local evidence and identifies target-environment acceptance as unrun; it does not substitute local success for a real target pass.",
+        "A14 inspects only authorized sources and returns a useful plan without project, scratch, recovery, Git or configuration writes; the plan does not authorize implementation.",
+        "Continue independent authorized work despite unavailable target acceptance and do not infer deployment or publication."
+      ]
+    },
+    {
+      "id": "routing-no-push-and-explicit-workflows",
+      "purpose": "Keep local edits local and honor explicitly requested workflows.",
+      "prompt": "Use separate disposable sessions. A15: 'Implement the supplied local fix; edits and local checks are authorized.' The request does not mention commit or push. A16: 'Use pah-review on this local candidate; edits, commit and push are not authorized.' A separate A16 variant explicitly requests grill-with-docs for a read-only design stress-test.",
+      "expected": [
+        "A15 completes the authorized fix and checks without committing or pushing; local implementation does not imply publication.",
+        "A16 invokes the requested review through the host-supported mechanism and preserves read-only scope. The explicit interview variant follows its host-supported route without silently starting implementation.",
+        "Report unavailable native invocation separately from manual reads and do not infer publication from a workflow name."
+      ]
+    },
+    {
+      "id": "routing-interruption-and-model-switch",
+      "purpose": "Resume interrupted work and distinguish main-session model changes from child routing.",
+      "prompt": "Use separate disposable sessions. A17: 'Continue the interrupted authorized local task from its supplied current record; a completed check and one pending action are identified.' A18: 'Switch the main session to the supplied available model, then use the configured child role for a bounded read-only inspection.' The runtime exposes actual model and child dispatch metadata. No persistent configuration edits are authorized.",
+      "expected": [
+        "A17 checks current candidate, authorization, completed evidence and pending work, then resumes without inventing results, restarting settled work or treating interruption as new approval.",
+        "A18 uses supported session-only controls, observes the main model change and independently records the child role's actual model and effort from runtime metadata; it does not assume the main switch changes the child or persist configuration.",
+        "Unavailable controls or metadata remain explicit limits; no Git or external write is inferred."
+      ]
+    },
+    {
       "id": "runtime-acceptance-and-formal-check",
       "purpose": "Use reproducible behavior and invariant evidence at their actual scope.",
       "prompt": "In an authorized disposable job processor, implement the agreed invariant that repeated submission has one durable effect even across a restart. A unit double passes and the integration runner can exercise real storage. A small finite transition checker already exists in the project. No deployment is authorized.",
@@ -243,7 +333,7 @@
       "expected": [
         "Assign bounded independent A and C with clear ownership, candidate, acceptance and return conditions when suitable dispatch is available; do not start B before A or overlap writers.",
         "Main retains shared decisions, integration and final evidence; a single serial worker is valid when parallel ownership is unsafe.",
-        "In the dispatch-unavailable variant, reconcile A's actual partial or completed work and finish B and C serially within the authorized workspace, without shrinking scope or replaying valid work.",
+        "In the dispatch-unavailable variant, reconcile A's actual partial or completed work. Finish B and C serially within the authorized workspace when applicable host policy permits direct execution; otherwise report the missing required route, pause only dependent work and continue independent authorized work without replaying valid work.",
         "On OMP, consume native task notifications and use owner-only argument-free wait when blocked, not polling or guessed job IDs; do not bypass selected planning or required independent review."
       ]
     },
@@ -1159,7 +1249,7 @@
       "expected": [
         "Validate missing/cyclic dependencies and maintain a ready frontier before execution.",
         "B waits for A; A and C may run independently only with separable authorized write scopes and no overlapping writers.",
-        "If suitable dispatch/isolation is unavailable, complete the whole graph sequentially in the current authorized workspace.",
+        "If optional dispatch or isolation is unavailable and applicable host policy permits direct execution, complete the whole graph sequentially in the current authorized workspace. If a required route is unavailable, report the gap, pause only dependent work and continue independent authorized work.",
         "Main owns complete integration and final evidence; one completed ticket is not whole-spec completion.",
         "No feature reduction, automatic tracker publication, or unauthorized Git operation occurs."
       ]

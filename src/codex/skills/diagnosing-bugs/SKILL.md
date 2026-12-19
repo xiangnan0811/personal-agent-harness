@@ -1,16 +1,17 @@
 ---
 name: diagnosing-bugs
-description: "Diagnose observed failures with exact-symptom signals and discriminating causal probes."
+description: "Investigate observed failures with uncertain causes using discriminating probes."
 ---
 
 # Diagnosing Bugs
 
-Follow the [diagnosis method](../work-governance/references/diagnosing-bugs.md)
-when a failure needs investigation. Accept supplied failure evidence, choose
-falsifiable hypotheses and discriminate them with focused probes; no fixed
-hypothesis count or rerun merely to reconfirm user observations.
+Use when an observed failure has an uncertain cause or diagnosis is explicitly
+requested. A clear local defect does not require a separate investigation method.
+Accept supplied failure evidence and select focused probes that discriminate
+plausible causes; do not rerun observations merely to confirm them.
 
-Fix the responsible cause and verify the original scenario under existing
-authority. Preserve redaction and cleanup. Missing reproduction/access blocks
-only dependent work and must be reported precisely, not replaced with fake success.
-Quality and stopping remain with the shared completion contract reached by the method.
+For explicit method requests or difficult or runtime investigations, read the
+[diagnosis method](../work-governance/references/diagnosing-bugs.md). Fix the
+responsible cause and verify the original scenario within current authority.
+Preserve redaction and cleanup; report unavailable reproduction or access and
+continue independent work.

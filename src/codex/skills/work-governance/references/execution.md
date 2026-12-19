@@ -24,8 +24,9 @@ reports. Clearly distinguish agreed behavior from proposals and assumptions.
 Small work can keep this entirely in-session; do not manufacture a spec, ticket,
 record or handoff just to satisfy a format. A new session, tool or worker validates
 current candidate/workspace facts and authorization without reopening settled
-choices. Missing referenced artifacts are evidence gaps: rediscover facts or
-restore the needed continuation material, never invent the prior agreement.
+choices; reuse evidence that still covers the candidate and conditions. Missing
+referenced artifacts are evidence gaps: rediscover facts or restore the needed
+continuation material, never invent the prior agreement.
 
 ## Choose only useful coordination
 
@@ -44,19 +45,21 @@ When executing a dependency graph, validate missing/cyclic dependencies first,
 then work the ready frontier. Dispatch only separable, authorized scopes through
 supported host mechanisms. Give each worker a baseline, disjoint write ownership,
 acceptance and return conditions. Main owns shared contracts, integration and
-final evidence. Without suitable dispatch/isolation, execute the
-same whole graph sequentially in the authorized workspace, not a reduced subset.
-Branch/worktree/commit/merge permissions are independent, not graph prerequisites.
+final evidence. When parallel dispatch or isolation is unsuitable, use a serial
+worker if available. If dispatch is unavailable, execute the same whole graph
+directly where host policy permits; otherwise report the route gap and continue
+independent work. Branch/worktree/commit/merge permissions are independent, not
+graph prerequisites.
 
 For comparative experiments, iterative optimization or an expressly unattended
 task, load [bounded runs](bounded-runs.md) for the applicable procedure.
 
 ## Planning and shared progress
 
-Planning resolves the material decisions needed for dependent work: use real
-code/contracts, identify dependencies and uncertainty, choose an executable
-approach and define observable acceptance. Follow the host's configured planning
-role and current policy when applicable. A need for planning alone grants neither
+Plan for an explicit major plan or significant unresolved design decisions needed
+for dependent work, using real code/contracts, dependencies and observable
+acceptance. A known queue or status query can proceed directly. Follow the host's
+configured planning role and current policy when applicable. Planning grants neither
 implementation authority nor a native mode change. Selected native modes retain
 their actual permission and approval boundaries.
 

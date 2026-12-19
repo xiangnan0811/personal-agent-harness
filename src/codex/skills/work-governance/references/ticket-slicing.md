@@ -28,7 +28,7 @@ Keep the integration-wide acceptance visible in the index. Ticket completion is 
 3. Each slice's prerequisites include required contract/data/interface work. Identify overlapping write scopes; sequence them or give shared changes one owner.
 4. Acceptance collectively covers the whole approved scope. Every slice has a verifiable outcome and no necessary integration work is orphaned.
 
-The ready frontier contains uncompleted tickets whose prerequisites are satisfied, not merely dispatched. With `A → B` and independent `C`, A and C may proceed independently; B waits for A's accepted result. Execute with the [execution contract](execution.md): only separable authorized writers may run concurrently, main owns integration and final evidence, and unavailable parallel dispatch means the same whole graph runs sequentially. Do not require branch/worktree permissions merely to execute the graph.
+The ready frontier contains uncompleted tickets whose prerequisites are satisfied, not merely dispatched. With `A → B` and independent `C`, A and C may proceed independently; B waits for A's accepted result. Follow the [execution contract](execution.md): only separable authorized writers may run concurrently; main owns integration and final evidence. When parallelism is unavailable, use a permitted serial route. Report missing mandatory routes and pause only dependent work. Do not require branch/worktree permissions merely to execute the graph.
 
 ## Destinations and handoff
 

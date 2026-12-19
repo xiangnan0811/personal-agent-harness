@@ -145,9 +145,9 @@ UTF-8 text. Agreed source caps are:
 | Surface | Maximum words |
 | --- | ---: |
 | Each platform's combined entrypoint block text | 300 |
-| Claude startup including both native imports | 1,150 |
+| Claude startup including both native imports | 1,210 |
 | Work-governance router | 450 |
-| Known direct implementation (governance + completion only) | 1,150 |
+| Known direct implementation (governance + completion only) | 1,210 |
 | Full available skill catalog descriptions | 800 |
 | Implicit-eligible catalog descriptions | 400 |
 
@@ -159,12 +159,18 @@ architecture, prototype, and harness-upgrade routes remain visible with their wr
 lists and assumptions. Their totals are reported, not squeezed into the known
 direct route cap. The
 [bounded instruction loading contract](../contracts/cross-tool-adapter.md#bounded-instruction-loading)
-owns these budgets.
+owns these budgets. Approximate 220-word entrypoint, 300-word router and 900-word
+entrypoint-plus-router-plus-completion sizes are reduction goals, not new caps.
 
-The shared-progress route includes execution/scratch, and OMP alone reports a
-configured-planning route including its platform procedure. These are on-demand
-paths, not part of known direct implementation. Personal rules, custom-agent
-prompts and actual task evidence are additional native context.
+`known_lookup` counts startup files for a known fact requiring no new investigation
+or decision. `implementation_reuse` counts startup for an already-routed task and
+reports the current router and completion as available context, counted once in
+the selected-plus-available total. The shared-progress route includes
+execution/scratch, and OMP alone reports a configured-planning route. That route
+counts the whole platform-adapter file as an upper bound for its applicable section.
+OMP uses its own platform-adapter source when present and falls back to shared
+router and completion sources when it has no corresponding override. Personal
+rules, custom-agent prompts and actual task evidence are additional native context.
 
 These are source-size measurements, not native session tokens. Project context,
 tool output, native loading, and repeated reads need separate observation.
@@ -174,11 +180,26 @@ acceptance, inspect the first outbound request of a fresh installed CLI
 session for body text from both files before any tool call. Use an ordinary
 implementation prompt without naming a skill. Check that additional reference
 bodies remain absent. A skill catalog entry alone cannot establish this.
-On the other hosts, reuse routes assume the completion reference is already current in context:
-selected-file counts exclude that earlier content, while the report also counts
-selected plus already available harness files. Use current absolute limits;
+On the other hosts, reuse routes assume their relevant guidance is already current
+in context: selected-file counts exclude that earlier content, while the report
+also counts selected plus already available harness files. Use current absolute limits;
 there is no reproducible pre-refactor snapshot supporting the earlier percentage
 comparison.
+
+## Source and native A/B comparison
+
+Compare a named baseline and candidate using the same representative prompts,
+project fixtures, available authority and acceptance criteria. For source A/B,
+measure the selected source paths and instructions under each revision and record
+candidate identity, behavior, outcomes and the checks actually run. These
+measurements do not establish native loading or model behavior.
+
+For native A/B, use separately authorized disposable profiles and fresh sessions
+with equivalent runtime, provider and project conditions. Observe effective sources,
+tool events, behavior and evidence limits for both runs; record unavailable or
+non-comparable conditions rather than inferring a winner from source counts.
+Keep explicit-path smokes distinct from ordinary native discovery. Do not change
+personal homes, configuration or live sessions for validation.
 
 ## Native acceptance and evidence limits
 

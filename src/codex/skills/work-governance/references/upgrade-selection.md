@@ -30,8 +30,13 @@ updating that project's proven PAH-derived guidance unless the user limits scope
 to the tool home. Preserve independent project decisions; ask only about unresolved
 material conflicts. Do not require a second setup/adoption request for this work.
 
-Inspect project impact and the installation plan before writes. Preserve local
-edits and rollback, apply the selected source to the authorized tool home, then
+Inspect project impact and the installation plan before writes. Even for a
+home-only install or upgrade, apply [completion](completion.md#engineering-judgment)
+before applying the plan: compare the proposed default with current use. If it
+adds an operator step, explain the change and consequence for the user's decision
+and pause only the affected work. Unchanged requirements need no new approval.
+
+Preserve local edits and rollback, apply the selected source to the authorized tool home, then
 reconcile project guidance against the successfully delivered source and verify
 both scopes. If delivery fails, do not make project guidance depend on the failed
 candidate. Report partial results if project reconciliation fails after delivery.

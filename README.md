@@ -4,9 +4,12 @@ Personal, tool-neutral engineering workflow rules with small installers for
 **OMP, Codex, Claude Code, AGY, and Pi**. Clear authorized work proceeds directly; explicit interviews,
 specs, tickets, review, and recovery are used when useful, not as task prerequisites.
 
-Agree on direction and major details, then continue through implementation,
-necessary repairs, verification, and applicable review without routine approval
-pauses. Project-specific instructions remain authoritative. Source changes do not
+Answer known queries and continue already-routed work directly. For new edits,
+load the applicable minimal governance and completion guidance before changing
+files; direct specialists and assigned children follow their role instructions.
+Reuse current authority and evidence. Continue authorized work through
+necessary repairs, verification and applicable review without routine approval
+pauses. Project and host requirements remain authoritative. Source changes do not
 install guidance, change personal configuration, or authorize commits or release.
 
 ## What it provides
@@ -55,8 +58,9 @@ and existing task records. Upgrades from earlier catalogs can use the
 The [skill catalog](docs/skills.md) lists which skills require explicit invocation
 and which the model may select. Native invocation varies by host.
 Ordinary necessary clarification stays conversational and does not invoke a deep
-interview. Small work can remain in conversation; medium work may use a spec or
-handoff; large work may use a dependency graph. No mandatory tracker or journal.
+interview. Use planning or delegation when their benefit exceeds their coordination
+cost, or when the current host requires them. Small work can remain in conversation;
+a spec, handoff or dependency graph is available when useful. No mandatory tracker or journal.
 See the [workflow index](src/codex/skills/work-governance/references/workflows.md).
 
 OMP uses a separately configured Planner for substantial planning while keeping
@@ -115,7 +119,7 @@ cannot be verified, report the gap and label any read-by-path consumption.
 
 ## Quick install
 
-This source targets **`0.11.17`**, matching the five installer manifests. Verify
+This source targets **`0.12.0`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

@@ -56,10 +56,11 @@ reason:
   requirements. Use an independent reviewer when explicitly requested or
   required; do not claim independence without one.
 
-Reuse immediately preceding review, repairs and post-repair verification when
-they cover this unchanged candidate and conditions without blockers; when
-independent review is required, its evidence must cover the repaired candidate. Check
-identity and coverage only; do not repeat full review/tests. Partial staging,
+Reuse prior review, repairs and post-repair verification when they cover the exact
+staged/index candidate and check conditions without blockers; when independent
+review is required, its evidence must cover the repaired candidate. Check identity
+and coverage only; do not repeat full review/tests solely because of intervening
+turns. Partial staging,
 later content, dependencies, configuration or environment changes invalidate
 only affected evidence. Fill gaps and revalidate affected checks; retain valid
 results. A previous completion claim alone is not evidence. Inspect command

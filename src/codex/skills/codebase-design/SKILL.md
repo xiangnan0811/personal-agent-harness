@@ -1,15 +1,16 @@
 ---
 name: codebase-design
-description: "Design cohesive interfaces using real callers, complexity placement, locality and test boundaries."
+description: "Resolve material interface or architecture uncertainty using real callers and invariants."
 ---
 
 # Codebase Design
 
-Follow the [design method](../work-governance/references/codebase-design.md)
-for relevant design choices within current authority. Trace real callers and
-invariants, prefer direct boring changes and place complexity behind useful
-interfaces. Compare alternatives only for material uncertainty.
+Use for a material interface or architecture choice with unresolved caller,
+ownership or invariant tradeoffs, or when explicitly requested. Routine local
+changes do not need a design survey.
 
-Do not mandate new vocabulary, speculative abstraction or a three-agent exercise.
-Preserve shared contracts unless their change is authorized. Read-only design
-advice creates no refactoring permission; completion remains the quality owner.
+Trace real callers and invariants, favor direct changes and preserve shared
+contracts unless changes are authorized. For material uncertainty or explicit
+use of this method, read the [design method](../work-governance/references/codebase-design.md)
+for comparing options and survey boundaries. Avoid speculative abstraction and
+new vocabulary. Read-only advice does not authorize refactoring.
