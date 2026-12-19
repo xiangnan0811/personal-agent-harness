@@ -5,8 +5,11 @@
 OMP's default substantial-planning stage uses a custom `planner` agent with its
 own `@planner` role. Native Plan remains available when explicitly selected by
 the user or required by the project; Slow retains focused difficult-analysis work.
-The installed [OMP adapter procedure](../../src/codex/skills/work-governance/references/platform-adapters.md#planner-native-plan-and-slow)
-owns execution behavior. Shared records follow the
+The installed [OMP adapter procedure](../../src/omp/skills/work-governance/references/platform-adapters.md#planner-native-plan-and-slow)
+owns execution behavior; read only its applicable section. The OMP-specific
+platform notes override the shared source when present; sparse delivery falls back
+to shared sources for the router and completion when no OMP override exists.
+Shared records follow the
 [execution contract](../../src/codex/skills/work-governance/references/execution.md#planning-and-shared-progress).
 
 ## Ownership and adoption
@@ -139,7 +142,7 @@ Planning and Slow never replace implementation, tests or independent review.
 ## Planner
 
 Follow the installed work-governance references/platform-adapters.md OMP Planner
-procedure and references/execution.md shared-work-record contract. Invoke the
+section and references/execution.md shared-work-record contract. Invoke the
 configured planner custom agent on @planner through native task dispatch. Main
 supplies the execution contract, candidate/workspace, available evidence and work
 record; Planner inspects read-only and returns grounded choices, dependencies,

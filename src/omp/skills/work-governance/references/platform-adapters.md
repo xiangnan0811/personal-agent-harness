@@ -26,8 +26,9 @@ run in parallel or serially as ownership and dependencies allow. Consume native
 notifications rather than polling; use argument-free native `wait` only when blocked
 on work the caller owns or an eligible direct response it is owed, as host policy
 permits. Do not wait on another session's jobs or services, invent job IDs, or
-dispatch duplicate work. If suitable dispatch is unavailable, complete the same
-authorized scope serially as host policy permits.
+dispatch duplicate work. If parallel dispatch is unsuitable, use a serial worker;
+if dispatch is unavailable, work directly only as host policy permits. Mandatory
+host routes remain binding; report an unavailable route and continue independent work.
 
 Follow the configured roles, not a fixed sequence. Where these frontend roles are
 configured, Opus (`frontend-engineer`) owns design-heavy UI and may finish its
@@ -86,10 +87,12 @@ compaction. For an explicitly requested durable recovery handoff, use the separa
 
 ### Planner, native Plan and Slow
 
-Use the configured `planner` custom agent, bound to `@planner`, for substantial
-planning requests and before dependent implementation requiring nontrivial design,
-cross-layer coordination, or unresolved security, persistence/migration,
-concurrency/lifecycle or rollout/recovery decisions.
+Use the configured `planner` custom agent, bound to `@planner`, for an explicit
+major plan or before dependent implementation requiring significant unresolved
+design, cross-layer coordination, security, persistence/migration,
+concurrency/lifecycle or rollout/recovery decisions. A known queue or status query
+can proceed directly unless a current host route requires otherwise. Follow any
+additional current host planning triggers.
 Reuse an applicable settled plan; mechanical or clearly low-risk work stays direct.
 This is a dedicated planning stage, not a new native mode or ordinary main-only
 analysis. Models and effort come from user-maintained role/agent configuration.
@@ -334,9 +337,10 @@ tools, packages, and slash commands.
 Pi has no mandatory Plan mode or subagent system. Do not assume a `planner`
 role, native `task` dispatch, or native plan artifacts. Verify an installed
 extension's capabilities, model/effort, dispatch/wait behavior, and write scope
-before use; otherwise keep planning and shared progress in the project-local work
-record under [execution](execution.md). A missing extension is an explicit route
-gap, not permission to emulate another host. Extension-created worktrees follow
+before use; otherwise work directly within current permissions and use a project-local
+work record when needed under [execution](execution.md). If an extension is required
+by current authority and unavailable, report the route gap; do not emulate another
+host. Extension-created worktrees follow
 [repository worktrees](repository-worktrees.md); a platform or temporary
 workspace outside `<primary-checkout>/.worktrees/<safe-name>` is not a substitute.
 

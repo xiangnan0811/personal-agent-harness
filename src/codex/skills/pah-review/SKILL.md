@@ -49,11 +49,12 @@ and assess the results against the same candidate and conditions.
 
 ## First review versus repair review
 
-After the first comprehensive pass, check whether original findings closed and
-whether the repair affected other scope. Expand when new material evidence
-appears, the candidate grows or the user requests a comprehensive review. Reuse
-the finding identifiers, baseline and close-out evidence from the conversation
-or private state. Keep review results in the existing surface.
+After the first comprehensive pass, reconcile the findings and check whether
+repairs closed them and affected other scope. Reuse valid review and close-out
+evidence for unchanged candidate content and conditions; do not repeat the
+full pass solely for a continuation or handoff. Expand when new material evidence
+appears, the candidate grows or the user requests a comprehensive review. Keep
+finding identifiers, baseline and results in the existing surface.
 
 Stay read-only. Do not edit, create, delete, stage, commit, push, merge, install
 dependencies, start services, alter configuration or change task state. The

@@ -6,7 +6,7 @@ For a new implementation request, load `work-governance` before the first editâ€
 
 Do not auto-invoke skills with `disable-model-invocation: true`; ordinary clarification uses conversation or native questions after research.
 
-Pi ships without a mandatory Plan mode or subagent system. Use an installed extension only when its capabilities, dispatch limits and output handling are verified; otherwise keep planning and progress in the shared project scratch record and do not assume planner or subagent availability. Follow native review policy with `pah-review` for scope, candidate coverage and evidence.
+Pi ships without a mandatory Plan mode or subagent system. Use an installed extension only when its capabilities, dispatch limits and output handling are verified; otherwise work directly within current permissions. Keep progress in conversation unless a shared record is useful. Follow native review policy with `pah-review` for scope, candidate coverage and evidence.
 
 For harness install/upgrade, read `references/upgrade-selection.md` in `work-governance`; reconcile the invoking project's instruction sources too.
 

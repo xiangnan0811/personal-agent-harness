@@ -102,20 +102,8 @@ class PlatformReviewIsolationTests(unittest.TestCase):
             with self.subTest(text=text):
                 self.assertEqual([], verify_static.unqualified_reference_paths(text))
 
-    def test_router_owns_authority_guardrails_once(self) -> None:
-        router = (ROOT / "src/codex/skills/work-governance/SKILL.md").read_text(encoding="utf-8")
-        self.assertIn("never implies dependency installation, commit, push", router)
-        flat_router = " ".join(router.split())
-        self.assertIn("Routing and skill invocation never widen what may be changed", flat_router)
-        self.assertIn("Run task-relevant public checks after confirming a read-only endpoint "
-                      "and no project data in URLs, headers or bodies", flat_router)
-        self.assertIn("Credentials, project data transfers, charges and external changes "
-                      "need authorization", flat_router)
-        self.assertIn("Prefer mocks or local data when sufficient", flat_router)
-        self.assertIn("Unavailable environments limit evidence and warrant no question", flat_router)
-        self.assertIn("new manifests or unnamed dependencies need approval", flat_router)
-        self.assertIn("user-owned behavior, scope, compatibility or risk", flat_router)
-        self.assertIn("READY verdict is not permission", router)
+    def test_loading_entrypoints_identify_the_required_guidance(self) -> None:
+        # Native acceptance scenarios cover authority decisions, not paragraph matching.
         loading_entrypoints = ("src/codex/agents-blocks/work-governance.md",
                                "src/omp/agents-blocks/personal-agent-harness.md",
                                "src/agy/agents-blocks/personal-agent-harness.md",
@@ -145,39 +133,6 @@ class PlatformReviewIsolationTests(unittest.TestCase):
             encoding="utf-8")
         self.assertIn("passed/failed/canceled/not-run/pending/unknown", completion)
         self.assertIn("pending/unknown is not green", completion)
-
-    def test_completion_labels_self_review_and_reports_missing_independence(self) -> None:
-        completion = (ROOT / "src/codex/skills/work-governance/references/completion.md").read_text(
-            encoding="utf-8")
-        flat = " ".join(completion.split())
-        self.assertIn("plus relevant staged, unstaged and untracked material", flat)
-        self.assertIn("Findings lead with a trigger and user impact", flat)
-        self.assertIn("without importing another host's requirements", flat)
-        self.assertIn("Label self-review", flat)
-        self.assertIn("report missing required independent review as a gap, not ready", flat)
-        self.assertIn("Reports are not gates", flat)
-        self.assertIn("Distinguish known/unknown outcomes", flat)
-
-    def test_completion_sizes_safeguards_and_counts_operator_steps(self) -> None:
-        completion = (ROOT / "src/codex/skills/work-governance/references/completion.md").read_text(
-            encoding="utf-8")
-        flat = " ".join(completion.split())
-        # Safeguards need a real trigger, not a stated audience-blind default.
-        self.assertIn("Fit safeguards to the stated audience, scale and threat model", flat)
-        self.assertIn("a trigger plausible in real use", flat)
-        self.assertIn("why existing mechanisms miss it", flat)
-        self.assertIn("pre-empts blame", flat)
-        # Operator-facing cost is a design input the user decides.
-        self.assertIn("are product surface", flat)
-        self.assertIn("state any added step against the current path", flat)
-        self.assertIn("Show slow, empty or large states as such, not as errors", flat)
-        self.assertIn("Deliver requested behavior whole", flat)
-        # Review findings need a reachable trigger; hardening never widens the change.
-        self.assertIn("a trigger reachable in the stated use", flat)
-        self.assertIn("never widen the change", flat)
-        # The protections that guard real failures stay.
-        self.assertIn("Preserve authentication, authorization", flat)
-        self.assertIn("real races", flat)
 
     def test_claude_reads_explicit_skills_on_plain_requests(self) -> None:
         text = (ROOT / verify_static.CLAUDE_BLOCK_SOURCE).read_text(encoding="utf-8")

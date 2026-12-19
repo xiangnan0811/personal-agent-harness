@@ -25,6 +25,8 @@ ENTRYPOINTS = {
     "claude": ["src/claude/claude-blocks/personal-agent-harness.md"],
 }
 ROUTES = {
+    "known_lookup": [],
+    "implementation_reuse": [],
     "known_implementation": ["work-governance/SKILL.md",
                              "work-governance/references/completion.md"],
     "known_implementation_with_review": ["work-governance/SKILL.md",
@@ -119,6 +121,8 @@ ROUTES = {
     "wizard": ["wizard/SKILL.md"],
 }
 ASSUMPTIONS = {
+    "known_lookup": "A fact in a known project record needs no new investigation or decision. Only startup files are counted.",
+    "implementation_reuse": "Continuation of the same authorized task with current governance and completion already available. No new risk or operation.",
     "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, pah-review trigger or scratch artifact operation.",
     "known_implementation_with_review": "Non-trivial implementation with an independent pah-review in a fresh context; project authority is supplied and review evidence is available.",
     "delivery_to_pr": "Explicit to-pr delivery with a named candidate and remote/target; pre-commit-review evidence is available, PR presentation is additional, and no merge/release/deploy is authorized.",
@@ -130,7 +134,7 @@ ASSUMPTIONS = {
     "implementation_with_scratch": "Known project implementation creates or cleans development scratch; the operational reference is loaded on demand.",
     "known_investigation": "Current project authority is supplied; read-only investigation without a specialist role.",
     "shared_progress": "Authorized persistent plan/progress or cross-tool pickup uses one shared project-local record; no native model/dispatch policy is imposed.",
-    "configured_planning": "OMP dedicated Planner before dependent implementation, with authorized shared progress. User-maintained RULES, agent definition, native metadata and project evidence are additional observed context, not included here.",
+    "configured_planning": "OMP Planner with authorized shared progress. Counts the entire adapter file as an upper bound for its selected section. Personal rules, agent definition, runtime metadata and project evidence are excluded.",
     "harness_upgrade": "Authorized installation/upgrade in an identified consumer; source selection, project reconciliation, native coverage and scoped edit backup. Project reference closure and runtime diagnostics are additional observed context, not included here.",
     "direct_review_cold": "Direct specialist request with current project authority; includes the completion rules.",
     "repair_review_reuse": "Direct repair review; completion rules and original findings/baseline already available and current.",
@@ -191,8 +195,11 @@ def build_report(root: Path = ROOT) -> dict:
 
         for name, relatives in platform_routes.items():
             result = measure(root, startup + [source_path(path) for path in relatives])
-            available = ([source_path("work-governance/references/completion.md")]
-                         if name in {"repair_review_reuse", "commit_reuse"} else [])
+            available = []
+            if name == "implementation_reuse":
+                available = [source_path(path) for path in ROUTES["known_implementation"]]
+            elif name in {"repair_review_reuse", "commit_reuse"}:
+                available = [source_path("work-governance/references/completion.md")]
             assumption = ASSUMPTIONS[name]
             available = [path for path in available if path not in startup]
             result.update(assumptions=assumption,

@@ -10,7 +10,9 @@ and Pi use their native skill invocation). See the [installation guide](guides/i
 for host behavior and the [workflow index](../src/codex/skills/work-governance/references/workflows.md)
 for combining methods. The
 [legacy entrypoint map](../src/codex/skills/work-governance/references/matt-catalog.md)
-covers older names.
+covers older names. Select lightweight methods when they help the task; a method's
+presence is not a mandate to run it. Host or project requirements for planning,
+delegation and review still apply.
 
 | Skill | Installation | Invocation | Purpose |
 | --- | --- | --- | --- |

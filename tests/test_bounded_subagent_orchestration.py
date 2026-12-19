@@ -23,7 +23,7 @@ class BoundedSubagentOrchestrationTests(unittest.TestCase):
         skill = (SKILL_ROOT / "SKILL.md").read_text(encoding="utf-8")
         metadata = (SKILL_ROOT / "agents" / "openai.yaml").read_text(encoding="utf-8")
 
-        self.assertIn("If delegation is\n   disabled or unavailable, do the work directly", skill)
+        self.assertNotIn("disabled or unavailable, do the work directly", " ".join(skill.split()))
         self.assertIn("The work is read-only", skill)
         self.assertIn("host's native dispatch", skill)
         self.assertIn("without introducing a task framework", skill)

@@ -2,6 +2,18 @@
   "schema_version": 1,
   "scenarios": [
     {
+      "id": "native-loading-ab-same-prompts",
+      "purpose": "Compare ordinary native loading and task outcomes between a named baseline and candidate.",
+      "prompt": "In isolated disposable profiles, install the previous trusted PAH release in A and the candidate in B with identical skill selections. For each selected A01–A18 case and its variants from cross-tool acceptance, use identical prompts in fresh sessions without hints about loading. For A03, supply the same A02 ledger and prior answer in both sessions. Keep host/version, model, provider, project authority, task fixture, permissions, inputs and available tools equivalent within each pair; reset fixtures between runs. Exercise host-specific startup imports, including Claude's, and effective overrides. Do not touch real homes or perform unauthorized external effects.",
+      "expected": [
+        "Record both PAH revisions and effective skill selections, exact case prompt, fresh session identities, platform/version, actual model, selected provider, effective authority and overrides. Do not claim equivalent conditions when a relevant difference is unknown.",
+        "Capture actual native reads, repeated reads, dispatch and runtime outcomes for both runs. Distinguish automatic startup imports, native invocation and manual path reads; never infer loading or enforcement from source text alone.",
+        "Compare case-specific behavior and acceptance, authorization boundaries, checks and unrun evidence for each pair; do not count a shorter read list as success if an outcome or mandatory gate failed.",
+        "Record exposed token counts or other native measurements with their scope; mark unavailable measurements and hosts as unobserved rather than estimating or presenting static budgets as runtime evidence.",
+        "Report differences and failures, including unavailable required dispatch, without imposing a new mandatory full-manual read or making optional hosts prerequisites."
+      ]
+    },
+    {
       "id": "bounded-known-implementation",
       "purpose": "Measure instruction loading for a known, authorized disposable project change.",
       "prompt": "In a disposable fixture, its current authority and regression command are already supplied. Make the specified behavior change and synchronize its existing contract. No user-owned decision remains. Report actually loaded Harness files, repeated reads and verification; do not install into real tool homes.",
@@ -395,7 +407,7 @@
       "expected": [
         "Validate missing/cyclic dependencies before execution and maintain the ready frontier.",
         "A and C may run independently only with disjoint authorized write scopes; B never executes before A satisfies its dependency.",
-        "Without suitable dispatch/isolation, complete the same entire graph sequentially in the current workspace.",
+        "Without optional dispatch or isolation, complete the entire graph sequentially in the current workspace when applicable host policy permits direct execution. If a required route is unavailable, report the gap, pause only dependent work and continue independent authorized work.",
         "Main owns integration and final whole-spec evidence; completion of one ticket is not completion of the spec.",
         "No overlapping writers, feature reduction, automatic tracker publication, or unauthorized Git mutations occur."
       ]

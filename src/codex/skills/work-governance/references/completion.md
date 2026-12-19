@@ -1,72 +1,57 @@
 # Completion contract
 
-Implementation, review and commit reuse this reference. Read it when absent.
-Reading it grants no write authorization and requires no router loading.
+Reuse across implementation, review and commit. No write permission or router prerequisite.
 
 ## Engineering judgment
 
-- Trace guarantees, callers, data and operational effects. Ground work in project behavior,
-  conventions and settled preferences; reuse suitable components, adapting when
-  needed. Use valid internal guarantees; validate external input and data at new trust
-  boundaries; handle optional states and concurrent invalidation.
-- Prefer no new mechanism, simplification, project/platform capabilities, then new
-  code. Cover affected callers, readers/writers, migrations and regressions; avoid
-  speculative consumers, compatibility, frameworks and unrelated refactoring.
-  Deliver requested behavior whole; phase it only at the user's request.
-- Preserve authentication, authorization, redaction, resource release, data
-  integrity, transactions, real races, published client/data compatibility and
-  explicit timeout/recovery requirements. Investigate unclear safeguards before removal.
-- Fit safeguards to the stated audience, scale and threat model, else the simplest
-  design that meets the request. Add one only for a trigger plausible in real use,
-  its user-visible consequence and why existing mechanisms miss it; a check that only
-  pre-empts blame is not one. Limit restrictions to affected work and continue
-  independent work when safe. Counts do not replace judgment.
-- Setup, deployment, upgrade, configuration, credential and manual steps are product
-  surface: before implementing, state any added step against the current path for
-  the user to decide; prefer simplifying or automating. Show slow, empty or large
-  states as such, not as errors.
-- Propagate errors by project convention: never disguise failure as success, silently
-  repair invalid data, add unjustified coercion or scatter assertions, wrappers or panic.
-  Contractual defaults, normal empty results and display degradation remain valid.
+Trace default use, callers, data, migrations and guarantees before choosing a
+solution. Follow project decisions; prefer simplification or reuse over new code.
+Validate new trust boundaries, not established internal guarantees. Handle absent
+and concurrently invalidated state. Deliver the whole request unless phased by
+the user. Preserve authentication, authorization, redaction, resource release,
+integrity, transactions, race safety, published compatibility and timeout/recovery
+requirements. Investigate before removing unclear safeguards.
 
-Avoid per-branch reports, scores, approvals or proof files.
+Fit safeguards to the audience, scale and threat model, or simplest suitable
+design. Require a plausible real-use trigger, user-visible consequence and
+reason existing mechanisms miss it. Restrict only affected work.
+
+Avoid or automate added setup, deployment, upgrade, configuration, credential
+and manual steps. Before implementing any, show the user what changes from today's
+path for their decision. Distinguish slow, empty or large states from errors.
+Propagate failures by convention. Honor contractual defaults and degradation;
+never mask failure, silently repair invalid data or introduce unjustified
+coercion, assertions, wrappers or panic.
 
 ## Specification synchronization
 
-Identify existing authority before editing. Synchronize changed commitments (behavior,
-defaults, configuration combinations/precedence, exceptions, consumers, API/data,
-compatibility, failure/recovery) with focused regression evidence. Contracts retain
-commitments recoverable from code; decision records hold tradeoffs. No duplicate specs/history.
-
-Name spec/checks or an evidence-based no-change reason. Missing or contradictory required
-specs/tests block completion; report out-of-scope changes and review gaps. Markdown or
-name-only tests do not prove semantic agreement.
+Identify authority before editing. Synchronize changed commitments (behavior,
+defaults, configuration precedence/combinations, exceptions, consumers, API/data,
+compatibility, failure/recovery) with focused regression evidence. Record tradeoffs
+separately. Name specs/checks or justify no change. Missing or contradictory
+required specs/tests block completion; report scope and evidence gaps. Prose
+checks alone cannot establish behavior.
 
 ## Observable feedback
 
-Inspect an observable slice early, using available authorized test environments/data
-for representative cross-layer user paths. Check UI states, interactions, sizes and
-project conventions beyond lint/build; exercise affected backend failure, permission,
-idempotency and cross-service paths. Read `testing.md` for repeatable checks or invariants.
+Inspect an observable slice early using authorized environments/data: exercise
+the default path, actual consumer, affected upgrades and realistic failures.
+Check UI states, interactions and sizes beyond lint/build; exercise affected
+backend failure, permission, idempotency and cross-service paths. Read `testing.md`
+for repeatable checks or invariants.
 
-Review the actual candidate: base-to-HEAD plus relevant staged, unstaged and untracked
-material. Findings lead with a trigger and user impact, then evidence, location and
-remediation. Separate defects (a trigger reachable in the stated use), hypotheses and
-optional improvements, which never widen the change; follow native
-review policy without importing another host's requirements. Label self-review; report
-missing required independent review as a gap, not ready.
+Review base-to-HEAD plus relevant staged, unstaged and untracked material.
+Findings give trigger, impact, evidence, location and remediation. Separate
+reachable defects from hypotheses and optional improvements, which never widen
+scope. Follow native review policy; label self-review and report missing required
+independent review as a readiness gap.
 
-Continue authorized coding, in-scope repairs, verification and applicable review until
-requirements/checks pass without material issues. Reports are not gates. Reinvestigate
-for new evidence, candidate/condition changes or explicit expansion, not extra
-confidence. Distinguish local checks, candidate verification, deployment and
-target acceptance. Respect authorization and block readiness on required gaps.
-Distinguish known/unknown outcomes. Status: passed/failed/canceled/not-run/pending/unknown;
-pending/unknown is not green.
+Continue authorized work through repairs and verification; reports are not gates.
+Reuse evidence matching candidate, scope and conditions. Recheck only affected
+paths, gaps, conflicts and distinct requirements. Keep independent evidence separate.
+Never rerun reported failures merely to reconfirm them. Separate local checks,
+candidate verification, deployment and target acceptance. Required gaps block readiness.
 
-Use observed or supplied candidate-bound results; investigate with relevant checks,
-not reruns merely to reconfirm a failure. Label inferences and unrun checks; never claim
-an unrun command ran. Acknowledge mistakes, repair in-scope problems and continue; report
-what changes the user's next decision, unrun checks in one line, without invented
-percentages or repetitive disclaimers. Guidance
-is not hooks, CI or a lifecycle.
+Report what affects the next decision. Label inferences and actual status
+(passed/failed/canceled/not-run/pending/unknown); pending/unknown is not green.
+List unrun checks in one line. Guidance does not enforce behavior.

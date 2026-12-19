@@ -24,8 +24,9 @@ reports. Clearly distinguish agreed behavior from proposals and assumptions.
 Small work can keep this entirely in-session; do not manufacture a spec, ticket,
 record or handoff just to satisfy a format. A new session, tool or worker validates
 current candidate/workspace facts and authorization without reopening settled
-choices. Missing referenced artifacts are evidence gaps: rediscover facts or
-restore the needed continuation material, never invent the prior agreement.
+choices; reuse evidence that still covers the candidate and conditions. Missing
+referenced artifacts are evidence gaps: rediscover facts or restore the needed
+continuation material, never invent the prior agreement.
 
 ## Choose only useful coordination
 
@@ -43,9 +44,10 @@ approval pauses.
 Prefer delegation for scoped, non-micro, separable investigation or execution
 when an available host tool can do it safely within project, user and host
 authorization. Sequential delegation is useful; parallelism is not required.
-Direct work fits small or judgment-led work, evidence integration, or cases where
-delegation overhead or safety makes it unsuitable. Do not manufacture tasks or
-unneeded duplicate work. Required planning and review still apply.
+Where host policy permits, direct work fits small or judgment-led work, evidence
+integration, or cases where delegation overhead or safety makes it unsuitable.
+Do not manufacture tasks or unneeded duplicate work. Required planning and review
+still apply.
 
 Main owns goals, shared contracts, ownership, dependencies, integration and final
 acceptance. Validate missing or cyclic dependencies and work the ready frontier.
@@ -54,9 +56,11 @@ dependencies, acceptance and return conditions. Ready scopes may run in parallel
 only with nonoverlapping writers and safe handling of shared state. Reconcile
 partial results, candidate and coverage before relying on them; continue safe
 independent work around blockers. When parallel dispatch or isolation is unsuitable,
-serialize ready scopes in the authorized workspace. Without suitable delegation,
-execute the same authorized whole scope directly, not a reduced subset.
-Branch/worktree/commit/merge permissions remain independent.
+serialize ready scopes in the authorized workspace, including through a serial
+worker when available. If dispatch is unavailable, execute the same authorized
+whole scope directly only where host policy permits; otherwise report the route
+gap and continue independent work. Branch/worktree/commit/merge permissions
+remain independent.
 
 A short worker return states finished/partial/blocked, candidate/workspace and
 delta, meaningful checks with conditions and results, blockers or risks and the
@@ -69,10 +73,10 @@ task, load [bounded runs](bounded-runs.md) for the applicable procedure.
 
 ## Planning and shared progress
 
-Planning resolves the material decisions needed for dependent work: use real
-code/contracts, identify dependencies and uncertainty, choose an executable
-approach and define observable acceptance. Follow the host's configured planning
-role and current policy when applicable. A need for planning alone grants neither
+Plan for an explicit major plan or significant unresolved design decisions needed
+for dependent work, using real code/contracts, dependencies and observable
+acceptance. A known queue or status query can proceed directly. Follow the host's
+configured planning role and current policy when applicable. Planning grants neither
 implementation authority nor a native mode change. Selected native modes retain
 their actual permission and approval boundaries.
 

@@ -216,6 +216,21 @@ class ContextBudgetTests(unittest.TestCase):
                 self.assertNotIn("additional_file_count", measured)
                 self.assertNotIn("reduction_percent", measured)
 
+    def test_lookup_and_continuation_distinguish_startup_from_prior_context(self) -> None:
+        for name, platform in load_budget().build_report(ROOT)["platforms"].items():
+            with self.subTest(platform=name):
+                routes = platform["routes"]
+                startup = platform["startup"]
+                lookup = routes["known_lookup"]
+                reuse = routes["implementation_reuse"]
+                self.assertEqual(startup["files"], lookup["files"])
+                self.assertEqual(startup["words"], lookup["selected_plus_available_words"])
+                self.assertEqual(startup["files"], reuse["files"])
+                self.assertEqual(routes["known_implementation"]["words"],
+                                 reuse["selected_plus_available_words"])
+                self.assertEqual(set(routes["known_implementation"]["files"]) - set(startup["files"]),
+                                 set(reuse["already_available_files"]))
+
     def test_measure_counts_each_selected_file_once(self) -> None:
         module = load_budget()
         path = "src/codex/skills/work-governance/references/completion.md"

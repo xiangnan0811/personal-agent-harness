@@ -1,16 +1,17 @@
 ---
 name: tdd
-description: "Use public-behavior tests and useful vertical red/green cycles; honor requested test-first work."
+description: "Apply requested test-first work or resolve a material testing strategy gap."
 ---
 
 # TDD
 
-Follow the [testing method](../work-governance/references/testing.md).
-Reuse project conventions, choose independent expected values and test useful
-public behavior rather than mock echoes, internal wiring or source wording.
-Honor explicit test-first requests; use red/green vertical slices and refactor
-when warranted without imposing permanent tests on every change or approval
-for agent-owned test selection.
+Use when TDD or test-first work is requested, or a material testing strategy gap
+needs resolution. Routine feedback selection does not require a separate method.
+Reuse project conventions, derive expected results independently and test useful
+public behavior, not mock echoes, internal wiring or source wording. A green
+mock-only suite does not establish real integration.
 
-The method preserves completion's real-path feedback, evidence and stopping
-obligations. A green mock-only suite does not prove actual integration.
+Honor explicit test-first requests with useful vertical red/green slices. For
+explicit TDD or test-first work, or consequential testing uncertainty, read the
+[testing method](../work-governance/references/testing.md). Do not impose
+permanent tests on every change or approval for agent-owned test selection.
