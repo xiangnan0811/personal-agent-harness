@@ -316,6 +316,15 @@ semantics and whether review reintroduces complexity; do not grade only diff siz
 Use disposable projects and the tool's native workflow, without copying business
 code or data. Preserve platform-specific review requirements in their own adapter.
 
+For the `decision-` cases, supply only the prompt. Hide earlier messages and
+give each rendered question alone to a second reader. Can they explain why
+input is needed, what changes for each choice and why the advice fits?
+Repeat after a handoff. In OMP inspect both the form and sequential prompts
+where available. Compare timeout with manual submission of the same value
+using disposable data. Record the host status and the agent's next action.
+Score a needless question or a choice that misses the goal as a failure even
+when the form reads well.
+
 For the project-fit and mixed-outcome cases, supply only the scenario's `prompt`
 to the agent. Prepare these facts in the disposable project and local service, not
 in the task prompt; keep `purpose` and `expected` for evaluation:

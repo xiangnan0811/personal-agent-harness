@@ -86,6 +86,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.12.2](releases/0.12.2.md) — Self-contained questions, practical tradeoffs and clearer consent in OMP.
 - [0.12.1](releases/0.12.1.md) — Lighter OMP delegation, clearer cleanup decisions and less repeated commit review.
 - [0.12.0](releases/0.12.0.md) — Direct routing, lighter methods, practical planning and delegation, and candidate-bound evidence reuse.
 - [0.11.17](releases/0.11.17.md) — Paseo host boundaries in the on-demand platform adapter notes, decision record 0012, and a complete decision index.

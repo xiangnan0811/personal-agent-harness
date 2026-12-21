@@ -45,7 +45,9 @@ decision.
 3. Use [decision-interview](references/decision-interview.md) to group all useful,
    currently answerable related decisions into a coherent round. Respect
    dependencies; there is no fixed question count or required native question UI.
-4. Explain examples and consequences before jargon or a recommendation. The user
+4. Explain examples and consequences before jargon or a recommendation. Make
+   each round understandable on its own. Ground advice in the user's priorities
+   and show what would change it. Revisit the premise if no option fits. The user
    may request a demonstration instead of accepting a recommendation. Use a safe
    read-only illustration; a runnable prototype or other mutation needs its own
    authorization.

@@ -9,5 +9,7 @@ Skills marked `disable-model-invocation` are hidden from model invocation, so ne
 
 Keep controllable scratch project-local and separate from recovery. Resolve skill-relative paths under the selected skills directory. Read `work-governance/references/development-scratch.md` before creating or cleaning scratch. For upgrades, read `work-governance/references/upgrade-selection.md` and reconcile the invoking project's instructions.
 
+Resolve routine choices and reuse decisions. For user decisions, assume missed progress. In the question itself explain the goal, current obstacle and why input matters. Compare practical outcomes, justify a recommendation when supported and ask in plain language. Defaults, silence and timeouts grant no permission.
+
 In T3 Code threads, read `t3-code` before routing if available.
 If unavailable, continue normal PAH routing.

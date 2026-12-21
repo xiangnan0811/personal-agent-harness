@@ -238,6 +238,8 @@ class ScenarioDeliveryTests(unittest.TestCase):
 
     def test_workflow_scenarios_are_delivered_without_a_closed_name_inventory(self) -> None:
         required = {"explicit-batch-grill", "ordinary-clarification-no-grill",
+                    "decision-backup", "decision-upgrade", "decision-settled",
+                    "decision-restore", "decision-timeout",
                     "approved-direction-autonomous", "new-material-evidence",
                     "medium-handoff-resume", "large-ticket-frontier",
                     "review-uncommitted-candidate", "setup-idempotent-authority",

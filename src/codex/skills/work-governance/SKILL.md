@@ -29,7 +29,23 @@ manifests or unnamed dependencies need approval.
 
 Report unavailable environments as evidence limits, not questions. Re-ask only for
 unresolved changes to user-owned behavior, scope, compatibility or risk.
-Pause only dependent work.
+Pause only dependent work. Research facts and test safely. Choose among
+equivalent implementations yourself. If every option misses the original
+goal, revisit the design before asking anyone to choose.
+
+## Asking for a decision
+
+Main translates findings into a question someone returning after hours can
+answer from the prompt alone. In their language, explain the goal, where
+work stands, what changed and why their judgment matters. Compare each
+option against today's experience, including consequences and costs. Give
+a reasoned recommendation when supported and say when another choice wins.
+Ask about the outcome. Keep simple questions short. For complex tradeoffs
+or confusion, use [decision examples](references/user-decisions.md).
+
+Honor corrections and free text. If confused, revisit the premise and show
+a concrete example before asking again. Carry forward only actual decisions.
+Defaults, silence and timeouts never authorize work.
 
 ## Completion and on-demand procedures
 
