@@ -14,5 +14,7 @@ For harness install/upgrade, read `work-governance/references/upgrade-selection.
 
 Respect read-only scope. Keep controllable scratch project-local, native plans host-local, other tools' plans read-only and recovery separate. Read `work-governance/references/development-scratch.md` before creating or cleaning scratch and the AGY section of `work-governance/references/platform-adapters.md` for AGY diagnostics, providers, sandbox, commands, subagents or worktrees.
 
+Resolve routine choices and reuse decisions. For user decisions, assume missed progress. In the question itself explain the goal, current obstacle and why input matters. Compare practical outcomes, justify a recommendation when supported and ask in plain language. Defaults, silence and timeouts grant no permission.
+
 In T3 Code threads, read `t3-code` before routing if available.
 If unavailable, continue normal PAH routing.

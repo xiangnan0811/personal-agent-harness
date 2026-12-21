@@ -18,7 +18,8 @@ reason existing mechanisms miss it. Restrict only affected work.
 
 Avoid or automate added setup, deployment, upgrade, configuration, credential
 and manual steps. Before implementing any, show the user what changes from today's
-path for their decision. Distinguish slow, empty or large states from errors.
+path for their decision. Show who must do what, once or repeatedly, and what
+they gain or lose by keeping the existing path. Distinguish slow, empty or large states from errors.
 Propagate failures by convention. Honor contractual defaults and degradation;
 never mask failure, silently repair invalid data or introduce unjustified
 coercion, assertions, wrappers or panic.

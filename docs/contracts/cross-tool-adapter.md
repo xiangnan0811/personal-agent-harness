@@ -344,6 +344,19 @@ proceeds. Research facts and prior authority before asking only necessary ordina
 clarification through conversation/native questions. An unresolved user-owned
 decision does not automatically invoke `grill-with-docs`.
 
+The host entrypoint carries the minimum decision guidance even after handoff
+or during ordinary clarification. Main resolves equivalent technical choices
+and translates specialist findings into user outcomes. Someone returning
+without the transcript should understand the goal, current obstacle, reason
+for asking, consequences of each choice and grounds for any recommendation
+from the visible question alone. Revisit the premise when no choice fits.
+Keep advice distinct from consent. A timeout with populated fields grants
+no authority. OMP places relevant context before each group inside the form
+so field-by-field presentation preserves meaning. Follow the shared
+[decision examples](../../src/codex/skills/work-governance/references/user-decisions.md)
+for complex cases. These are model instructions, with behavior evaluated in
+the native interface.
+
 Grill requires a slash command or unambiguous natural-language grill/stress-test
 request; its source declares `disable-model-invocation: true` and Codex metadata
 sets `policy.allow_implicit_invocation: false`. Host metadata differences need

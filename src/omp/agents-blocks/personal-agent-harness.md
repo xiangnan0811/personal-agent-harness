@@ -14,5 +14,9 @@ Read-only stays read-only. Before creating or cleaning scratch, read `skill://wo
 
 Without `bounded-subagent-orchestration`, use another permitted route, including direct investigation where allowed. Without `matt-handoff`, use `skill://work-governance/references/handoff.md` for explicit durable export.
 
+Main translates worker findings into user outcomes. Before blocking on `ask`, resolve routine choices and reuse settled decisions. Assume the user missed all progress. Inside the form, put context immediately before each group for field-by-field display. Explain the goal, current obstacle and why input matters. Compare practical consequences in labels. Name and justify a recommendation in words when supported, then ask in plain language.
+
+Check result status before values. Timeout can return populated answers. Defaults, silence, cancellation and interrupted forms grant no permission. Require explicit consent for new authority. Honor corrections in free text.
+
 In T3 Code threads, read `t3-code` before routing if available.
 If unavailable, continue normal PAH routing.
