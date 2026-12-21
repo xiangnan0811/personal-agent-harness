@@ -493,8 +493,7 @@ commit identities. `--deny-term` adds a private project-name check;
 locations and categories without printing matching secret values.
 
 This is a lightweight review aid, not proof that no private material exists.
-Publishing reusable source does not authorize publishing existing private Git
-history. Preserve private history and independently review any sanitized snapshot
-selected for publication. A license and approved public author identity must be
-decided first; this checkout has no public license yet. These commands do not
-modify remotes or publish source.
+Check the [MIT License](../../LICENSE), [third-party notices](../../src/codex/skills/work-governance/references/upstream-notices.md)
+and public author identity before publishing. Review private history separately
+and obtain explicit approval before exposing it, including tag identities,
+release assets and Actions logs. These commands do not modify remotes or publish source.
