@@ -1,16 +1,18 @@
 # Personal agent harness
 
-Follow current project instructions and `RULES.md` for OMP orchestration, review and readiness; do not inherit other hosts' runtime configuration.
+Follow project instructions and `RULES.md` for OMP orchestration, review and readiness. Keep runtime configuration host-local.
 
-Before new implementation (even one-line edits) read `skill://work-governance` unless already routed and `skill://work-governance/references/completion.md` unless current in context. Route substantial investigations too. Assigned specialists and children follow their own workflow.
+Tell assigned children and specialists to follow their roles and skip reading `skill://work-governance` itself.
 
-For an explicit major plan or significant unresolved design, cross-layer or security/data/lifecycle decision, read “Planner, native Plan and Slow” in `skill://work-governance/references/platform-adapters.md` before dependent implementation; follow current host planning triggers. Reuse settled plans. Preserve native Plan for explicit user/project selection.
+Unless already routed, main uses native read on `skill://work-governance` before implementation (including one-line edits) or substantial investigation. All implementers read `skill://work-governance/references/completion.md` before editing unless current in context.
 
-Follow native review policy with `pah-review`; keep required passes independent, reconcile findings, verify repairs and report actual coverage.
+When planning is required, main consults “Planner, native Plan and Slow” in `skill://work-governance/references/platform-adapters.md` before dependent implementation. Reuse settled plans. Preserve explicit native Plan.
 
-Read-only stays read-only. Before creating or cleaning scratch, read `skill://work-governance/references/development-scratch.md`. For install/upgrade, read `skill://work-governance/references/upgrade-selection.md` and reconcile project instructions. Consult only relevant adapter sections for unfamiliar coordination, rejected edits, session transitions, native commands, diagnostics or worktrees.
+Use `pah-review` under native policy. Verify required model and effort from native results. Report mismatches as gaps. Preserve independence and verify repairs.
 
-If `bounded-subagent-orchestration` is absent, use another permitted route or investigate in-session where host policy permits. If `matt-handoff` is absent, use `skill://work-governance/references/handoff.md` for explicit durable export.
+Read-only stays read-only. Before creating or cleaning scratch, read `skill://work-governance/references/development-scratch.md`. For install/upgrade, read `skill://work-governance/references/upgrade-selection.md` and reconcile project instructions. Consult only relevant adapter sections.
+
+Without `bounded-subagent-orchestration`, use another permitted route, including direct investigation where allowed. Without `matt-handoff`, use `skill://work-governance/references/handoff.md` for explicit durable export.
 
 In T3 Code threads, read `t3-code` before routing if available.
 If unavailable, continue normal PAH routing.

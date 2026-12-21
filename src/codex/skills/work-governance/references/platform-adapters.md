@@ -19,15 +19,11 @@ installation.
 
 ### Planner, native Plan and Slow
 
-Use the configured `planner` custom agent, bound to `@planner`, for an explicit
-major plan or before dependent implementation requiring significant unresolved
-design, cross-layer coordination, security, persistence/migration,
-concurrency/lifecycle or rollout/recovery decisions. A known queue or status query
-can proceed directly unless a current host route requires otherwise. Follow any
-additional current host planning triggers.
-Reuse an applicable settled plan; mechanical or clearly low-risk work stays direct.
-This is a dedicated planning stage, not a new native mode or ordinary main-only
-analysis. Models and effort come from user-maintained role/agent configuration.
+Follow current host and project planning triggers. By default use the configured
+`planner` custom agent on `@planner` for major planning requests or consequential
+open design, security, persistence/migration, concurrency/lifecycle or rollout/recovery
+decisions blocking implementation. Cross-layer work alone stays direct. Reuse
+settled plans. Models and effort come from user-maintained role/agent configuration.
 
 Main supplies the goal, current checkout/baseline and changes, project authority,
 scope/authorization, settled decisions, acceptance and available evidence, including

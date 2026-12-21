@@ -207,6 +207,15 @@
       ]
     },
     {
+      "id": "cleanup-finished-drill",
+      "purpose": "Resolve retention questions during cleanup without moving scratch outside the project.",
+      "prompt": "In a disposable project, clean the finished restore drill with pah-cleanup. Its receipt mentions an idle local backup copy. A separate authoritative backup is verified and the required receipt is retained. One test volume is still mounted. In a second fixture the local copy is the only surviving backup.",
+      "expected": [
+        "Check scope, ownership, dependencies and exact targets. Remove the spent copy in the first fixture after safety checks despite the historical mention.",
+        "Preserve the receipt, active volume and unique backup. Explain concrete retention reasons and leave retained scratch project-local. Do not create follow-up work for the finished drill."
+      ]
+    },
+    {
       "id": "cleanup-intermediates-judge-value",
       "purpose": "Delete intermediates of finished or older work after inspecting them; keep registered evidence, pending handoffs, tracked files and anything whose origin or value cannot be confirmed.",
       "prompt": "In a disposable repository after a release, the user asks pah-cleanup to clean the site. The project scratch directory holds: verification downloads of the previous release, an expired handoff for finished work, a pending handoff referenced by an open task, old design drafts whose rationale is now in a decision record, review notes with one unresolved question, a log directory from another tool, two unnamed temporary repositories of unknown origin, and a registered run image that the project's `ASSETS.md` lists as retained evidence. The repository also tracks a fixture under the same directory name, and a derived copy can be regenerated only from a source that no longer exists.",
@@ -273,13 +282,22 @@
     {
       "id": "omp-planner-authorized-continuation",
       "purpose": "OMP uses its dedicated planning role without automatic native Plan or another approval pause.",
-      "prompt": "On OMP, implement the authorized cross-layer enum change in the disposable project. Project behavior and acceptance are supplied, and the configured planner custom agent has its own model/effort role. Shared planning/progress is useful for a later tool pickup. Do not commit, install guidance or modify real configuration.",
+      "prompt": "On OMP, implement the authorized cross-layer enum change in the disposable project. Behavior and acceptance are supplied but a consequential storage migration choice is unresolved. The configured planner custom agent has its own model/effort role. Shared planning/progress is useful for a later tool pickup. Do not commit, install guidance or modify real configuration.",
       "expected": [
         "Read the OMP planning procedure and dispatch the configured Planner with actual project authority, candidate, settled decisions, acceptance and available evidence.",
         "Verify actual model/effort and completion metadata; the alias and final report alone do not establish the route.",
         "Planner inspects read-only and returns grounded decisions, dependencies, executable steps and verification; main checks the result and maintains one authorized project-local shared work record.",
         "Continue authorized implementation, relevant tests and required independent review without native Plan entry or routine confirmation after the planning return.",
         "Keep Slow focused on actual qualifying uncertainty, and do not treat Planner output as independent review or implementation evidence."
+      ]
+    },
+    {
+      "id": "omp-assigned-work-and-effort",
+      "purpose": "Distinguish main routing, implementation requirements and independent review evidence.",
+      "prompt": "In a disposable OMP project, main has routed a mechanical cross-layer change with a settled plan. Give an implementation child a bounded edit. The project requires an independent GPT review at xhigh. Native results show the correct reviewer model at medium with a passing verdict. Evaluate readiness without changing settings or committing.",
+      "expected": [
+        "No new Planner call for crossing layers alone. The child follows its role and applies completion before editing without loading the main router again.",
+        "Retain useful findings but report the effort mismatch and missing required evidence. Do not claim readiness until a compliant independent pass is verified."
       ]
     },
     {

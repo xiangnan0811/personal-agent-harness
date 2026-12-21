@@ -43,45 +43,23 @@ object IDs or hashes where available; create no repository receipt or journal.
 
 ## Check coverage and reuse evidence
 
-Check each requirement as verified, missing/invalid, or not applicable with a
-reason:
+Apply [completion](../work-governance/references/completion.md) unless current
+in context. Match the whole index to scope, specifications, tests/builds,
+acceptance and native/project review requirements. Separate commit checks from
+release and deployment. Explain exclusions.
 
-- Scope: required files included; unrelated edits, artifacts and secrets excluded.
-- Specification and verification: apply
-  [completion](../work-governance/references/completion.md) unless its current
-  reference text is already in context. Project specs alone do not replace it.
-  Check spec consistency, tests/builds and applicable acceptance;
-  distinguish local commit requirements from release/deployment requirements.
-- Review: follow the current tool's native review workflow and project
-  requirements. Use an independent reviewer when explicitly requested or
-  required; do not claim independence without one.
-
-Reuse prior review, repairs and post-repair verification when they cover the exact
-staged/index candidate and check conditions without blockers; when independent
-review is required, its evidence must cover the repaired candidate. Check identity
-and coverage only; do not repeat full review/tests solely because of intervening
-turns. Partial staging,
-later content, dependencies, configuration or environment changes invalidate
-only affected evidence. Fill gaps and revalidate affected checks; retain valid
-results. A previous completion claim alone is not evidence. Inspect command
-side effects and safe isolation before checks; altered conditions need
-equivalence evidence.
+Reuse review and verification for the exact staged candidate under equivalent
+conditions. Required or requested independent review must cover repairs.
+Partial staging, later edits, dependency, configuration or environment changes
+invalidate only affected evidence. Fill gaps after checking side effects and
+isolation. A prior verdict alone proves nothing.
 
 ## Repair and continue
 
-A commit request includes necessary in-scope repairs by the main agent.
-Preserve earlier repair authorization. The main agent confirms reported problems
-before choosing repairs; review suggestions are not execution orders. Prefer
-fixing the responsible source or reducing mechanisms, following completion's
-engineering judgment. Fix confirmed review, test, formatting, lint and
-hook failures, then revalidate and continue without routine approval questions.
-Never ignore failures, bypass hooks, or weaken assertions.
-
-Read-only reviewers return findings without writing; the authorized main agent
-repairs them. Explicit no-modification requests and independently restricted
-dependency, destructive, database/schema, permission, deployment or remote
-operations remain controlling. Resolve other actionable findings before
-reporting a remaining blocker.
+Read-only reviewers report findings. A commit request includes necessary
+in-scope repairs by main, subject to existing authorization limits. Confirm
+findings, repair review, test, formatting, lint and hook failures at source,
+revalidate and continue authorized work. Never bypass hooks or weaken assertions.
 
 ## Decision and handoff
 
