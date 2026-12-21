@@ -83,8 +83,9 @@ materialization uses this scratch convention, not an external/global substitute.
 
 ## Cleanup and handoff
 
-- After successful work, remove its scratch artifacts only when they are no
-  longer needed and no running process or pending handoff uses them. Promote a
+- After successful work, remove authorized disposable scratch once no active
+  consumer, recovery need or pending handoff depends on it. Keep remaining
+  scratch in the project even when tidying up. Promote a
   needed deliverable to its proper destination before removing the scratch copy.
   A shared plan/progress record remains needed while its task or pickup is pending.
   Pending recovery handoffs survive scratch cleanup. Retain any still-needed

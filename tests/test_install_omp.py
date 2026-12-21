@@ -66,6 +66,24 @@ class InstallOmpTests(unittest.TestCase):
         return {path.relative_to(root).as_posix(): path.read_bytes()
                 for path in root.rglob("*") if path.is_file()}
 
+    def test_retired_commit_override_upgrades_to_shared_skill(self) -> None:
+        temporary, home = self.make_home()
+        self.addCleanup(temporary.cleanup)
+        source, _, _ = self.make_sparse_source(Path(temporary.name))
+        skill = Path("skills/pre-commit-review/SKILL.md")
+        shared = (source / "src/codex" / skill).read_bytes()
+        override = source / "src/omp" / skill
+        override.parent.mkdir(parents=True)
+        override.write_bytes(shared + b"\nOld OMP copy\n")
+        plan = install_omp.build_plan(home, source)
+        install_omp.apply_plan(home, plan["plan_id"], repo_root=source)
+        self.assertEqual(override.read_bytes(), (home / skill).read_bytes())
+        override.unlink()
+        override.parent.rmdir()
+        plan = install_omp.build_plan(home, source)
+        install_omp.apply_plan(home, plan["plan_id"], repo_root=source)
+        self.assertEqual(shared, (home / skill).read_bytes())
+
     def test_sparse_preview_apply_and_repeat_use_effective_bytes(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)

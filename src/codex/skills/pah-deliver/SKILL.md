@@ -55,17 +55,19 @@ same SHA and skip completed mutations.
 
 ## Candidate gate
 
-Inspect base, staged/unstaged/untracked content and unrelated edits. Review
-everything that will become public: the proposed diff against base plus any
+For a new commit use [pre-commit-review](../pre-commit-review/SKILL.md) once
+per unchanged candidate and conditions. Reuse its index and coverage checks.
+`BLOCKED` stops delivery. `READY` adds no permission. For an existing commit
+verify the range read-only. Unrelated staged work does not block it.
+
+Check what publication adds beyond local verification: the diff against base plus any
 commits already on the head and not on base (`base..candidate` for an existing
 commit); check newly exposed history for secrets, large files and unrelated
-changes, naming the command and range used or reporting the gap. For a new
-commit apply [pre-commit-review](../pre-commit-review/SKILL.md): `BLOCKED` stops
-delivery, `READY` is evidence, not extra permission. For an
-existing commit, verify the range read-only; unrelated staged work is not a
-blocker. Require candidate-bound review evidence before committing; if absent,
+changes, naming the command and range used or reporting the gap.
+Require candidate-bound review evidence before committing. If absent,
 run [pah-review](../pah-review/SKILL.md) when available or stop as a readiness
-gap. A very small, low-risk change may rely on labelled self-review.
+gap. Labelled self-review suffices only for very small, low-risk changes when
+no independent review is required or requested.
 
 Commit only the selected candidate (skip if already committed) on the local
 branch for the PR head, never on the base branch, protecting unrelated edits and

@@ -56,7 +56,7 @@ agent-level effort override. A minimal definition is:
 ```markdown
 ---
 name: planner
-description: Read-only planning specialist for grounded design, dependencies and verification before substantial implementation.
+description: Read-only planning specialist for major plans and consequential open design decisions.
 model: "@planner"
 tools: read, grep, glob, ast_grep, web_search
 spawns: []
@@ -97,9 +97,9 @@ readiness and persistent-configuration rules. Apply these focused replacements:
    work, and established implementation authorization`.
 2. Replace the mandatory **Plan** trigger with:
 
-   > **Planner:** substantial planning requests, or before dependent implementation
-   > requiring nontrivial design or cross-layer coordination; unresolved security, persistence/migration,
-   > concurrency/lifecycle or materially different rollout/recovery decisions.
+   > **Planner:** major planning requests or implementation blocked by consequential
+   > open design, security, persistence/migration, concurrency/lifecycle or rollout/recovery
+   > choices. Crossing layers alone does not trigger planning.
    > Use the configured `planner` agent and `@planner` role. Reuse applicable settled
    > plans; skip mechanical and clearly low-risk work.
 
@@ -192,8 +192,8 @@ decisions, Slow obligations, independent review and actual verification.
 Use an authorized disposable project, not a real migration or production change.
 Start a fresh native session and inspect actual discovery/dispatch/tool events:
 
-- Substantial authorized work dispatches Planner on the intended model/effort,
-  accepts a grounded result, maintains shared plan/progress and continues without
+- Authorized work blocked by a consequential design choice dispatches Planner
+  on the intended model/effort, applies the grounded result and continues without
   native Plan entry or routine confirmation. Native serving metadata, not final
   prose alone, supports routing claims.
 - A mechanical fix with a settled approach skips Planner. Repeated phase changes

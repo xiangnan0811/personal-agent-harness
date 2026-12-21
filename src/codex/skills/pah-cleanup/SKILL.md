@@ -32,19 +32,19 @@ inventory local and remote branches (tips, upstreams, reachability from the
 retained ref), worktrees, scratch and intermediates, and the work records and
 handoffs of the task, including those in other worktrees' recovery roots.
 
-- **Delete:** merged or superseded branches, worktrees with nothing of value,
-  intermediates of finished or older versions whose valuable content already
-  lives in the project, and handoffs and work records of finished work.
-- **Keep:** unfinished or deliberately deferred work, anything a pending handoff
-  or work record references, unmerged commits that still matter, tracked files,
-  and anything whose source, purpose or value you cannot confirm. Report the
-  kept items with the reason.
-- **Valuable but not live:** archive it in the project's own convention, or leave
-  it in place, as the project and the state of the work suggest.
+Identify the remaining use and cost of keeping each group. Resolve uncertainty
+from ownership, active consumers, pending work and authoritative copies. A past
+report mentioning a file does not make it a live dependency.
 
-An unmerged branch is judged, not assumed: delete it when shown superseded,
-abandoned or already contained in the retained ref; otherwise keep it. Scratch
-follows [development-scratch](../work-governance/references/development-scratch.md).
+- Delete merged or superseded branches, worktrees with nothing of value,
+  finished handoffs and work records, and spent intermediates within scope
+  after the checks below.
+- Protect tracked files, unfinished or deliberately deferred work, pending
+  dependencies, unique valuable changes and unresolved items. Report the use
+  or specific uncertainty. Follow project conventions for valuable archives.
+
+Delete an unmerged branch only when proven superseded, abandoned or contained
+in the retained ref.
 
 ## Branches and worktrees
 
@@ -84,14 +84,11 @@ deletions alone, report it, and continue with independent verified targets.
 
 ## Intermediates
 
-Scratch and intermediates (the project's scratch directory, temporary directories
-made for this work, verification downloads, old design drafts) are deleted when
-they are untracked, have no open handle or pending reference, are not a formal
-deliverable and are no longer needed. A handoff or work record of finished work is
-disposable; a pending one is not. Immediately before deleting, check the exact
-target for tracked files, symlinks and active users, and delete only what you
-inspected. Another tool's disposable scratch goes only when shown disposable
-(never its native plan artifacts); unknown ownership means keep and report.
+Apply [development-scratch](../work-governance/references/development-scratch.md)
+including immediate pre-deletion checks. For a finished restore drill, distinguish
+the authoritative backup and required receipt from disposable local copies and
+test environments. Verify that recovery and pending work are independent of
+those copies. Keep retained scratch project-local.
 
 ## Return
 

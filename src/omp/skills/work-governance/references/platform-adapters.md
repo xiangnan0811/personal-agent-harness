@@ -19,16 +19,14 @@ installation.
 
 ### Coordination and frontend work
 
-Apply [execution](execution.md) and current OMP policy using native `task` for
-authorized, bounded assignments. Main retains shared decisions, integration and
-evidence; give workers disjoint ownership and acceptance. Independent work may
-run in parallel or serially as ownership and dependencies allow. Consume native
-notifications rather than polling; use argument-free native `wait` only when blocked
+Use native `task` for useful or required assignments. Main owns shared decisions,
+integration and evidence. Give workers disjoint scope and acceptance. Use
+[execution](execution.md) for substantial coordination or handoff. Consume native
+notifications rather than polling. Use argument-free native `wait` only when blocked
 on work the caller owns or an eligible direct response it is owed, as host policy
 permits. Do not wait on another session's jobs or services, invent job IDs, or
-dispatch duplicate work. If parallel dispatch is unsuitable, use a serial worker;
-if dispatch is unavailable, work directly only as host policy permits. Mandatory
-host routes remain binding; report an unavailable route and continue independent work.
+dispatch duplicate work. Choose parallel, serial or direct work as host policy
+permits. Report unavailable mandatory routes and continue independent work.
 
 Follow the configured roles, not a fixed sequence. Where these frontend roles are
 configured, Opus (`frontend-engineer`) owns design-heavy UI and may finish its
@@ -87,26 +85,17 @@ compaction. For an explicitly requested durable recovery handoff, use the separa
 
 ### Planner, native Plan and Slow
 
-Use the configured `planner` custom agent, bound to `@planner`, for an explicit
-major plan or before dependent implementation requiring significant unresolved
-design, cross-layer coordination, security, persistence/migration,
-concurrency/lifecycle or rollout/recovery decisions. A known queue or status query
-can proceed directly unless a current host route requires otherwise. Follow any
-additional current host planning triggers.
-Reuse an applicable settled plan; mechanical or clearly low-risk work stays direct.
-This is a dedicated planning stage, not a new native mode or ordinary main-only
-analysis. Models and effort come from user-maintained role/agent configuration.
+Follow current host and project planning triggers. By default use the configured
+`planner` custom agent on `@planner` for major planning requests or consequential
+open design, security, persistence/migration, concurrency/lifecycle or rollout/recovery
+decisions blocking implementation. Cross-layer work alone stays direct. Reuse
+settled plans. Models and effort come from user-maintained role/agent configuration.
 
-Main supplies the goal, current checkout/baseline and changes, project authority,
-scope/authorization, settled decisions, acceptance and available evidence, including
-the shared work record when present. Planner may inspect the project with explicitly
-read-only tools; it returns grounded choices/reasons, dependencies and ordered work,
-verification, evidence gaps and genuinely user-owned decisions, including each added
-operator step against the current path and each safeguard's trigger (completion's
-proportionate safeguards). Main owns architecture, checks the result against current
-code/contracts, resolves material gaps and maintains the shared plan/progress under
-[execution](execution.md).
-The planning worker returns findings; main writes authorized project artifacts.
+Supply goal, checkout and changes, authority, scope, settled decisions, acceptance
+and available evidence. Planner uses read-only tools and returns grounded choices,
+dependencies, ordered work, checks, gaps and user decisions including added
+operator steps and safeguards' triggers. Main checks against current contracts,
+owns architecture and writes authorized artifacts under [execution](execution.md).
 
 Use native task dispatch and check actual model/effort and completion evidence,
 including fallback when exposed; a configured alias or self-report is not proof.

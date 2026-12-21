@@ -52,6 +52,7 @@ paths, gaps, conflicts and distinct requirements. Keep independent evidence sepa
 Never rerun reported failures merely to reconfirm them. Separate local checks,
 candidate verification, deployment and target acceptance. Required gaps block readiness.
 
-Report what affects the next decision. Label inferences and actual status
+Close finished work without inventing deferred tasks. Report outcomes, gaps and
+decisions. Omit routine skill narration. Label inferences and actual status
 (passed/failed/canceled/not-run/pending/unknown); pending/unknown is not green.
 List unrun checks in one line. Guidance does not enforce behavior.

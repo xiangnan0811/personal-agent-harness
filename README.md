@@ -119,7 +119,7 @@ cannot be verified, report the gap and label any read-by-path consumption.
 
 ## Quick install
 
-This source targets **`0.12.0`**, matching the five installer manifests. Verify
+This source targets **`0.12.1`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -236,6 +236,10 @@ must be reported separately. This page does not claim final check results.
 
 Personal configuration remains outside source management; source-local ignored
 scratch is not durable authority. A plugin marketplace, automatic update service,
-and multi-user configuration center are outside the design. Public publication
-still requires a license and approved author identity; this checkout has no public
-license yet. Third-party method notices do not license the whole repository.
+and multi-user configuration center are outside the design.
+
+## License
+
+PAH is available under the [MIT License](LICENSE). Keep the applicable
+[third-party notices and credits](src/codex/skills/work-governance/references/upstream-notices.md)
+when redistributing the included materials.

@@ -45,9 +45,11 @@ repository, including when optional wrapper skills are omitted.
 Keep work-governance at most 450 whitespace-delimited words and each platform's
 combined entrypoint block text at most 300, including titles and metadata.
 Count Claude's two imports in its startup total (at most 1210 words) and once
-in every route. OMP resolves its router and completion from the shared sources
-when no OMP-specific override exists; its platform notes have an OMP-specific
-source. Other workflow references remain on demand. The complete
+in every route. OMP uses the shared router, completion and pre-commit review
+unless overridden. Its platform notes have an OMP-specific source. Assigned
+children skip main routing and apply their role and relevant checks. Compare
+required model and effort with native results before accepting a pass.
+Other workflow references remain on demand. The complete
 known-project direct implementation path remains governance plus completion only,
 at most 1210 words per platform including its entrypoint. Explicit method-path
 totals are reported separately, not squeezed into the direct-route cap.
@@ -551,9 +553,11 @@ force once they hold nothing of value, the work's own remote branches while
 their tips still match the recorded ones, and inspected intermediates and
 finished handoffs. If a target moves or cannot be deleted, report it and
 continue with independent targets.
-Keep unfinished or deferred work, anything a pending handoff or work record
-references, tracked files and anything whose source, purpose or value cannot be
-confirmed, and report why. Tags, releases, stashes, other people's work and
+Check current dependencies and authoritative copies before classifying unknowns.
+Historical mentions alone do not establish a retention need. Keep scratch
+project-local. Preserve unfinished or deliberately deferred work, pending handoff
+and work record dependencies, tracked files and anything whose source, purpose
+or value remains uncertain. Report why. Tags, releases, stashes, other people's work and
 another tool's native plan artifacts are left alone, and it never prunes or
 garbage collects. The project's own cleanup procedure governs when it exists.
 Completion is reported only after a final-state check.
