@@ -65,8 +65,8 @@ Pass an explicit absolute temporary/output directory when supported. Otherwise
 set `TMPDIR`, `TEMP` and `TMP` for the invoked process and its children as
 appropriate; do not change global shell or tool configuration. A tool may ignore
 these variables. Check controllable outputs rather than claiming universal
-enforcement. Check available space before large outputs; project-local placement
-does not guarantee a separate filesystem or unlimited capacity.
+enforcement. Check available space before large outputs. Before repeating costly
+runs, measure retained outputs and assess how further growth affects other work.
 
 Atomic replacement intermediates may remain beside their destination for
 same-filesystem replacement. Native internal paths that cannot be redirected
@@ -83,8 +83,8 @@ materialization uses this scratch convention, not an external/global substitute.
 
 ## Cleanup and handoff
 
-- After successful work, remove authorized disposable scratch once no active
-  consumer, recovery need or pending handoff depends on it. Keep remaining
+- Remove authorized disposable scratch as its purpose ends, even mid-task, once
+  no active consumer, recovery need or pending handoff depends on it. Keep remaining
   scratch in the project even when tidying up. Promote a
   needed deliverable to its proper destination before removing the scratch copy.
   A shared plan/progress record remains needed while its task or pickup is pending.
@@ -104,4 +104,5 @@ materialization uses this scratch convention, not an external/global substitute.
   symlink/junction escapes immediately before deletion. Delete only confirmed
   disposable contents; preserve unrelated files and do not sweep a mixed base.
   No age-based automatic deletion, background cleaner or mandatory task ledger.
-  Report failed cleanup and remaining paths instead of claiming success.
+  Report the scope checked, failures and remaining paths. For large retained
+  artifacts, explain their purpose and when they can be removed.

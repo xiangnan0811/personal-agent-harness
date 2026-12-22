@@ -16,6 +16,12 @@ Fit safeguards to the audience, scale and threat model, or simplest suitable
 design. Require a plausible real-use trigger, user-visible consequence and
 reason existing mechanisms miss it. Restrict only affected work.
 
+Reassess when repeated fixes neither improve outcomes nor reduce critical
+uncertainty, verification infrastructure crowds out delivery, or resource
+use disrupts other work.
+Compare alternatives by future costs and benefits. Only the user can narrow
+agreed scope or relax acceptance criteria.
+
 Avoid or automate added setup, deployment, upgrade, configuration, credential
 and manual steps. Before implementing any, show the user what changes from today's
 path for their decision. Show who must do what, once or repeatedly, and what
@@ -34,6 +40,11 @@ required specs/tests block completion; report scope and evidence gaps. Prose
 checks alone cannot establish behavior.
 
 ## Observable feedback
+
+On meaningful progress, material plan changes, blockers or reassessment,
+proactively explain what's usable, remaining gaps and recommended next steps.
+Explain how changes and tradeoffs affect the original goal. Ground estimates
+in evidence about remaining work and uncertainty, never task counts alone.
 
 Inspect an observable slice early using authorized environments/data: exercise
 the default path, actual consumer, affected upgrades and realistic failures.
