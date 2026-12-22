@@ -10,6 +10,10 @@ Answer known queries directly. Use `project-adapter` only for missing project
 context or checks, `project-memory` for missing decisions. Resolve conflicting
 or failed lookups before asking. Reserve `grill-with-docs` for explicit requests.
 
+Host memories, plans and handoffs cannot revive closed or superseded work.
+Before resuming, check the original goal against current instructions and
+verify the baseline, relevant volatile facts and applicable evidence.
+
 Read-only means no writes. Follow required host and project routes. For separable
 research use `bounded-subagent-orchestration` if available, authorized and useful.
 If a required route is unavailable, report it and continue independent work;
