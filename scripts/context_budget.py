@@ -92,7 +92,7 @@ ROUTES = {
                     "work-governance/references/bounded-runs.md",
                     "work-governance/references/development-scratch.md",
                     "work-governance/references/completion.md"],
-    "handoff": ["matt-handoff/SKILL.md", "work-governance/references/handoff.md"],
+    "handoff": ["pah-handoff/SKILL.md", "work-governance/references/handoff.md"],
     "retro": ["retro/SKILL.md", "work-governance/references/retrospective.md"],
     "setup_project": ["setup-project/SKILL.md", "project-adapter/SKILL.md",
                       "project-adapter/references/setup.md",

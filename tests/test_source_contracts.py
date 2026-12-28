@@ -196,7 +196,7 @@ class WorkspaceBoundaryTests(unittest.TestCase):
             module.mkdir(parents=True)
             with patch.dict("os.environ", {"XDG_STATE_HOME": str(Path(temporary) / "xdg"),
                                            "PERSONAL_AGENT_HARNESS_HOME": str(Path(temporary) / "global")}):
-                expected = project / ".agent-state"
+                expected = project / ".tmp" / "handoffs"
                 self.assertEqual(expected, helper.default_state_root(project))
                 self.assertEqual(expected, helper.default_state_root(module))
                 self.assertFalse(expected.exists())

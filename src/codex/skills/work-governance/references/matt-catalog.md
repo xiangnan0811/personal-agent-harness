@@ -13,7 +13,7 @@ and target host. The previous names below are migration references.
 | `ask-matt` | `workflows.md` for a requested method choice. |
 | `wayfinder`, `chief-of-staff` | `execution.md` for dependencies and the ready frontier, plus explicit spec, ticket or retro methods where useful. |
 | `setup-matt-pocock-skills` | `setup-project` and the project's existing setup and tracker authority. |
-| `claude-handoff` | `matt-handoff` for cross-tool project recovery, or a verified native session handoff for that host. |
+| `claude-handoff`, `matt-handoff` | `pah-handoff` for cross-tool project recovery, or a verified native session handoff for that host. |
 | `loop-me`, `software-factory` | `bounded-runs.md` for authorized experiments or unattended execution. Confirm the real task before launch. |
 | PAH or upstream `grill-me`, `grilling` | Explicit `grill-with-docs` for a requested design interview. Preserve references that intentionally select AGY's built-in `/grill-me`. |
 | `to-questionnaire`, `wait-what` | Ordinary clarification or `teach` for re-explanation and retrieval practice. |

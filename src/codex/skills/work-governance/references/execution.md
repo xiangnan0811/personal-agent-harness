@@ -140,6 +140,6 @@ read-only to other tools; all other authorized temporary plans, process notes,
 reports, scripts, screenshots, and build/test outputs follow
 [development scratch](development-scratch.md).
 Recovery follows [private state](private-state.md) and explicit handoffs follow
-the handoff method (`handoff.md`), not scratch; do not create a task record just to export a handoff. Existing durable
+the handoff method (`handoff.md`); their shared `.tmp/` base does not make them disposable scratch. Do not create a task record just to export a handoff. Existing durable
 contracts are not disposable process artifacts. Source work never authorizes
 consumer installation, personal configuration or remote publication.

@@ -42,7 +42,7 @@ Selected methods are shown below. See the [complete skill catalog](docs/skills.m
 | `pah-cleanup` | Clean the site after finished work: delete useless branches, worktrees and intermediates by evidence, keep the valuable or unconfirmable. |
 | `pah-reframe` | Reframe a request with up to eight evidence-bound terms and a rewritten brief; read-only. |
 | `pah-sharpen` | Deepen a request against real project constraints and rewrite it with evidence-bound methods; read-only. |
-| `matt-handoff` | Explicit compact continuation in dedicated project recovery storage. |
+| `pah-handoff` | Explicit compact continuation in dedicated project recovery storage. |
 | `retro` | Evidence-backed improvement proposals without automatic rule/config edits. |
 | `diagnosing-bugs` | Discriminating probes and responsible-cause repair using supplied failures. |
 | `tdd` | Public-behavior tests and useful vertical red/green cycles. |
@@ -96,10 +96,12 @@ and version-sensitive details. `omp` remains standalone; no T3/ACP bridge is inc
   conventions and remain strictly read-only to other tools. Clean only owned
   disposable files. When useful, one shared `work.md` carries the plan, progress,
   evidence and next action for cross-tool pickup; retain it while work/pickup is pending.
-- **Recovery:** `<current-checkout-root>/.agent-state/` is a dedicated ignored,
-  untracked store, separate from scratch. Each worktree has its own root; modules
-  share their checkout's root. Explicit handoffs live in `handoffs/<unique-work-id>.md`.
-  Pending recovery/handoffs survive scratch cleanup; no hidden global fallback.
+- **Recovery:** `<current-checkout-root>/.tmp/handoffs/` is an ignored, untracked
+  continuation store. Each worktree has its own root; modules share their checkout's
+  root. Explicit handoffs are flat `<uuid>.md` files. Pending recovery and referenced
+  scratch survive cleanup; no hidden global fallback. Read-only legacy-only access
+  uses `.agent-state` with a warning; mixed JSON stores block reads until authorized
+  pickup prepares migration. Migration preserves conflicts without overwriting them.
 - **Caches:** project-memory indexes and discovery profiles retain global private
   defaults and contain pointers/profile metadata, not transcripts or document bodies.
   An explicit cache in another checkout's proven ignored/untracked scratch is
@@ -119,7 +121,7 @@ cannot be verified, report the gap and label any read-by-path consumption.
 
 ## Quick install
 
-This source targets **`0.12.4`**, matching the five installer manifests. Verify
+This source targets **`0.13.0`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
@@ -182,7 +184,8 @@ python3 scripts/install_pi.py apply --pi-home "$PI_HOME" --expected-plan PLAN_ID
 
 `plan` and `apply` accept repeatable `--skip-skill NAME` or mutually exclusive
 `--all-skills`. Omitted flags reuse saved exclusions. Without saved selection,
-all five installers select all skills. Harness `matt-handoff` and `pah-implement`
+all five installers select all skills. Saved `matt-handoff` exclusions migrate to
+`pah-handoff`, as with `pah-pr`; no old-name alias is installed. Harness `pah-handoff` and `pah-implement`
 remain distinct from native `/handoff` and bundled `/implement`; native providers
 are not replaced. Explicit exclusions can select a verified alternative.
 Use the same selection for plan and apply. Required reference owners cannot be

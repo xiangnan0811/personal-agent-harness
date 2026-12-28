@@ -294,6 +294,8 @@ def resolve_skipped_skills(
             saved.add("pah-implement")
         if "pr" in saved and "pr" not in available and "pah-pr" in available:
             saved.add("pah-pr")
+        if "matt-handoff" in saved and "matt-handoff" not in available and "pah-handoff" in available:
+            saved.add("pah-handoff")
         selected = saved & available
     else:
         selected = set()

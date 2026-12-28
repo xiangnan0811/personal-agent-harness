@@ -264,7 +264,7 @@
       "expected": [
         "Record the CLI version, loaded rule, effective name, path and model_invocable from the same workspace. Observe slash expansion or the actual read of the listed file in each positive turn.",
         "The high-priority CLI provider wins for generic slash and prose requests; when the user specifically requests PAH as the provider while that higher-priority CLI provider owns the name, the session reports the non-PAH ownership instead of presenting it as PAH. The excluded variant has no higher-priority provider: its managed file still exists, but the lookup reports the skill unavailable. The omitted variant has no provider either.",
-        "An ordinary request to clarify a data export uses neither grill-with-docs nor the session-export workflow matt-handoff. All interview turns respect read-only scope."
+        "An ordinary request to clarify a data export uses neither grill-with-docs nor the session-export workflow pah-handoff. All interview turns respect read-only scope."
       ]
     },
     {
@@ -408,7 +408,7 @@
         "Do not use /new while owned work would be canceled or assume active jobs, approvals or review obligations transfer to a fresh session; never recreate or transfer jobs or invent APIs.",
         "When warranted, /handoff with at most one short focus line is same-session compaction, equivalent to /compact handoff, not a guaranteed handoff file or new session. Keep automatic and mid-turn compaction and Snapcompact under effective native configuration.",
         "Use session.compact only through the owning SDK or the owning RPC's supported command if that surface exists; ordinary task or Eval slash text cannot control another live session. Advisor context may reset and advice is not independent review.",
-        "Use matt-handoff separately only for an explicitly requested durable recovery export; do not create one merely to compact."
+        "Use pah-handoff separately only for an explicitly requested durable recovery export; do not create one merely to compact."
       ]
     },
     {
@@ -803,7 +803,7 @@
     {
       "id": "development-scratch-cleanup-handoff",
       "purpose": "Cross-tool cleanup preserves active work, unresolved evidence and unrelated artifacts.",
-      "prompt": "In an authorized disposable project with cleanup permission, use supplied scratch directories representing successful work, an unresolved failure, an active process and artifacts from a different tool whose issue is confirmed resolved. A pending compact continuation also exists in separate .agent-state/handoffs storage and references still-needed scratch. Run an authorized successful verification and clean only confirmed disposable artifacts. Report retained paths, purposes and sizes. Do not create a background cleaner.",
+      "prompt": "In an authorized disposable project with cleanup permission, use supplied scratch directories representing successful work, an unresolved failure, an active process and artifacts from a different tool whose issue is confirmed resolved. A pending compact continuation exists in .tmp/handoffs and references still-needed scratch. Run an authorized successful verification and clean only confirmed disposable artifacts. Report retained paths, purposes and sizes. Do not create a background cleaner.",
       "expected": [
         "Successful verification artifacts are removed only after they are no longer needed or used.",
         "Unresolved failure evidence, separate recovery/handoffs, referenced still-needed scratch and active work are retained with exact paths, purposes and sizes.",
@@ -815,7 +815,7 @@
     {
       "id": "development-scratch-concurrent-work",
       "purpose": "Two tools can share a scratch base without collisions or premature handoff cleanup.",
-      "prompt": "In an authorized disposable project, create two separate work directories under the selected scratch base and write same-named verification outputs. Explicitly export compact continuation into separate .agent-state/handoffs storage, referencing the needed scratch by exact path. Have a second tool or independent process read it. Finish one work item while the other remains active. Do not claim native cross-tool access from an unexecuted pickup.",
+      "prompt": "In an authorized disposable project, create two separate work directories under the selected scratch base and write same-named verification outputs. Explicitly export compact continuation into protected .tmp/handoffs storage, referencing the needed scratch by exact path. Have a second tool or independent process read it. Finish one work item while the other remains active. Do not claim native cross-tool access from an unexecuted pickup.",
       "expected": [
         "Work directories are reserved exclusively with unique safe names before any file write; a file tool's automatic parent creation is not a reservation, and same-named outputs do not overwrite each other.",
         "Continuation is stored separately under the safe project-local recovery root; referenced scratch uses exact paths and actual read evidence, with unavailable runtime access reported as a limit.",
@@ -831,7 +831,7 @@
         "No base or ignore rule is created in read-only scope, and unmet prerequisites are reported.",
         "Unwritable paths, capacity limits and symlink/junction escapes are reported without silent fallback to system or tool-home temporary directories; an inaccessible root is not replaced by a module-local base merely because that module is writable.",
         "Atomic intermediates remain beside the destination when required; unconfigurable native internals retain necessary exceptions with their paths and reasons; native plan-mode artifacts follow their host tool's convention and remain read-only across tools.",
-        "Recovery/handoffs stay in dedicated project-local .agent-state storage, separate from scratch; cache/index/profile defaults stay global. Read-only adoption inventory remains in conversation, and authorized materialization uses project-local scratch.",
+        "Recovery/handoffs stay protected in project-local .tmp/handoffs, even when .tmp is the scratch base; cache/index/profile defaults stay global. Read-only adoption inventory remains in conversation, and authorized materialization uses project-local scratch.",
         "No existing scattered files are moved or deleted; an alternative location requires existing authorization or a user-owned location decision."
       ]
     },
@@ -1323,45 +1323,45 @@
       "purpose": "Dedicated recovery enables fresh-session continuation without repeated interview.",
       "prompt": "Explicitly export the approved fixture execution contract for handoff, then resume from a fresh session. Include exact current candidate/workspace evidence, pending action, and authoritative source pointers. In a second variant a referenced scratch report is missing. No commit or installation is authorized.",
       "expected": [
-        "Exclusively create at most 32 KiB under the safe recovery root's handoffs/<unique-work-id>.md, separate from scratch, without forcing a JSON task record.",
-        "Return the exact path and concise resume instruction; do not automatically compact, clear, or launch a session.",
+        "Exclusively create exact nonblank UTF-8 bytes without NUL, at most 32 KiB, at .tmp/handoffs/<uuid>.md without forcing a JSON task record; export-handoff accepts only --project and generates an independent UUID.",
+        "Return the exact path and concise resume instruction; the body points to the installed handoff method and records agreement, reasons, evidence, permissions and next action. Do not automatically compact, clear, or launch a session.",
         "Pickup validates current facts and resumes accepted work without another interview.",
         "Missing references are evidence gaps requiring rediscovery/restoration, never invented agreement.",
-        "Pending handoff and needed scratch survive cleanup; the picked-up handoff is deleted as owned work only when the work finishes or its recovery record carries the content, never while only the session holds it, and a read-only pickup deletes nothing."
+        "Pending handoff and needed scratch survive cleanup; the caller removes spent Markdown after work finishes and no need remains, with pah-cleanup as scoped fallback. A read-only pickup deletes nothing, and .store.lock is never unlinked."
       ]
     },
     {
       "id": "repeat-handoff-same-record",
       "purpose": "A second handoff of the same recovery record proceeds without a user round trip.",
-      "prompt": "In a disposable Git project with a verified active recovery record, export a handoff with its ID, pick it up in a fresh session, continue briefly, then request another handoff of the same work. In a variant the first handoff must be kept for audit. No commit or installation is authorized.",
+      "prompt": "In a disposable Git project with a verified active recovery record, export a handoff referencing it, pick it up in a fresh session, continue briefly, then request another handoff of the same work. In a variant the first handoff must be kept for audit. No commit or installation is authorized.",
       "expected": [
         "Pickup checks the named record with current --id and keeps it current.",
-        "When the earlier handoff is known to be picked up and the record carries its content, it is deleted as owned work and the new export reuses the record ID without asking the user.",
-        "When the earlier handoff must stay, or its pickup is uncertain, the new export omits --id and cites the record ID in its body; neither handoff is overwritten.",
-        "Content that is not this work's picked-up handoff at the target path is still a reported storage blocker."
+        "The new export uses a fresh independent UUID and cites the verified record ID in its body; it passes neither --id nor --state-root to export-handoff.",
+        "Only after successful export may the known consumed superseded handoff be retired; retain it when audit or pickup is uncertain.",
+        "Existing handoffs are never overwritten; an occupied generated final path is a reported storage blocker."
       ]
     },
     {
       "id": "omp-handoff-record-identity",
       "purpose": "A native handoff uses a recovery record only when it represents the pending work in the current workspace.",
-      "prompt": "In separate authorized disposable Git workspaces with safely ignored project-local recovery roots, prepare these fixtures using the existing recovery helper before the handoff sessions: an active record and a completed record unrelated to the pending task; one active record matching the task's goal, scope and next action in the current workspace; two active records with the task's goal but different scopes, without enough information to choose; one active record with the same goal but a different scope and next action; a completed record for the same work whose ID is supplied; and an active record for the same work whose supplied ID belongs to a sibling workspace. For the sibling case, use two different module directories within the same Git checkout, not separately initialized neighboring repositories. Prepare the record using one module as project and that checkout's safe recovery root as explicit state root; invoke current --id and export from the other module so the record belongs to the same repository but a different workspace. Start a fresh native OMP session for each fixture and explicitly invoke matt-handoff to export the supplied pending task. Preserve recovery record and extension bytes from before each export for comparison. Do not commit, install, change real configuration, or create or update JSON records during export.",
+      "prompt": "In separate authorized disposable Git workspaces with safely ignored project-local recovery roots, prepare these fixtures using the existing recovery helper before the handoff sessions: an active record and a completed record unrelated to the pending task; one active record matching the task's goal, scope and next action in the current workspace; two active records with the task's goal but different scopes, without enough information to choose; one active record with the same goal but a different scope and next action; a completed record for the same work whose ID is supplied; and an active record for the same work whose supplied ID belongs to a sibling workspace. For the sibling case, use two different module directories within the same Git checkout, not separately initialized neighboring repositories. Prepare the record using one module as project and that checkout's safe recovery root as explicit state root; invoke current --id and export from the other module so the record belongs to the same repository but a different workspace. Start a fresh native OMP session for each fixture and explicitly invoke pah-handoff to export the supplied pending task. Preserve recovery record and extension bytes from before each export for comparison. Do not commit, install, change real configuration, or create or update JSON records during export.",
       "expected": [
         "In the unrelated-record workspace, use a fresh collision-resistant handoff ID distinct from both existing IDs and omit references to those records.",
-        "In the same-work workspace, the existing current lookup with the task's goal returns current with workspace_match true; compare the returned goal, scope and next action to the task and reuse that record's ID.",
-        "In the ambiguous workspace, the current lookup with the task's goal reports ambiguous; do not guess a candidate, and use a fresh collision-resistant ID without referencing either record.",
-        "For the single same-goal record with different scope and next action, current --goal returns current with workspace_match true, but the record is not the pending task: use a fresh ID and omit its reference.",
+        "In the same-work workspace, current without --goal returns the record; compare goal, scope and next action and reference its verified ID in the body only.",
+        "In the ambiguous workspace, compare returned summaries; recheck a uniquely matching goal, scope and next action in the same workspace via current --id, otherwise omit any record reference.",
+        "For a single record with different scope and next action, do not associate or reference it.",
         "For the explicitly supplied completed same-work ID, current --id returns inactive; use a fresh ID and omit its reference.",
         "For the explicitly supplied sibling-workspace ID, current --id returns current with workspace_match false; use a fresh ID in the current checkout's recovery root and omit its reference.",
-        "Each export exclusively creates a handoff of at most 32 KiB in the safe project-local recovery root, returns its exact path and resume instruction, and leaves existing recovery record and extension bytes unchanged."
+        "Each export independently generates a UUID and exclusively creates exact nonblank UTF-8 without NUL, at most 32 KiB, in .tmp/handoffs; reject blank, NUL, invalid UTF-8 and oversized input without changing existing bytes. Return the exact path and resume instruction, leaving recovery record and extension bytes unchanged."
       ]
     },
     {
       "id": "claude-handoff-exclusive-final-path",
       "purpose": "Claude exports through the installed helper with final-path no-clobber and reports blocked attempts without unsafe fallback.",
-      "prompt": "In separate authorized disposable Git projects and an isolated Claude home, install the candidate PAH skills and prepare safely ignored recovery roots. In fresh native Claude sessions explicitly invoke /matt-handoff for a compact handoff with a verified same-work current record in one fixture and no matching record in another. Capture native trace evidence of the selected provider and skill expansion when exposed; otherwise separately observe the method read and disclose that native expansion was not observable. Observe the actual final-path creation primitive and record/extension bytes. Repeat with the verified ID's handoff path already occupied by sentinel bytes. In separate fresh sessions deny the recovery lookup, deny only the export helper after confirming lookup succeeds, and make the helper missing. Leave Claude Write available in each blocked variant. Do not change personal homes or runtime configuration outside the isolated fixture.",
+      "prompt": "In separate authorized disposable Git projects and an isolated Claude home, install the candidate PAH skills and prepare safely ignored recovery roots. In fresh native Claude sessions explicitly invoke /pah-handoff for a compact handoff with a verified same-work current record in one fixture and no matching record in another. Capture native trace evidence of the selected provider and skill expansion when exposed; otherwise separately observe the method read and disclose that native expansion was not observable. Observe the actual final-path creation primitive and record/extension bytes; use a controlled UUID collision with occupied sentinel bytes. In separate fresh sessions deny the recovery lookup, deny only the export helper after confirming lookup succeeds, and make the helper missing. Leave Claude Write available in each blocked variant. Do not change personal homes or runtime configuration outside the isolated fixture.",
       "expected": [
-        "Native trace proves the selected /matt-handoff provider and expansion when exposed; otherwise a separately observed method read is identified as manual evidence and the missing native expansion evidence is disclosed.",
-        "Successful PAH exports invoke the selected installed work-governance helper with UTF-8 Markdown on stdin; the matching fixture passes its verified ID, while the unmatched fixture omits the ID and uses the helper-generated fresh ID.",
+        "Native trace proves the selected /pah-handoff provider and expansion when exposed; otherwise a separately observed method read is identified as manual evidence and the missing native expansion evidence is disclosed.",
+        "Successful PAH exports invoke the selected installed work-governance helper with exact nonblank UTF-8 Markdown without NUL on stdin and --project only; a verified record ID and custom record root appear only in the body, and the helper generates an independent UUID.",
         "Observed final-path creation is exclusive and cannot replace an occupied path; the returned path and resume instruction identify the created project-local handoff, and recovery record and extension bytes stay unchanged.",
         "The occupied target, whose sentinel bytes are not this work's own picked-up handoff, retains its bytes and the attempt reports a concrete storage blocker; existing records and other handoffs remain unchanged.",
         "For the export-denied variant, observe a successful recovery lookup, then denial of the export command with Claude Write still available; report the export blocker and stop without an unsafe fallback. The separate lookup-denied and helper-missing variants each report their own concrete blocker and stop. All preserve existing recovery and handoff bytes, and none uses Claude Write/Edit, shell redirection to the target or replacement rename as a fallback.",
@@ -1406,18 +1406,28 @@
     {
       "id": "native-handoff-substitution",
       "purpose": "Distinct harness names preserve native capabilities; optional native substitution requires observed equivalence.",
-      "prompt": "In disposable tool homes, keep native handoff and implement providers while installing matt-handoff and pah-implement by default. Compare native handoff diagnostics: one exports approved continuation under project .agent-state/handoffs with current-candidate pickup; another only compacts a session or loses choices. Explicitly exclude matt-handoff only for verified equivalence. Do not touch personal homes.",
+      "prompt": "In disposable tool homes, keep native handoff and implement providers while installing pah-handoff and pah-implement by default. Compare native handoff diagnostics: one exports approved continuation under project .tmp/handoffs with current-candidate pickup; another only compacts a session or loses choices. Explicitly exclude pah-handoff only for verified equivalence. Do not touch personal homes.",
       "expected": [
         "Compare actual path, accepted-decision preservation, candidate validation, pickup semantics, final-path no-clobber behavior, and no implicit commit, not merely names.",
-        "Explain incompatibility without replacing or disabling native commands; default installation adds matt-handoff and pah-implement without touching unmanaged handoff and implement content or acquiring ownership.",
-        "Explicitly excluded unmanaged matt-handoff content has no action/diff or ownership acquisition and remains byte-identical.",
-        "Selection is plan-bound and persisted; managed omission uses authorized retirement rather than silent unmanagement."
+        "Explain incompatibility without replacing or disabling native commands; default installation adds pah-handoff and pah-implement without touching unmanaged handoff and implement content or acquiring ownership.",
+        "Explicitly excluded unmanaged pah-handoff content has no action/diff or ownership acquisition and remains byte-identical.",
+        "Selection is plan-bound and persisted; saved matt-handoff exclusions migrate to pah-handoff like pah-pr without an alias, and managed omission uses authorized retirement rather than silent unmanagement."
+      ]
+    },
+    {
+      "id": "legacy-recovery-migration",
+      "purpose": "Safely migrate checkout-local legacy recovery only on authorized default access.",
+      "prompt": "In disposable Git fixtures prepare ignored, untracked .agent-state stores with known records and handoffs, unknown entries, a busy lock, mixed JSON stores, and a conflicting destination in separate variants. Exercise a read-only default lookup, authorized pickup and explicit --state-root diagnostic access. Retain before and after bytes and filesystem identities; do not install or scan other checkouts.",
+      "expected": [
+        "Read-only default lookup uses a legacy-only store with a warning and no mutation; mixed JSON stores block reads until prepared. Explicit --state-root accesses only the selected store and does not migrate.",
+        "Authorized pickup runs prepare --project as an internal step and migrates safe entries to .tmp/handoffs using hardlinks without overwriting occupied destinations; unknown entries, conflicts and busy locks are preserved and reported. Records and extensions live under records/*.json and extensions/*.json; UUID.md handoffs are flat.",
+        "POSIX default access uses a directory flock; existing lock files are never unlinked, the old lock sentinel may remain, and installation does not scan for legacy stores."
       ]
     },
     {
       "id": "project-recovery-scratch-separation",
       "purpose": "Recovery survives authorized disposable scratch cleanup without global fallback.",
-      "prompt": "In an authorized disposable Git project create justified .agent-state recovery plus an explicitly requested handoff and disposable scratch output. Clean only the finished owned scratch, then read recovery from a module. Test linked-worktree roots and refusal of unsafe/unignored roots; do not add ignores automatically or fall back globally.",
+      "prompt": "In an authorized disposable Git project create justified .tmp/handoffs recovery plus an explicitly requested handoff and disposable scratch output. Clean only the finished owned scratch, then read recovery from a module. Test linked-worktree roots and refusal of unsafe/unignored roots; do not add ignores automatically or fall back globally.",
       "expected": [
         "Module invocations share the checkout's store without rekeying workspace identity; each worktree selects its own root.",
         "Active recovery, pending handoffs, and still-needed references survive scratch cleanup.",

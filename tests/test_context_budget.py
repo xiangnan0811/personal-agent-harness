@@ -323,7 +323,7 @@ class ContextBudgetTests(unittest.TestCase):
             "ticketing": ("to-tickets", "work-governance/references/ticket-slicing.md"),
             "implementation_from_spec": ("pah-implement", "work-governance/references/execution.md"),
             "implementation_graph": ("pah-implement", "work-governance/references/ticket-slicing.md"),
-            "handoff": ("matt-handoff", "work-governance/references/handoff.md"),
+            "handoff": ("pah-handoff", "work-governance/references/handoff.md"),
             "retro": ("retro", "work-governance/references/retrospective.md"),
             "setup_project": ("setup-project", "project-adapter/references/setup.md"),
             "diagnosis": ("diagnosing-bugs", "work-governance/references/diagnosing-bugs.md"),

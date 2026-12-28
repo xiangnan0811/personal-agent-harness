@@ -16,7 +16,7 @@ from windows_test_support import TemporaryDirectory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-RENAMED = {"handoff": "matt-handoff", "implement": "pah-implement"}
+RENAMED = {"handoff": "pah-handoff", "implement": "pah-implement"}
 
 
 def load_installer(platform: str):
@@ -115,9 +115,10 @@ class SkillCoexistenceTests(unittest.TestCase):
         for platform, installer in INSTALLERS.items():
             with self.subTest(platform=platform):
                 home = self.make_home()
-                providers = [self.seed_provider(home, name) for name in RENAMED]
+                providers = [self.seed_provider(home, name) for name in (*RENAMED, "matt-handoff")]
                 plan = installer.build_plan(home, ROOT)
                 targets = {action["target"] for action in plan["actions"]}
+                self.assertNotIn("skills/matt-handoff", targets)
                 for old, renamed in RENAMED.items():
                     self.assertNotIn(f"skills/{old}", targets)
                     self.assertIn(f"skills/{renamed}", targets)
@@ -127,6 +128,7 @@ class SkillCoexistenceTests(unittest.TestCase):
                 self.assertEqual({item["target"] for item in manifest["managed_directories"]},
                                  set(state["directories"]))
                 self.assertEqual([], state["skipped_skills"])
+                self.assertNotIn("skills/matt-handoff", state["directories"])
                 for old, renamed in RENAMED.items():
                     self.assertNotIn(f"skills/{old}", state["directories"])
                     self.assertIn(f"skills/{renamed}", state["directories"])
@@ -180,17 +182,87 @@ class SkillCoexistenceTests(unittest.TestCase):
                 for path, content in providers:
                     self.assertEqual(content, path.read_bytes())
 
+    def test_matt_handoff_saved_exclusion_survives_catalog_upgrade(self) -> None:
+        cases = [(platform, installer, {}) for platform, installer in INSTALLERS.items()]
+        cases.append(("claude", INSTALLERS["codex"], {"platform": "claude"}))
+        for platform, installer, options in cases:
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                loader = "_load_manifest" if platform in ("codex", "claude") else "_manifest"
+                manifest = (installer._load_manifest(ROOT, **options) if loader == "_load_manifest"
+                            else installer._manifest(ROOT))
+                legacy = copy.deepcopy(manifest)
+                for item in legacy["managed_directories"]:
+                    if item["target"] == "skills/pah-handoff":
+                        item["target"] = "skills/matt-handoff"
+                with patch.object(installer, loader, return_value=legacy):
+                    plan = installer.build_plan(home, ROOT, skipped_skills=["matt-handoff"], **options)
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT,
+                                         skipped_skills=["matt-handoff"], **options)
+
+                foreign, content = self.seed_provider(home, "pah-handoff")
+                plan = installer.build_plan(home, ROOT, **options)
+                self.assertEqual(["pah-handoff"], plan["skipped_skills"])
+                self.assertNotIn("skills/pah-handoff", {action["target"] for action in plan["actions"]})
+                installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, **options)
+                state = installer._load_state(home, **options)
+                self.assertEqual(["pah-handoff"], state["skipped_skills"])
+                self.assertEqual(content, foreign.read_bytes())
+                with self.assertRaisesRegex(installer.InstallError, "Unknown skipped skill"):
+                    installer.build_plan(home, ROOT, skipped_skills=["matt-handoff"], **options)
+                include = installer.build_plan(home, ROOT, skipped_skills=[], **options)
+                action = next(action for action in include["actions"]
+                              if action["target"] == "skills/pah-handoff")
+                self.assertEqual("adopt", action["status"])
+                with self.assertRaisesRegex(installer.InstallError, "adopt-existing"):
+                    installer.apply_plan(home, include["plan_id"], repo_root=ROOT,
+                                         skipped_skills=[], **options)
+                self.assertEqual(content, foreign.read_bytes())
+
+    def test_matt_handoff_owned_upgrade_retires_and_rollback_restores(self) -> None:
+        cases = [(platform, installer, {}) for platform, installer in INSTALLERS.items()]
+        cases.append(("claude", INSTALLERS["codex"], {"platform": "claude"}))
+        for platform, installer, options in cases:
+            with self.subTest(platform=platform):
+                home = self.make_home()
+                loader = "_load_manifest" if platform in ("codex", "claude") else "_manifest"
+                manifest = (installer._load_manifest(ROOT, **options) if loader == "_load_manifest"
+                            else installer._manifest(ROOT))
+                legacy = copy.deepcopy(manifest)
+                for item in legacy["managed_directories"]:
+                    if item["target"] == "skills/pah-handoff":
+                        item["target"] = "skills/matt-handoff"
+                with patch.object(installer, loader, return_value=legacy):
+                    plan = installer.build_plan(home, ROOT, **options)
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, **options)
+                previous = installer._load_state(home, **options)
+                old = home / "skills/matt-handoff/SKILL.md"
+                content = old.read_bytes()
+                plan = installer.build_plan(home, ROOT, **options)
+                self.assertEqual("remove", next(action["status"] for action in plan["actions"]
+                                                if action["target"] == "skills/matt-handoff"))
+                with self.assertRaisesRegex(installer.InstallError, "allow-removals"):
+                    installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, **options)
+                installer.apply_plan(home, plan["plan_id"], repo_root=ROOT,
+                                     allow_removals=True, **options)
+                self.assertFalse(old.exists())
+                self.assertTrue((home / "skills/pah-handoff/SKILL.md").is_file())
+                installer.rollback(home, **options)
+                self.assertEqual(content, old.read_bytes())
+                self.assertFalse((home / "skills/pah-handoff").exists())
+                self.assertEqual(previous, installer._load_state(home, **options))
+
     def test_identical_foreign_content_still_requires_adoption(self) -> None:
         cases = [(platform, installer, {}) for platform, installer in INSTALLERS.items()]
         cases.append(("claude", INSTALLERS["codex"], {"platform": "claude"}))
         for platform, installer, options in cases:
             with self.subTest(platform=platform):
                 home = self.make_home()
-                target = home / "skills/matt-handoff"
+                target = home / "skills/pah-handoff"
                 ignores = shutil.ignore_patterns("agents") if platform != "codex" else None
-                shutil.copytree(ROOT / "src/codex/skills/matt-handoff", target, ignore=ignores)
+                shutil.copytree(ROOT / "src/codex/skills/pah-handoff", target, ignore=ignores)
                 plan = installer.build_plan(home, ROOT, **options)
-                action = next(action for action in plan["actions"] if action["target"] == "skills/matt-handoff")
+                action = next(action for action in plan["actions"] if action["target"] == "skills/pah-handoff")
                 self.assertEqual(action["current"], action["desired"])
                 self.assertEqual("adopt", action["status"])
                 with self.assertRaisesRegex(installer.InstallError, "adopt-existing"):
@@ -203,12 +275,12 @@ class SkillCoexistenceTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 home = self.make_home()
                 previous = self.install(installer, home)
-                personal = home / "skills/matt-handoff/agents/user.md"
+                personal = home / "skills/pah-handoff/agents/user.md"
                 personal.parent.mkdir()
                 personal.write_bytes(b"user content")
-                selection = ["matt-handoff"]
+                selection = ["pah-handoff"]
                 plan = installer.build_plan(home, ROOT, skipped_skills=selection)
-                action = next(action for action in plan["actions"] if action["target"] == "skills/matt-handoff")
+                action = next(action for action in plan["actions"] if action["target"] == "skills/pah-handoff")
                 self.assertEqual("conflict", action["status"])
                 with self.assertRaises(installer.InstallError):
                     installer.apply_plan(home, plan["plan_id"], repo_root=ROOT, skipped_skills=selection,
@@ -223,9 +295,9 @@ class SkillCoexistenceTests(unittest.TestCase):
                 home = self.make_home()
                 previous = self.install(installer, home)
                 shared = installer if platform == "codex" else installer.ic
-                target = shared._lexical_absolute(home / "skills/matt-handoff")
+                target = shared._lexical_absolute(home / "skills/pah-handoff")
                 original_content = (target / "SKILL.md").read_bytes()
-                selection = ["matt-handoff"]
+                selection = ["pah-handoff"]
                 plan = installer.build_plan(home, ROOT, skipped_skills=selection)
                 original_remove = shutil.rmtree
 
@@ -259,7 +331,7 @@ class SkillCoexistenceTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 home = self.make_home()
                 state = self.install(installer, home)
-                target = installer.ic._lexical_absolute(home / "skills/matt-handoff")
+                target = installer.ic._lexical_absolute(home / "skills/pah-handoff")
                 parked = target.with_name(f".{target.name}.harness-previous")
                 backup = Path(state["last_backup"])
                 metadata = installer.ic._read_json(backup / "metadata.json")
@@ -294,7 +366,7 @@ class SkillCoexistenceTests(unittest.TestCase):
             with self.subTest(platform=platform):
                 home = self.make_home()
                 self.install(installer, home)
-                skill = "skills/matt-handoff"
+                skill = "skills/pah-handoff"
                 target = installer.ic._lexical_absolute(home / skill)
                 user_file = target / "notes/agents/user.md"
                 user_file.parent.mkdir(parents=True)

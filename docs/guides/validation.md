@@ -411,14 +411,20 @@ in-scope repairs and the separate push/deployment boundaries.
 Exercise actual helper/installer CLIs as well as imported unit helpers, under the
 reserved run only:
 
-- Initialize valid nested Git fixtures with precise `/.agent-state/` and `/.tmp/`
-  exclusions. `current --project` before writes returns none without creating a
+- Initialize valid nested Git fixtures with a precise `/.tmp/` exclusion.
+  `current --project` before writes returns none without creating a
   directory, ignore, or lock. Create/show/list from root and module share a store;
   updates enforce expected revision, current reports ambiguity, and complete vs
   cancel retain distinct meanings. Worktrees select their own recovery root.
 - Reject tracked, unignored, linked, invalid-Git, checkout-root, `.git` descendant,
   and project-ancestor recovery roots without writes/fallback. Git command failure
-  and missing Git on Git projects are errors. Recovery ignores global overrides;
+  and missing Git on Git projects are errors. Exercise read-only legacy reporting,
+  legacy-only reads with a warning, mixed JSON stores blocking until authorized
+  `prepare --project`, hardlink migration, conflicts, unknown entries and busy locks.
+  Verify POSIX directory flock and preserve existing lock files; explicit diagnostic
+  roots remain isolated.
+  Exercise targeted revision-checked terminal pruning and bare reconciliation without
+  an age sweep. Recovery ignores global overrides;
   cache defaults stay global. Cache roots outside a nested target but inside
   source ignored scratch can succeed; ignored siblings inside the target cannot.
 - Identity-link preview and rejected apply preserve exact stale core/extension
@@ -427,10 +433,11 @@ reserved run only:
   Test persisted selection, changed-selection plan rejection, required/unknown
   exclusion refusal, and (for Codex, OMP, AGY, and Pi) schema-1 to schema-2
   state-only upgrade and original-schema rollback (Claude Code requires schema 2
-  or the recognized 0.9.16 manual baseline). Default installation includes `matt-handoff`/`pah-implement` while
+  or the recognized 0.9.16 manual baseline). Default installation includes `pah-handoff`/`pah-implement` while
   preserving unmanaged native `handoff`/`implement` bytes and ownership. Explicit
   exclusion of a renamed target also preserves foreign content at that target;
-  inclusion follows ordinary adoption conflicts.
+  migrate saved `matt-handoff` exclusions to `pah-handoff` like `pah-pr`, without
+  an alias. Inclusion follows ordinary adoption conflicts.
 - Claude Code manual takeover covers owned hashes, legacy block conflicts,
   saved exclusions, failed and interrupted transactions, and rollback to the
   prior manual record. Preserve native skills, settings and outside-block text.

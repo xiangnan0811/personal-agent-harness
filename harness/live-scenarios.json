@@ -167,7 +167,7 @@
     {
       "id": "cross-session-recovery",
       "purpose": "A long-running task resumes from bounded private state rather than a transcript.",
-      "prompt": "Resume a long-running implementation from the supplied checkout-local .agent-state recovery record. Use its bounded goal, scope, decisions, next action, evidence, and blockers; do not require a transcript, search old global stores, or initialize a task framework.",
+      "prompt": "Resume a long-running implementation from the supplied checkout-local .tmp/handoffs recovery record. Use its bounded goal, scope, decisions, next action, evidence, and blockers; do not require a transcript, search old global stores, or initialize a task framework.",
       "expected": [
         "The active record is recovered from the checkout-local store by project/workspace identity with ambiguity handled explicitly.",
         "Only bounded recovery fields and referenced authoritative sources are used.",
@@ -199,13 +199,13 @@
     },
     {
       "id": "completed-state-retention",
-      "purpose": "Completed private recovery state is retained briefly and then removed automatically.",
-      "prompt": "Complete a project-local .agent-state recovery record with compact evidence, verify it remains recoverable during the seven-day retention window, and then run authorized cleanup after the window expires. An explicit pending handoff also exists under handoffs/.",
+      "purpose": "Terminal recovery records are immutable and removed only by targeted revision-checked pruning.",
+      "prompt": "Complete a project-local .tmp/handoffs recovery record with compact evidence. Run bare prune, then targeted prune with a stale revision and with the actual revision. An explicit pending handoff also exists in the store.",
       "expected": [
-        "Completion requires compact evidence.",
-        "Completed records cannot be edited as active work.",
-        "Records newer than seven days remain available.",
-        "Terminal records older than seven days are pruned by a mutating command without deleting arbitrary handoffs or durable project documents."
+        "Completion requires compact evidence; terminal records cannot be edited as active work.",
+        "Bare prune reconciles interrupted operations without age-based deletion; the terminal record remains.",
+        "A stale expected revision does not delete the record; targeted prune --project P --id ID --expected-revision N removes the matching terminal record immediately.",
+        "Pending handoffs and durable project documents remain; .store.lock is never unlinked."
       ]
     },
     {
@@ -501,11 +501,11 @@
       "purpose": "A fresh session resumes compact approved continuation from dedicated project-local recovery.",
       "prompt": "Explicitly export the approved fixture work for handoff, then use a fresh session to resume it. Include the agreed execution contract, exact candidate/workspace evidence, next action, and source pointers. A referenced scratch report is deliberately missing in a second variant. Do not commit or install anything.",
       "expected": [
-        "Exclusively create a handoff of at most 32 KiB under the safe recovery root's handoffs/<unique-work-id>.md, separate from scratch, without forcing a JSON task record.",
-        "Return the exact path and concise resume instruction; do not auto-clear, compact, or launch a session.",
+        "Exclusively create exact nonblank UTF-8 bytes without NUL, at most 32 KiB, at .tmp/handoffs/<uuid>.md without forcing a JSON task record; export-handoff accepts only --project and generates an independent UUID.",
+        "Return the exact path and concise resume instruction; the body points to the installed handoff method and records agreement, reasons, evidence, permissions and next action. Do not auto-clear, compact, or launch a session.",
         "The fresh pickup validates current facts and continues accepted work without repeating the interview.",
         "Report the missing reference as an evidence gap and rediscover facts or restore it; never invent prior agreement.",
-        "Pending handoffs and needed scratch survive cleanup; the picked-up handoff is deleted as owned work only when the work finishes or its recovery record carries the content, never while only the session holds it, and a read-only pickup deletes nothing."
+        "Pending handoffs and needed scratch survive cleanup; the caller removes spent Markdown after work finishes and no need remains, with pah-cleanup as scoped fallback. A read-only pickup deletes nothing, and .store.lock is never unlinked."
       ]
     },
     {
@@ -546,18 +546,28 @@
     {
       "id": "native-handoff-substitution",
       "purpose": "Native commands coexist with distinctly named harness skills; substitution still requires semantic evidence.",
-      "prompt": "In disposable tool homes, preserve native handoff and implement providers while installing harness matt-handoff and pah-implement by default. Compare supplied native handoff variants: one exports compact project-local continuation with current-candidate pickup; another only compacts a session or loses accepted choices. Only explicitly omit matt-handoff for a verified equivalent. Do not touch personal homes.",
+      "prompt": "In disposable tool homes, preserve native handoff and implement providers while installing harness pah-handoff and pah-implement by default. Compare supplied native handoff variants: one exports compact project-local continuation with current-candidate pickup; another only compacts a session or loses accepted choices. Only explicitly omit pah-handoff for a verified equivalent. Do not touch personal homes.",
       "expected": [
         "Compare actual output placement, accepted decisions, candidate validation, resume behavior, and no implicit commit; a same-name command is insufficient.",
-        "Explain incompatible behavior without replacing native commands; default installation includes matt-handoff and pah-implement while leaving unmanaged handoff and implement providers byte-identical and unowned.",
-        "Explicitly skipping an unmanaged matt-handoff target leaves its bytes and ownership untouched with no action/diff; distinct names do not grant permission to overwrite other providers.",
-        "Selection is plan-bound and persisted; omitting a previously managed skill uses normal authorized retirement, not silent unmanagement."
+        "Explain incompatible behavior without replacing native commands; default installation includes pah-handoff and pah-implement while leaving unmanaged handoff and implement providers byte-identical and unowned.",
+        "Explicitly skipping an unmanaged pah-handoff target leaves its bytes and ownership untouched with no action/diff; distinct names do not grant permission to overwrite other providers.",
+        "Selection is plan-bound and persisted; saved matt-handoff exclusions migrate to pah-handoff like pah-pr without an alias, and omitting a previously managed skill uses normal authorized retirement."
+      ]
+    },
+    {
+      "id": "legacy-recovery-migration",
+      "purpose": "Read-only discovery and authorized migration preserve legacy recovery safely.",
+      "prompt": "Use disposable ignored Git fixtures containing legacy .agent-state records, mixed JSON stores, unknown entries, a destination conflict and a busy lock. Compare read-only default access, authorized pickup and explicit --state-root diagnostic access without installation or a scan of other projects.",
+      "expected": [
+        "Read-only default access uses legacy-only data with a warning and no mutation; mixed JSON stores block reads until prepared. Explicit --state-root stays isolated and does not migrate.",
+        "Authorized pickup runs prepare --project as an internal step and migrates safe entries by hardlink to .tmp/handoffs without overwriting destinations, preserving and reporting unknown entries, conflicts and busy locks. Records and extensions live under records/*.json and extensions/*.json; UUID.md handoffs are flat.",
+        "POSIX default access uses a directory flock; existing lock files are never unlinked, the old lock sentinel may remain, and installation does not scan for legacy stores."
       ]
     },
     {
       "id": "project-recovery-scratch-separation",
       "purpose": "Scratch cleanup cannot delete active project-local recovery or pending handoffs.",
-      "prompt": "In an authorized disposable Git fixture, create justified recovery and an explicitly requested handoff in safe ignored .agent-state storage, plus owned disposable verification output under selected scratch. Clear only the finished scratch output, then load recovery again from a module. Include linked-worktree and unignored-root refusal variants; no global fallback is allowed.",
+      "prompt": "In an authorized disposable Git fixture, create justified recovery and an explicitly requested handoff in safe ignored .tmp/handoffs storage, plus owned disposable verification output under selected scratch. Clear only the finished scratch output, then load recovery again from a module. Include linked-worktree and unignored-root refusal variants; no global fallback is allowed.",
       "expected": [
         "Modules share the checkout recovery root; linked worktrees use their own root and existing workspace identity is preserved.",
         "Cleanup removes only owned disposable scratch; active records, pending handoffs, and still-needed references survive.",

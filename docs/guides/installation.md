@@ -7,7 +7,8 @@ is required; all installers use the standard library. Installing guidance into
 a tool home is separate from editing this source and requires explicit
 authorization for that target.
 
-This checkout targets **0.11.17**. All five installers share the same selected
+See [Quick install](../../README.md#quick-install) for this checkout's version.
+All five installers share the same selected
 catalog. Project setup and home installation have separate scopes.
 
 ## Select a release
@@ -58,6 +59,9 @@ checkout change never authorizes an installation into another project or home.
 Retain a scoped pre-edit project baseline: installer rollback restores home
 payloads only. If either stage fails, report partial status and reconcile the
 project with the version actually installed; do not reset unrelated project edits.
+A rollback does not reverse checkout migration. With an older helper, inspect
+migrated records using `--state-root <checkout>/.tmp/handoffs` and open the
+reported Markdown path directly. Avoid concurrent writes from different versions.
 
 ## Inspect and apply
 
@@ -416,16 +420,17 @@ selection flags because they restore recorded state, not today's defaults.
   Unknown, invalid, or path-like names are errors.
 - Without saved selection, all five installers include all skills on fresh
   installs (and Codex, OMP, AGY, and Pi do so on schema-1 upgrades; Claude Code
-  uses schema 2 plus its separate 0.9.16 manual-baseline takeover). Harness `matt-handoff` and `pah-implement` are distinct
+  uses schema 2 plus its separate 0.9.16 manual-baseline takeover). Harness `pah-handoff` and `pah-implement` are distinct
   from native `/handoff` and bundled `/implement`; both providers can remain
   available without aliases or replacement. Inspect any other provider overlaps
-  before delivery; never overwrite unknown content to resolve a collision.
+  before delivery; never overwrite unknown content to resolve a collision. Saved
+  `matt-handoff` exclusions migrate to `pah-handoff` like `pah-pr`, without an alias.
 
 Example explicitly selecting a verified native alternative plus omitting prototype:
 
 ```sh
-python3 scripts/install_codex.py plan --codex-home "$HOME/.codex" --skip-skill matt-handoff --skip-skill prototype --show-diff
-python3 scripts/install_codex.py apply --codex-home "$HOME/.codex" --skip-skill matt-handoff --skip-skill prototype --expected-plan PLAN_ID
+python3 scripts/install_codex.py plan --codex-home "$HOME/.codex" --skip-skill pah-handoff --skip-skill prototype --show-diff
+python3 scripts/install_codex.py apply --codex-home "$HOME/.codex" --skip-skill pah-handoff --skip-skill prototype --expected-plan PLAN_ID
 ```
 
 PowerShell (explicitly include all OMP skills, overriding saved exclusions):
@@ -452,7 +457,7 @@ separate from recovery-record and backup-format versions.
 Skipping an unmanaged native directory produces no action, diff, or ownership
 claim, even when its content matches the source. Installers do not detect native
 equivalence; setup/operator supplies that decision. Changed native sources require
-reinspection. Native compaction is not equivalent to `matt-handoff`'s recovery
+reinspection. Native compaction is not equivalent to `pah-handoff`'s recovery
 document export; retain both when they serve different purposes.
 
 Skipping a previously managed skill is retirement: the plan proposes removal,
@@ -578,7 +583,7 @@ authorized creation. Necessary tool entrypoints are thin pointers, not policy co
 Record enduring workflow conventions in the existing authority's relevant
 section. Propose precise anchored exclusions for dedicated scratch/recovery;
 never untrack user files or initialize an empty task/recovery tree merely for setup.
-An occupied incompatible `.agent-state`, link, or unavailable path is a conflict,
+An occupied incompatible `.tmp/handoffs`, link, or unavailable path is a conflict,
 not permission to overwrite or fall back globally. Repeat inspection after
 authorized setup; an already satisfied project should need no duplicate content.
 Setup never installs dependencies, runs migrations, or changes global settings.
@@ -601,8 +606,8 @@ Keep these storage roles separate:
 | --- | --- |
 | Durable authority/specs | Existing project documentation; agreed behavior, not process chronology. |
 | Disposable scratch | Unique work directory under selected project-local `.tmp`, `tmp`, `.temp`, or `temp`; tickets, reports, screenshots, scripts, prototypes, controllable test/build outputs, and ad-hoc plans outside native plan mode. Native plan-mode artifacts follow each tool's native conventions and remain strictly read-only to other tools. |
-| Recovery | `<current-checkout-root>/.agent-state/`; ignored, untracked, separate from scratch, shared by module invocations but not by different worktrees. Non-Git projects use the explicit project directory. |
-| Explicit handoff | `<recovery-root>/handoffs/<unique-work-id>.md`; exclusive creation, at most 32 KiB, no transcript/secrets or forced JSON task record. |
+| Recovery | `<current-checkout-root>/.tmp/handoffs/`; ignored, untracked and protected from disposable scratch cleanup, shared by module invocations but not by different worktrees. Non-Git projects use the explicit project directory. |
+| Explicit handoff | `<current-checkout-root>/.tmp/handoffs/<uuid>.md`; exclusively created, nonblank UTF-8 without NUL, at most 32 KiB, no transcript/secrets or forced JSON task record. |
 | Memory/profile caches | Existing global private defaults; bounded pointer/profile metadata, never project authority or a task log. |
 
 For persistent authorized planning/progress, reuse the task's work record or use
@@ -613,11 +618,14 @@ and exports stay protected; a separately authored shared record can cite them
 after native approval/exit. Read-only reports remain in conversation.
 
 Recovery and referenced still-needed scratch survive disposable scratch cleanup.
-Seven-day terminal-record pruning does not sweep arbitrary handoff files. A
-picked-up handoff is owned by the continued work and is deleted only once that
-work finishes, or earlier once a referenced recovery record carries its content,
-never while only a session holds it; a read-only pickup deletes nothing. An explicit custom recovery convention remains
-project-local and callers pass `--state-root`. Explicit cache roots can use an
+Terminal records are immutable and removed only by targeted `prune --project P --id ID
+--expected-revision N`; bare `prune` only reconciles interrupted work. There is no
+age sweep. After successful export, retire only a known consumed superseded handoff.
+The caller removes a spent handoff once work is complete and it is no longer needed;
+`pah-cleanup` is the scoped fallback. Remove empty owned directories when safe but
+never unlink `.store.lock`. A read-only pickup deletes nothing. Explicit custom
+recovery roots are selected for record operations with `--state-root`; handoff export
+always uses the default checkout path. Explicit cache roots can use an
 unrelated checkout's positively proven ignored/untracked scratch only outside the
 whole target checkout, including when invoked from a module. Cache defaults do
 not change. Canonical contracts:
@@ -656,11 +664,12 @@ python $H update RECORD_ID --project REPO --expected-revision 1 --next-action "V
 ```
 
 Use the revision actually returned by the last read, not a guessed `1` on later
-updates. All commands accept `--project`/`--state-root`; `create`, `current`,
-and `export-handoff` require `--project`, even when `--state-root` is supplied.
-Others require one of those explicit options: no implicit cwd.
+updates. Record commands accept `--project`/`--state-root`; `create` and `current`
+require `--project`, even when `--state-root` is supplied. `export-handoff` accepts
+only `--project PATH` and writes stdin to a fresh independent UUID file. Other
+commands require one of those explicit options: no implicit cwd.
 Omitting both returns exit 2, `Default recovery storage requires --project`.
-When both are supplied, both are validated. Absent-store reads create no
+When both are supplied to a record command, both are validated. Absent-store reads create no
 directory, lock, or ignore entry. Mutations require a safe dedicated ignored and
 untracked root; helpers never auto-ignore, force, or choose a fallback.
 
@@ -685,7 +694,21 @@ overrides. An explicit `--state-root LEGACY_PATH` can inspect a diagnostic/legac
 store under its safety contract, not import it. If needed, report the selected old
 store and use a separately authorized compact handoff for normal local continuation.
 
-When a checkout moves with `.agent-state`, use the installed
+Keep `/.agent-state/` ignored while it contains recovery data. Add the new
+`/.tmp/handoffs/` exclusion alongside it unless `/.tmp/` is already ignored.
+
+Read-only default access uses a legacy-only checkout-local `.agent-state` store
+with a warning and no mutation; mixed JSON stores block reads until prepared. For
+an authorized pickup with legacy data, the method runs `prepare --project REPO`
+as an internal helper step. It migrates safe entries to `.tmp/handoffs` by hardlink
+without overwriting destinations, preserves unknown entries and reports conflicts
+or busy locks. Records and extensions live in `records/*.json` and
+`extensions/*.json` under the recovery root; handoff Markdown files are flat.
+POSIX default access uses a directory flock; never unlink existing lock files, and
+the old lock sentinel may remain. An explicitly selected `--state-root` is isolated
+diagnostic access, not migration. Installation never scans for these stores.
+
+When a checkout moves with its recovery store, use the installed
 `skills/work-governance/scripts/link_identity.py --kind work-state --project NEW_PATH --previous-key OLD_KEY`.
 Its default is a read-only preview; apply only with
 `--apply --expected-key PREVIEW_PROJECT_KEY`. Pass `--state-root` when deliberately

@@ -106,13 +106,13 @@ class InstallPiTests(unittest.TestCase):
     def test_plan_mismatch_leaves_fresh_home_unchanged(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)
-        plan = install_pi.build_plan(home, ROOT, skipped_skills=["matt-handoff"])
+        plan = install_pi.build_plan(home, ROOT, skipped_skills=["pah-handoff"])
         before = {
             path.relative_to(home): path.read_bytes() if path.is_file() else None
             for path in home.rglob("*")
         }
         for expected, selection in (
-            ("stale-plan-id", ["matt-handoff"]),
+            ("stale-plan-id", ["pah-handoff"]),
             (plan["plan_id"], []),
         ):
             with self.subTest(expected=expected, selection=selection):
@@ -235,20 +235,20 @@ class InstallPiTests(unittest.TestCase):
     def test_skip_preserves_unmanaged_provider_without_ownership(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)
-        native = home / "skills/matt-handoff/SKILL.md"
+        native = home / "skills/pah-handoff/SKILL.md"
         native.parent.mkdir(parents=True)
         native.write_bytes(b"foreign provider at harness target\n")
-        plan = install_pi.build_plan(home, ROOT, skipped_skills=["matt-handoff"])
-        self.assertNotIn("skills/matt-handoff", [action["target"] for action in plan["actions"]])
-        install_pi.apply_plan(home, plan["plan_id"], repo_root=ROOT, skipped_skills=["matt-handoff"])
+        plan = install_pi.build_plan(home, ROOT, skipped_skills=["pah-handoff"])
+        self.assertNotIn("skills/pah-handoff", [action["target"] for action in plan["actions"]])
+        install_pi.apply_plan(home, plan["plan_id"], repo_root=ROOT, skipped_skills=["pah-handoff"])
         self.assertEqual(b"foreign provider at harness target\n", native.read_bytes())
         state = install_pi._load_state(home)
         self.assertEqual(2, state["schema_version"])
-        self.assertEqual(["matt-handoff"], state["skipped_skills"])
-        self.assertNotIn("skills/matt-handoff", state["directories"])
+        self.assertEqual(["pah-handoff"], state["skipped_skills"])
+        self.assertNotIn("skills/pah-handoff", state["directories"])
         include = install_pi.build_plan(home, ROOT, skipped_skills=[])
         self.assertEqual("adopt", next(
-            action["status"] for action in include["actions"] if action["target"] == "skills/matt-handoff"
+            action["status"] for action in include["actions"] if action["target"] == "skills/pah-handoff"
         ))
         with self.assertRaisesRegex(install_pi.InstallError, "adopt-existing"):
             install_pi.apply_plan(home, include["plan_id"], repo_root=ROOT, skipped_skills=[])
@@ -258,8 +258,8 @@ class InstallPiTests(unittest.TestCase):
     def test_selection_is_bound_to_plan_persisted_and_noop_preserves_backup(self) -> None:
         temporary, home = self.make_home()
         self.addCleanup(temporary.cleanup)
-        skipped = ["grill-with-docs", "matt-handoff"]
-        plan = install_pi.build_plan(home, ROOT, skipped_skills=skipped + ["matt-handoff"])
+        skipped = ["grill-with-docs", "pah-handoff"]
+        plan = install_pi.build_plan(home, ROOT, skipped_skills=skipped + ["pah-handoff"])
         self.assertEqual(sorted(skipped), plan["skipped_skills"])
         with self.assertRaisesRegex(install_pi.InstallError, "Plan changed"):
             install_pi.apply_plan(home, plan["plan_id"], repo_root=ROOT, skipped_skills=[])
@@ -278,7 +278,7 @@ class InstallPiTests(unittest.TestCase):
             with self.subTest(owned_handoff=owned_handoff):
                 temporary, home = self.make_home()
                 self.addCleanup(temporary.cleanup)
-                previous = self.install_selection(home, [] if owned_handoff else ["matt-handoff"])
+                previous = self.install_selection(home, [] if owned_handoff else ["pah-handoff"])
                 native = home / "skills/handoff/SKILL.md"
                 native.parent.mkdir(parents=True)
                 native.write_bytes(b"schema-one native handoff\n")
@@ -295,7 +295,7 @@ class InstallPiTests(unittest.TestCase):
                 upgraded = install_pi._load_state(home)
                 self.assertEqual(2, upgraded["schema_version"])
                 self.assertEqual([], upgraded["skipped_skills"])
-                self.assertIn("skills/matt-handoff", upgraded["directories"])
+                self.assertIn("skills/pah-handoff", upgraded["directories"])
                 backup = json.loads((Path(result["backup"]) / "metadata.json").read_text())
                 self.assertEqual(previous, backup["previous_state"])
                 self.assertEqual(b"schema-one native handoff\n", native.read_bytes())
@@ -303,7 +303,7 @@ class InstallPiTests(unittest.TestCase):
                 install_pi.rollback(home)
                 self.assertEqual(previous, json.loads(state_path.read_text()))
                 self.assertEqual(b"schema-one native handoff\n", native.read_bytes())
-                self.assertEqual(owned_handoff, (home / "skills/matt-handoff").exists())
+                self.assertEqual(owned_handoff, (home / "skills/pah-handoff").exists())
 
     def test_invalid_selection_is_rejected_and_historical_names_are_resolved(self) -> None:
         temporary, home = self.make_home()
@@ -313,7 +313,7 @@ class InstallPiTests(unittest.TestCase):
                 install_pi.build_plan(home, ROOT, skipped_skills=skipped)
         state = self.install_selection(home, [])
         path = home / install_pi.STATE_NAME
-        for value in (None, "matt-handoff", ["../handoff"], ["matt-handoff", "matt-handoff"]):
+        for value in (None, "pah-handoff", ["../handoff"], ["pah-handoff", "pah-handoff"]):
             with self.subTest(value=value):
                 corrupted = dict(state, skipped_skills=value)
                 path.write_text(json.dumps(corrupted), encoding="utf-8")
@@ -466,7 +466,7 @@ class InstallPiTests(unittest.TestCase):
         self.addCleanup(temporary.cleanup)
         with redirect_stdout(io.StringIO()), redirect_stderr(io.StringIO()):
             self.assertEqual(0, install_pi.main([
-                "plan", "--pi-home", str(home), "--skip-skill", "matt-handoff",
+                "plan", "--pi-home", str(home), "--skip-skill", "pah-handoff",
             ]))
             for command in ("rollback", "recover"):
                 with self.assertRaises(SystemExit) as error:
@@ -474,7 +474,7 @@ class InstallPiTests(unittest.TestCase):
                 self.assertEqual(2, error.exception.code)
             with self.assertRaises(SystemExit):
                 install_pi.main([
-                    "plan", "--pi-home", str(home), "--all-skills", "--skip-skill", "matt-handoff",
+                    "plan", "--pi-home", str(home), "--all-skills", "--skip-skill", "pah-handoff",
                 ])
             plan = install_pi.build_plan(home, ROOT, skipped_skills=["grill-with-docs"])
             self.assertEqual(0, install_pi.main([

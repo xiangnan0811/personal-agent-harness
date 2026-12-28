@@ -10,9 +10,9 @@ The current [cross-tool contract](../contracts/cross-tool-adapter.md) supersedes
 automatic grilling with explicit-only batch interviews and ordinary necessary
 clarification. It also supersedes outside-project recovery/adoption-artifact
 placement inherited from decisions 0001/0002: recovery/handoffs use dedicated
-project-local `.agent-state/`, authorized process material uses project-local
-scratch, and read-only inspection stays in conversation. Memory/profile global
-cache defaults are unchanged; no legacy recovery migration is automatic. Identity,
+project-local `.tmp/handoffs/`, authorized process material uses project-local
+scratch, and read-only inspection stays in conversation. Only the current
+checkout's predecessor store migrates on authorized access. Global caches stay put. Identity,
 revision, ambiguity and authorization decisions below remain in force.
 
 

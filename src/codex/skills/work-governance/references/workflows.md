@@ -56,7 +56,7 @@ a tool literally named `Skill`.
 | `pah-cleanup` | Clean the site after finished work: judge branches, worktrees, remote branches and intermediates by evidence, delete the useless, keep the valuable or unconfirmable, and never touch tags, releases or other people's work. |
 | `pah-reframe` | Explicitly reframe a request: one-sentence interpretation, at most eight evidence-bound terms, rewritten brief; read-only and stops before implementation. |
 | `pah-sharpen` | Explicitly deepen a request: establish three to five path-backed project facts, then give evidence-bound methods and a rewritten brief; read-only and stops before implementation. |
-| `matt-handoff` | Explicitly export compact continuation to the dedicated recovery handoff location; return its exact path/resume instruction without launching or clearing sessions. |
+| `pah-handoff` | Explicitly export compact continuation to the checkout's `.tmp/handoffs/`; return its exact path/resume instruction without launching or clearing sessions. |
 | `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
 | `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |
 | `prototype` | Answer one design question with authorized disposable runnable behavior and visible state; report the answer and uncertainty, not a production feature claim. |
@@ -100,6 +100,6 @@ optional wrapper omission must not remove its shared reference owner.
 
 Use the existing approved spec/contract home, not a competing authority. Drafts,
 tickets and process reports use project-local scratch; explicit handoffs and
-recovery use the separate `.agent-state` convention. Neither is a mandatory task
+recovery use checkout-local `.tmp/handoffs/` with distinct ownership. Neither is a mandatory task
 database. Lasting decisions are promoted only with authorization; process
 chronology is not durable project knowledge.

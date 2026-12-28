@@ -73,7 +73,7 @@ These are operational settings and T3 behaviors (not automatic changes):
 - **Cleanup policies:**
   - *Uncommitted changes* (default): preserves tracked edits and untracked
     files, but **deletes ignored files** such as `.env`, build output, and
-    checkout-local `.agent-state`.
+    checkout-local `.tmp/handoffs`.
   - *Any local files*: can preserve ignored files except `node_modules`. Verify
     what happens in your version for the specific action you intend to use.
   - *Edited tracked files*: preserves tracked edits only.
@@ -94,7 +94,7 @@ These are operational settings and T3 behaviors (not automatic changes):
 
 ### Recovery and explicit handoff
 
-PAH looks for `.agent-state` in the current checkout by default. Before relying
+PAH looks for `.tmp/handoffs` in the current checkout by default. Before relying
 on recovery in a T3-managed worktree, use a disposable project to test the
 intended cleanup action with a non-sensitive recovery record. Then reopen the
 checkout and verify that `private_work_state.py current --project <checkout> --id <id>`
@@ -106,8 +106,7 @@ If retention or pickup is unverified, keep the source checkout until the work
 finishes or its continuation is durably carried in a surviving store. An
 [explicit handoff](../../src/codex/skills/work-governance/references/handoff.md)
 exported inside a T3 worktree lives in that worktree's own recovery root
-(`.agent-state` by default, or another safe `--state-root` inside the same
-checkout) and is removed with it; merely reading it into a session does not
+(`.tmp/handoffs` by default) and is removed with it; merely reading it into a session does not
 replace persistent recovery, so keep the worktree while that handoff is the only
 durable copy. Return its exact path and verify the new session can read it and
 re-identify the candidate. Do not silently relocate, copy, or merge recovery

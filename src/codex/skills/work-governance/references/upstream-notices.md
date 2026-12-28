@@ -20,7 +20,7 @@ to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 | Specification | `skills/engineering/to-spec/SKILL.md` | Synthesize agreed behavior and open decisions; no repeated seam approval or automatic tracker publication. |
 | Ticket slicing | `skills/engineering/to-tickets/SKILL.md` | End-to-end slices and dependency frontier; project-local process artifacts, no default expand–contract shims or remote writes. |
 | `pah-implement` | `skills/engineering/implement/SKILL.md`; `skills/engineering/implement-spec/SKILL.md` | Validate the graph, own integration in the main session and fall back to serial execution. Completion alone governs quality, specification synchronization and stopping. Git and publication retain their separate authorization. |
-| Handoff | `skills/productivity/handoff/SKILL.md` | Compact source pointers in separate project-local recovery; no OS-temp destination, automatic session clearing or launch. |
+| `pah-handoff` | `skills/productivity/handoff/SKILL.md` | Compact source pointers in checkout-local recovery; no OS-temp destination, automatic session clearing or launch. |
 | Retrospective | `skills/engineering/retro/SKILL.md` | Bounded supplied session evidence, project/harness/incidental classification and minimum proposals; no automatic rule changes or report file. |
 | Diagnosis | `skills/engineering/diagnosing-bugs/SKILL.md` | Exact symptom, discriminating hypotheses and original-scenario verification; accept supplied failures, no rigid hypothesis count or reconfirmation run. |
 | Testing | `skills/engineering/tdd/SKILL.md` | Public behavior, independent expectations and useful vertical red/green cycles; agent-owned test selection and warranted refactoring, no universal permanent-test mandate. |

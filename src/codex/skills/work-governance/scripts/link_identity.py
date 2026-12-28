@@ -27,8 +27,9 @@ def link(kind: str, project: Path, previous: str, *, state_root: Path | None = N
              "adapter": "project-adapter/scripts/project_adapter.py"}
     module = load("linked_store", skills / paths[kind])
     links = load("identity_links", Path(__file__).with_name("identity_links.py"))
+    default_work = state_root is None and kind == "work-state"
     if state_root is None:
-        state_root = module.default_state_root(project) if kind == "work-state" else module.default_state_root()
+        state_root = module.prepare_default_store(project, read_only=True) if default_work else module.default_state_root()
     root = module.validate_state_root(state_root, project)
     if not re.fullmatch(r"[a-f0-9]{24}", previous):
         raise ValueError("Invalid previous project key")
@@ -71,6 +72,10 @@ def link(kind: str, project: Path, previous: str, *, state_root: Path | None = N
     if apply:
         if expected_key != key:
             raise ValueError("Identity changed or --expected-key missing; inspect a new preview")
+        if default_work:
+            root = module.prepare_default_store(project)
+            if module.project_key(project, root) != key:
+                raise ValueError("Identity changed during migration; inspect a new preview")
         with module.state_lock(root):
             old = validate()
             if kind == "memory":
