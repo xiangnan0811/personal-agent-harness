@@ -18,16 +18,16 @@ Show a concise `## Agent workflow` section, or an update to its existing equival
 
 - project-relative canonical authority and current spec/contract homes;
 - verified check commands, or links to the manifest that owns them rather than a duplicated command catalog;
-- selected project-local scratch convention and separate `.agent-state/` recovery location;
+- selected project-local scratch convention and checkout-local `.tmp/handoffs/` recovery location, with distinct retention;
 - project-specific capability substitutions only where needed, with their invocation and limits.
 
 Keep enduring conventions in this authority, not per-tool policy copies. No automatic issue tracker configuration. Preserve the existing spec home; do not introduce a parallel authority. A template is a proposal, not evidence that checks or capabilities ran.
 
 ## Apply only authorized concrete changes
 
-Present exact file/ignore changes before applying setup. Existing explicit approval covering those changes suffices; do not add a ceremonial confirmation. Check dedicated scratch and recovery paths for occupancy, links/reparse paths and tracked entries. Add precise root-anchored exclusions such as `/.agent-state/` and `/.tmp/` only when authorized, plus applicable packaging, watcher and backup exclusions. Never untrack user files or overwrite an incompatible directory. Git ignores are not access control.
+Present exact file/ignore changes before applying setup. Existing explicit approval covering those changes suffices; do not add a ceremonial confirmation. Check scratch and recovery paths for occupancy, links/reparse paths and tracked entries. When authorized, exclude `/.tmp/` for a dedicated base or only `/.tmp/agent/` and `/.tmp/handoffs/` for a mixed base. Check packaging, watcher and backup exclusions too. Never untrack user files or overwrite an incompatible directory. Git ignores are not access control.
 
-An occupied incompatible `.agent-state`, missing permission or unavailable required path is a setup conflict. Report it; do not overwrite, silently pick global storage, or block unrelated in-conversation work. An explicitly chosen custom normal recovery location stays project-local and callers pass it with `--state-root`. Do not create an empty recovery/task tree just to initialize the project. Follow [scratch safety](../../work-governance/references/development-scratch.md) and [recovery safety](../../work-governance/references/private-state.md).
+An occupied incompatible `.tmp`, missing permission or unavailable required path is a setup conflict. Report it; do not overwrite, silently pick global storage, or block unrelated in-conversation work. An explicitly chosen custom JSON recovery location stays project-local and callers pass it with `--state-root`; handoffs still use `.tmp/handoffs/`. Do not create an empty recovery/task tree just to initialize the project. Follow [scratch safety](../../work-governance/references/development-scratch.md) and [recovery safety](../../work-governance/references/private-state.md).
 
 Setup does not install dependencies, run migrations, publish tracker entries, change global runtime settings, or authorize a consumer installation. Existing installer plan/apply interfaces require their own target authorization. Do not disable or delete foreign providers to force an equivalence result.
 

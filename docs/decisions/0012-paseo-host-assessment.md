@@ -80,14 +80,14 @@ rendering convention needs no scratch exception.
   `full-access`) or non-read-only `plan` modes (AGY), rely on tool constraints
   and before/after checkout state.
 - **Handoff distinction.** Treat `paseo-handoff` as Paseo's live agent-to-agent
-  dispatch mechanism and `matt-handoff` as PAH's explicit file-based recovery
-  export under `.agent-state/handoffs/`.
+  dispatch mechanism and `pah-handoff` as PAH's explicit file-based recovery
+  export under `.tmp/handoffs/`.
 - **OMP Plan and transport scope.** Use an interactive OMP session when native
   Plan is selected; keep OMP's `rpc-ui` transport separate from the T3-specific
   ACP bridge decision.
 - **Worktrees and unattended runs.** PAH's repository-local
   `.worktrees/<safe-name>` default and explicit-override rules still apply.
-  Keep a Paseo worktree until candidate edits and needed `.agent-state/`
+  Keep a Paseo worktree until candidate edits and needed `.tmp/handoffs/`
   continuation are durably preserved outside it. When an agent creates or
   changes a fresh-agent schedule or heartbeat, apply
   [PAH's task-specific unattended confirmation](../../src/codex/skills/work-governance/references/bounded-runs.md#run-unattended-after-task-specific-confirmation);

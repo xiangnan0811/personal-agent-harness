@@ -7,7 +7,7 @@ work and must never be created merely to classify a request.
 The standard-library helper is `scripts/private_work_state.py` in this skill
 directory. Resolve it from the loaded skill root, never from the project cwd.
 
-The dedicated default is `<current-checkout-root>/.agent-state/`. Module
+The dedicated default is `<current-checkout-root>/.tmp/handoffs/`. Module
 invocations share their checkout's store; each worktree has its own store.
 Non-Git projects use the explicit project directory. Private means untracked
 and nonpublic, not global. Recovery ignores XDG and harness-home overrides;
@@ -38,7 +38,10 @@ metadata. The installer does not migrate this private store.
 
 ## Lifecycle
 
-1. Run `current --project <path>` before creating state. Pass `--id` when known.
+1. Before lookup when authorized access to legacy default state is needed, the
+   agent runs `prepare --project <path>` to migrate eligible state; this is
+   internal, not a new user step. Run `current --project <path>` before creating
+   state. Pass `--id` when known.
    Otherwise run it without `--goal` and judge the returned candidates' goals,
    scope and next action yourself: `--goal` is an exact-text filter, so a
    reworded goal returns `none` and can lead to a duplicate record. The helper
@@ -72,8 +75,10 @@ metadata. The installer does not migrate this private store.
 4. Run `complete <id> --expected-revision <n>` after the outcome is verified.
    At least one compact evidence item is required. A revision mismatch is a
    conflict. Run `cancel <id> --expected-revision <n>` for explicit abandonment;
-   cancelled is not completed. Terminal records are immutable and are deleted
-   automatically after seven days by the next mutating command.
+   cancelled is not completed. Terminal records are immutable. Delete only a
+   known terminal record with `prune --project <path> --id <id> --expected-revision <n>`;
+   this is immediate and targeted. Bare `prune` reconciles pending writes only;
+   there is no age-based sweep.
 5. Read-only commands (`show`, `current`, `list`) never create the store, never
    take its lock, never finish a pending write, and never reconcile an extension
    file. The core record and its extension are separate files that a writer
@@ -100,8 +105,9 @@ metadata. The installer does not migrate this private store.
    recorded next action.
 7. `list` returns compact summaries; `show <id>` returns one complete record.
 
-Every command accepts `--project` and `--state-root`. `create`, `current` and
-`export-handoff` require `--project`, even when `--state-root` is supplied.
+Recovery commands accept `--project` and `--state-root`. `create` and `current`
+require `--project`, even when `--state-root` is supplied. `prepare` and
+`export-handoff` accept `--project` only; export creates an independent handoff.
 Other commands require either an explicit project or an explicit state root;
 there is no implicit cwd selection. For those other commands, omitting both
 returns exit 2, `Default recovery storage requires --project`. When both are
@@ -123,10 +129,16 @@ safety checks before reads; absent reads create no directory, lock or ignore ent
 These checks are ordinary filesystem safety, not a race-proof security boundary
 or protection against an owner later force-adding private files.
 
-Explicit `--state-root` can inspect a diagnostic/test/legacy store. It does not
-import or migrate it. Never automatically search, copy, move or merge old global
-stores, including remote-matching clones. Source installation performs no recovery
-migration; report that fact when an old store is needed.
+Read-only access to legacy-only checkout-local `.agent-state/` reads the old
+store with a warning and changes nothing. Mixed nonempty JSON stores require
+`prepare` on authorized access; do not guess a combined result. On authorized
+default access, `prepare --project <path>` migrates eligible state to
+`.tmp/handoffs/` without overwriting; preserve unknown content, conflicts and busy
+locks and report blockers. Migration uses hardlinks and may leave the old lock
+sentinel; never unlink it manually. Explicit `--state-root` remains isolated for
+inspection of diagnostic/test/legacy stores and does not import or migrate them.
+Never search, copy, move or merge old global stores or remote-matching clones;
+installation does not scan or migrate recovery state.
 
 For a moved project, `scripts/link_identity.py --kind work-state` can explicitly
 associate the new path key with existing records. Preview first and apply only
@@ -134,13 +146,27 @@ with the expected key. Records are not rewritten, copied, or automatically
 merged. The optional identity-link file is separately bounded to 200 links and
 32 KiB; ordinary recovery resolves it without writing.
 
-If a checkout moves with its `.agent-state`, explicitly associate its identity
+If a checkout moves with its `.tmp/handoffs` recovery state, explicitly associate its identity
 using this same-store mechanism. Preview and rejected apply create nothing and
 preserve all record/extension bytes; authorized association remains locked.
 
+## Closeout
+
+On completion or confirmed abandonment, remove this task's spent Markdown and
+retire its terminal records once no pending dependency, recovery or retention
+need remains. Verify ownership, consumers, Git status and link safety immediately
+before deletion. Keep uncertain items and report why. Read-only work deletes nothing.
+Use the targeted prune above with the inspected `--state-root` for a custom or
+legacy store. Never migrate unrelated work for scoped cleanup. An interrupted
+retirement leaves a `.retire` marker for locked recovery. Explicit `pah-cleanup`
+handles leftovers within its requested scope.
+
+For the default store use `tidy --project <path>` to remove empty directories
+under lock. Never remove the shared root by hand or unlink `.store.lock`.
+Only remove `.tmp/` itself if empty, PAH-owned and no longer in use.
+
 ## Explicit handoff storage
 
-Explicit handoffs live in `<recovery-root>/handoffs/` and follow the handoff
-method (`handoff.md` in these references) for export, record-ID reuse and pickup. The
-`export-handoff` helper never overwrites a handoff and never creates or updates
-JSON task records; record pruning never sweeps handoff files.
+Explicit handoffs live in checkout-local `.tmp/handoffs/`, independent of a
+custom JSON recovery root. Export never overwrites a handoff or creates or
+updates JSON task records; record pruning never sweeps handoff files.

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import errno
 import hashlib
 import importlib.util
 import json
@@ -14,27 +15,22 @@ import sys
 import tempfile
 import time
 import uuid
-from contextlib import contextmanager, nullcontext
-from datetime import UTC, datetime, timedelta
+from contextlib import ExitStack, contextmanager, nullcontext
+from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any, Iterable, Iterator
 
 
 SCHEMA_VERSION = 2
 LEGACY_SCHEMA_VERSION = 1
-RETENTION_DAYS = 7
 MAX_RECORDS = 200
 MAX_RECORD_BYTES = 32 * 1024
 MAX_STORE_BYTES = 2 * 1024 * 1024
-STATE_DIR_NAME = ".agent-state"
+STATE_DIR_NAME = Path(".tmp/handoffs")
 ACTIVE_STATUSES = {"active", "blocked"}
 TERMINAL_STATUSES = {"completed", "cancelled"}
 ALL_STATUSES = {*ACTIVE_STATUSES, *TERMINAL_STATUSES}
-# Retention runs only when state is allowed to change. Read-only commands never
-# delete records, never create the store, never take its lock, and never finish a
-# pending write: they report an unfinished write instead of repairing it.
 READ_ONLY_COMMANDS = frozenset({"show", "current", "list"})
-PRUNE_ON_COMMANDS = frozenset({"create", "update", "complete", "cancel", "prune"})
 # A read retries this many times before reporting that the store kept changing.
 READ_ATTEMPTS = 3
 # Short backoff so a concurrent commit can finish between attempts.
@@ -243,50 +239,37 @@ def _secure_directory(path: Path) -> None:
         pass
 
 
-def export_handoff(
-    project: Path, payload: bytes, *, state_root: Path | None = None,
-    record_id: str | None = None,
-) -> dict[str, str]:
+def export_handoff(project: Path, payload: bytes) -> dict[str, str]:
     """Publish validated handoff bytes once in checkout-local private storage."""
     if not payload:
         raise StateError("Handoff input must not be empty")
     if len(payload) > MAX_RECORD_BYTES:
         raise StateError(f"Handoff input exceeds {MAX_RECORD_BYTES} bytes")
     try:
-        payload.decode("utf-8")
+        text = payload.decode("utf-8")
     except UnicodeDecodeError as exc:
         raise StateError("Handoff input must be valid UTF-8") from exc
-    if record_id is not None and not ID_PATTERN.fullmatch(record_id):
-        raise StateError(f"Invalid state id: {record_id!r}")
+    if not text.lstrip("\ufeff").strip() or "\x00" in text:
+        raise StateError("Handoff input requires nonempty Markdown text without NUL")
 
-    identity = inspect_workspace(project)
-    selected_root = state_root if state_root is not None else identity.git_root / STATE_DIR_NAME
-    root = validate_state_root(selected_root, project)
-    if root == identity.git_root or not _is_within(root, identity.git_root):
-        raise StateError("Handoff state root must be inside the project checkout")
-    handoffs = root / "handoffs"
-    try:
-        expected_git_root = None if identity.identity_kind == "local_path" else identity.git_root
-        for directory in (root, handoffs):
-            if _repo_identity().git_toplevel(directory) != expected_git_root:
-                raise StateError(f"Handoff storage crosses a Git boundary: {directory}")
-        assert_writable_state_root(root, project)
-        _repo_identity().assert_ignored_untracked(handoffs)
-        root.mkdir(mode=0o700, parents=True, exist_ok=True)
-        handoffs.mkdir(mode=0o700, exist_ok=True)
-        _assert_no_reparse_points(handoffs, "handoff directory")
-        if not handoffs.is_dir():
-            raise StateError(f"Handoff directory is not a normal directory: {handoffs}")
-    except _repo_identity().IdentityError as exc:
-        raise StateError(str(exc)) from exc
-    except OSError as exc:
-        raise StateError(f"Cannot prepare handoff directory {handoffs}: {exc}") from exc
-
-    handoff_id = record_id if record_id is not None else uuid.uuid4().hex
-    path = handoffs / f"{handoff_id}.md"
+    root = _checkout_store(project)
+    assert_writable_state_root(root, project)
+    handoff_id = uuid.uuid4().hex
+    path = root / f"{handoff_id}.md"
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
     try:
-        fd = os.open(path, flags, 0o600)
+        # Once O_EXCL creates the entry, rmdir cannot retire its parent. If an
+        # empty store retired between mkdir and open, publish in its successor.
+        for attempt in range(2):
+            root.mkdir(mode=0o700, parents=True, exist_ok=True)
+            _assert_no_reparse_points(root, "handoff directory")
+            try:
+                fd = os.open(path, flags, 0o600)
+                break
+            except FileNotFoundError:
+                if attempt:
+                    raise
+                assert_writable_state_root(_checkout_store(project), project)
     except FileExistsError as exc:
         raise StateError(f"Handoff already exists: {path}") from exc
     except OSError as exc:
@@ -326,20 +309,252 @@ def export_handoff(
     return {"id": handoff_id, "path": str(path)}
 
 
+def _remove_empty(path: Path) -> None:
+    try:
+        path.rmdir()
+    except OSError as exc:
+        if exc.errno not in (errno.ENOENT, errno.ENOTEMPTY, errno.EEXIST):
+            raise
+
+
 @contextmanager
-def state_lock(root: Path) -> Iterator[None]:
+def _store_mutex(root: Path) -> Iterator[None]:
+    # A directory lock leaves no sentinel in a new POSIX checkout. A contender
+    # which opened the directory before retirement must not write via a new path.
+    if os.name == "posix" and root.parts[-2:] == STATE_DIR_NAME.parts:
+        import fcntl
+
+        descriptor = os.open(root, os.O_RDONLY | os.O_DIRECTORY)
+        try:
+            try:
+                fcntl.flock(descriptor, fcntl.LOCK_EX | fcntl.LOCK_NB)
+            except BlockingIOError as exc:
+                raise StateError("Private state store is busy") from exc
+            if not os.path.samestat(os.fstat(descriptor), root.lstat()):
+                raise StateError("Private state directory changed during lock acquisition")
+            if not os.path.lexists(root / ".store.lock"):
+                yield
+                return
+            with _file_mutex(root):
+                yield
+        finally:
+            os.close(descriptor)
+    else:
+        with _file_mutex(root):
+            yield
+
+
+@contextmanager
+def _file_mutex(root: Path) -> Iterator[None]:
+    # On Windows tidy may remove an empty store immediately before the first
+    # sentinel is opened. Retry acquisition only, never replay the caller's work.
+    with ExitStack() as stack:
+        for attempt in range(2):
+            try:
+                stack.enter_context(_repo_identity().process_lock(
+                    root, error_type=StateError, busy_message="Private state store is busy", label="private state"
+                ))
+                break
+            except FileNotFoundError:
+                if attempt or root.parts[-2:] != STATE_DIR_NAME.parts:
+                    raise
+                assert_writable_state_root(root)
+                _secure_directory(root)
+        yield
+
+
+@contextmanager
+def state_lock(root: Path, *, recover: bool = True) -> Iterator[None]:
     """Serialize CLI operations without leaving a stale lock after a crash."""
     root = validate_state_root(root)
     assert_writable_state_root(root)
     _secure_directory(root)
-    with _repo_identity().process_lock(
-        root,
-        error_type=StateError,
-        busy_message="Private state store is busy",
-        label="private state",
-    ):
-        _finish_pending_writes(root)
+    with _store_mutex(root):
+        _check_layout(root)
+        if recover:
+            _finish_pending_writes(root)
         yield
+
+
+def _check_layout(root: Path, *, legacy: bool = False) -> None:
+    """Never recover staged data through a linked directory or a nested checkout."""
+    names = ("records", "extensions", "staging") + (("handoffs",) if legacy else ())
+    for name in names:
+        folder = root / name
+        if _is_reparse_point(folder) or (folder.exists() and not folder.is_dir()):
+            raise StateError(f"Unsafe recovery directory: {folder}")
+        if not folder.exists():
+            continue
+        if os.path.lexists(folder / ".git"):
+            raise StateError(f"Recovery crosses a Git boundary: {folder}")
+        for item in folder.iterdir():
+            if _is_reparse_point(item):
+                raise StateError(f"Unsafe recovery entry: {item}")
+            if name == "staging" and item.suffix in {".commit", ".ext", ".core", ".retire"} and not item.is_file():
+                raise StateError(f"Invalid staged file: {item}")
+
+
+def _has_state(root: Path) -> bool:
+    return (os.path.lexists(root / "identity-links.json") or bool(_unfinished_writes(root))
+            or any((root / "records").glob("*.json")) or any((root / "extensions").glob("*.json")))
+
+
+def _merge_records(old: Path, root: Path) -> None:
+    """Both stores are locked. Publish extensions first and retire cores first."""
+    links = _repo_identity().load_identity_links()
+    current = links.read_links(root)
+    previous = links.read_links(old)
+    merged = current | previous
+    if (any(merged[key] != value for key, value in current.items())
+            or merged.keys() & set(merged.values()) or len(merged) > links.MAX_LINKS):
+        raise StateError(f"Conflicting or excessive identity links in {old} and {root}")
+    sources = sorted((old / "records").glob("*.json"))
+    names = {p.name for p in sources} | {p.name for p in (root / "records").glob("*.json")}
+    if len(names) > MAX_RECORDS:
+        raise StateError("Merged recovery exceeds record limit")
+    transfers = []
+    for source in sources:
+        if not ID_PATTERN.fullmatch(source.stem) or not source.is_file():
+            raise StateError(f"Unrecognized legacy record: {source}")
+        core = root / "records" / source.name
+        ext = _extension_path(old, source.stem)
+        dest_ext = _extension_path(root, source.stem)
+        if core.exists() and ext.exists() != dest_ext.exists():
+            raise StateError(f"Conflicting record pair: {source} and {core}")
+        if not core.exists() and dest_ext.exists() and not (ext.exists() and ext.samefile(dest_ext)):
+            raise StateError(f"Unrelated destination extension: {dest_ext}")
+        if ext.exists():
+            transfers.append((ext, dest_ext))
+        transfers.append((source, core))
+    _check_store_budget(root, [(dst, src.stat().st_size) for src, dst in transfers])
+    for src, dst in transfers:
+        if dst.exists() and (not dst.is_file() or src.read_bytes() != dst.read_bytes()):
+            raise StateError(f"Conflicting recovery data: {src} and {dst}")
+    for source in sources:
+        load_record(old, source.stem, persist=False)
+    # Recovery after interruption between removal of the old core and extension.
+    leftovers = []
+    for ext in (old / "extensions").glob("*.json"):
+        if not (old / "records" / ext.name).exists():
+            dest = root / "extensions" / ext.name
+            if (ID_PATTERN.fullmatch(ext.stem) and (root / "records" / ext.name).is_file()
+                    and dest.is_file() and ext.is_file() and ext.read_bytes() == dest.read_bytes()):
+                leftovers.append(ext)
+            else:
+                raise StateError(f"Unpaired legacy extension: {ext}")
+    for src, dst in transfers:
+        if not dst.exists():
+            _secure_directory(dst.parent)
+            os.link(src, dst)
+    if merged != current:
+        _write_json_payload(root / "identity-links.json", json.dumps(merged, sort_keys=True).encode())
+    if links.read_links(root) != merged:
+        raise StateError("Cannot verify migrated identity links")
+    for src, dst in reversed(transfers):
+        if not src.samefile(dst) and src.read_bytes() != dst.read_bytes():
+            raise StateError(f"Changed during migration: {src}")
+        src.unlink()
+    for ext in leftovers:
+        ext.unlink()
+    (old / "identity-links.json").unlink(missing_ok=True)
+
+
+def _move_snapshots(old: Path, root: Path) -> None:
+    for source in (old / "handoffs").glob("*.md"):
+        if not source.is_file() or not (ID_PATTERN.fullmatch(source.stem) or re.fullmatch("[0-9a-f]{32}", source.stem)):
+            continue
+        dest = root / source.name
+        alternate = root / f"legacy-{source.name}"
+        # A previous attempt can have linked the alternate before the original
+        # collision disappeared. Only inode identity proves publication.
+        if _is_reparse_point(alternate) or _is_reparse_point(dest):
+            raise StateError(f"Unsafe handoff destination for {source}")
+        if alternate.exists() and source.samefile(alternate):
+            dest = alternate
+        elif dest.exists() and not source.samefile(dest):
+            if not dest.is_file() or alternate.exists():
+                raise StateError(f"Legacy handoff conflict: {source} and {dest}")
+            dest = alternate
+        if not os.path.lexists(dest):
+            os.link(source, dest)
+        if not source.samefile(dest):
+            raise StateError(f"Cannot verify migrated handoff: {source}")
+        print(f"Migrated handoff: {source} -> {dest}", file=sys.stderr)
+        source.unlink()
+
+
+def _checkout_store(project: Path) -> Path:
+    identity = inspect_workspace(project)
+    root = validate_state_root(identity.git_root / STATE_DIR_NAME, project)
+    expected = None if identity.identity_kind == "local_path" else identity.git_root
+    try:
+        if _repo_identity().git_toplevel(root) != expected:
+            raise StateError(f"Recovery crosses a Git boundary: {root}")
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
+    return root
+
+
+def tidy_store(project: Path) -> None:
+    """Retire only an empty default store. Never detach an active writer's lock."""
+    root = _checkout_store(project)
+    if not root.exists():
+        return
+    assert_writable_state_root(root, project)
+    if os.name != "posix" and not os.path.lexists(root / ".store.lock"):
+        _remove_empty(root)
+        return
+    with _store_mutex(root):
+        _check_layout(root)
+        for folder in ("records", "extensions", "staging"):
+            _remove_empty(root / folder)
+        _remove_empty(root)
+
+
+def prepare_default_store(project: Path, *, read_only: bool = False, warn: bool = True) -> Path:
+    """Resolve only this checkout's predecessor. Never scan other clones or tool homes."""
+    root = _checkout_store(project)
+    old = root.parent.parent / ".agent-state"
+    _assert_no_reparse_points(old, "legacy state root")
+    if not old.exists() or (old.is_dir() and {p.name for p in old.iterdir()} == {".store.lock"}):
+        return root
+    if not old.is_dir() or os.path.lexists(old / ".git"):
+        raise StateError(f"Unsafe legacy recovery directory: {old}")
+    if root.exists():
+        assert_writable_state_root(root, project)
+        _check_layout(root)
+    assert_writable_state_root(old, project)
+    _check_layout(old, legacy=True)
+    records = _has_state(old)
+    snapshots = any((old / "handoffs").glob("*.md"))
+    if read_only:
+        if warn and (records or snapshots):
+            print(f"Legacy recovery at {old}; prepare on authorized access", file=sys.stderr)
+        if records:
+            if _has_state(root):
+                raise StateError("Mixed recovery stores: prepare before selecting a record")
+            return old
+        return root
+    if records or snapshots:
+        assert_writable_state_root(root, project)
+        with state_lock(root):
+            if records or os.path.lexists(old / ".store.lock"):
+                with _file_mutex(old):
+                    _check_layout(old, legacy=True)
+                    _finish_pending_writes(old)
+                    _merge_records(old, root)
+                    for name in ("records", "extensions", "staging"):
+                        _remove_empty(old / name)
+                    _move_snapshots(old, root)
+            else:
+                _move_snapshots(old, root)
+    _remove_empty(old / "handoffs")
+    _remove_empty(old)
+    if old.exists():
+        remaining = [p.name for p in old.iterdir()]
+        if remaining != [".store.lock"] or records or snapshots:
+            print(f"Retained legacy entries in {old}: {', '.join(remaining)}", file=sys.stderr)
+    return root
 
 
 def _store_bytes(root: Path) -> int:
@@ -548,13 +763,34 @@ def _unfinished_writes(root: Path) -> list[Path]:
     staging = _staging_dir(root)
     if not staging.exists() or _is_reparse_point(staging) or not staging.is_dir():
         return []
-    return sorted(staging.glob("*.commit"))
+    return sorted([*staging.glob("*.commit"), *staging.glob("*.retire")])
+
+
+def _finish_retirement(root: Path, marker: Path) -> None:
+    core = _record_path(root, marker.stem)
+    extension = _extension_path(root, marker.stem)
+    if core.exists():
+        # Reading with load_record would treat our own marker as an active writer.
+        value, extra = _read_record_files(root, marker.stem)
+        if extra is not None:
+            value, _ = _reconcile_snapshot(value, extra)
+        record = _validate_record(value, marker.stem)
+        if (record["status"] not in TERMINAL_STATUSES
+                or str(record["revision"]) != marker.read_text(encoding="utf-8")):
+            raise StateError(f"Changed record during retirement: {core}")
+        core.unlink()
+    extension.unlink(missing_ok=True)
+    marker.unlink()
 
 
 def _finish_pending_writes(root: Path) -> None:
     staging = _staging_dir(root)
     if not staging.exists():
         return
+    for marker in staging.glob("*.retire"):
+        if marker.with_suffix(".commit").exists():
+            raise StateError(f"Conflicting staged operations for {marker.stem}")
+        _finish_retirement(root, marker)
     for commit in list(staging.glob("*.commit")):
         record_id = commit.stem
         if not ID_PATTERN.fullmatch(record_id):
@@ -785,22 +1021,35 @@ def list_records(root: Path, project: Path | None = None, *, persist: bool = Tru
     return sorted(result, key=lambda item: item["updated_at"], reverse=True)
 
 
-def prune_completed(root: Path, *, now: datetime | None = None) -> list[str]:
+def prune_completed(root: Path, *, record_id: str | None = None,
+                    expected_revision: int | None = None) -> list[str]:
+    """Caller holds the store lock and establishes that retention is no longer needed."""
     root = validate_state_root(root)
     assert_writable_state_root(root)
-    threshold = (now or utc_now()).astimezone(UTC) - timedelta(days=RETENTION_DAYS)
-    removed: list[str] = []
-    for record in list_records(root):
-        stamp = None
-        if record["status"] == "completed":
-            stamp = parse_time(record["completed_at"])
-        elif record["status"] == "cancelled" and record.get("cancelled_at"):
-            stamp = parse_time(record["cancelled_at"])
-        if stamp is not None and stamp <= threshold:
-            _record_path(root, record["id"]).unlink()
-            _extension_path(root, record["id"]).unlink(missing_ok=True)
-            removed.append(record["id"])
-    return removed
+    if record_id is None and expected_revision is None:
+        # Reconcile legacy observations without expiring unrelated work.
+        list_records(root)
+        return []
+    if record_id is None or expected_revision is None:
+        raise StateError("Targeted prune requires both --id and --expected-revision")
+    marker = _staging_dir(root) / _record_path(root, record_id).with_suffix(".retire").name
+    pending = _unfinished_writes(root)
+    if pending:
+        if pending != [marker] or marker.read_text(encoding="utf-8") != str(expected_revision):
+            raise StateError("Unfinished operation does not match the requested retirement")
+    else:
+        record = load_record(root, record_id, persist=False)
+        if record["status"] not in TERMINAL_STATUSES:
+            raise StateError("Cannot prune unfinished work")
+        if record["revision"] != expected_revision:
+            raise StateError("revision conflict: inspect the terminal record before pruning")
+        _write_json_payload(marker, str(expected_revision).encode())
+    _finish_retirement(root, marker)
+    for directory in (_records_dir(root), root / "extensions", _staging_dir(root)):
+        _remove_empty(directory)
+    if root.parts[-2:] == STATE_DIR_NAME.parts:
+        _remove_empty(root)
+    return [record_id]
 
 
 def create_record(
@@ -1198,8 +1447,11 @@ def build_parser() -> argparse.ArgumentParser:
     current.add_argument("--id")
     current.add_argument("--goal")
     export = subparsers.add_parser("export-handoff", help="Export a Markdown handoff to private storage")
-    _add_common_options(export, require_project=True)
-    export.add_argument("--id")
+    export.add_argument("--project", type=Path, required=True)
+    prepare = subparsers.add_parser("prepare", help="Migrate checkout-local legacy recovery before pickup")
+    prepare.add_argument("--project", type=Path, required=True)
+    tidy = subparsers.add_parser("tidy", help="Remove empty default recovery directories under lock")
+    tidy.add_argument("--project", type=Path, required=True)
 
     listing = subparsers.add_parser("list", help="List compact state summaries")
     _add_common_options(listing)
@@ -1224,14 +1476,16 @@ def build_parser() -> argparse.ArgumentParser:
     cancel.add_argument("id")
     cancel.add_argument("--expected-revision", type=int, required=True)
 
-    complete = subparsers.add_parser("complete", help="Complete a record and start its retention period")
+    complete = subparsers.add_parser("complete", help="Complete a record with evidence")
     _add_common_options(complete)
     complete.add_argument("id")
     complete.add_argument("--evidence", action="append")
     complete.add_argument("--expected-revision", type=int, required=True)
 
-    prune = subparsers.add_parser("prune", help="Delete completed records older than seven days")
+    prune = subparsers.add_parser("prune", help="Reconcile state or retire a verified terminal record")
     _add_common_options(prune)
+    prune.add_argument("--id")
+    prune.add_argument("--expected-revision", type=int)
     return parser
 
 
@@ -1247,21 +1501,34 @@ def main(argv: list[str] | None = None) -> int:
                 payload = sys.stdin.buffer.read(MAX_RECORD_BYTES + 1)
             except OSError as exc:
                 raise StateError(f"Cannot read handoff input: {exc}") from exc
-            result = export_handoff(project, payload, state_root=args.state_root, record_id=args.id)
+            result = export_handoff(project, payload)
             print(json.dumps({"result": result, "pruned": []}, ensure_ascii=True, indent=2))
             return 0
-        selected_root = args.state_root if args.state_root is not None else default_state_root(project)
-        root = _readable_state_root(selected_root, project)
+        if args.command == "tidy":
+            tidy_store(project)
+            print(json.dumps({"result": {}, "pruned": []}))
+            return 0
+        if args.command == "prepare":
+            root = prepare_default_store(project)
+            print(json.dumps({"result": {"path": str(root)}, "pruned": []}))
+            return 0
         read_only = args.command in READ_ONLY_COMMANDS
+        selected_root = args.state_root
+        targeted = args.command == "prune" and (args.id is not None or args.expected_revision is not None)
+        if targeted and (args.id is None or args.expected_revision is None):
+            raise StateError("Targeted prune requires both --id and --expected-revision")
+        if selected_root is None:
+            selected_root = _checkout_store(project) if targeted else prepare_default_store(project, read_only=read_only)
+        root = _readable_state_root(selected_root, project)
         if read_only and _unfinished_writes(root):
             raise StateError(
                 "Private state has an unfinished write from a concurrent or "
                 "interrupted operation; retry shortly, or run a mutating command "
                 "(create, update, complete, cancel, or prune) to complete recovery"
             )
-        store = nullcontext() if read_only else state_lock(root)
+        store = nullcontext() if read_only else state_lock(root, recover=not targeted)
         with store:
-            removed = prune_completed(root) if args.command in PRUNE_ON_COMMANDS else []
+            removed = []
             if args.command == "create":
                 result: Any = create_record(
                     root,
@@ -1336,10 +1603,13 @@ def main(argv: list[str] | None = None) -> int:
                     expected_revision=args.expected_revision,
                 )
             else:
+                removed = prune_completed(root, record_id=args.id, expected_revision=args.expected_revision)
                 result = {"removed": removed}
+        if read_only and args.state_root is None and prepare_default_store(project, read_only=True, warn=False) != root:
+            raise StateError("Recovery store changed during lookup; retry in the current checkout")
         print(json.dumps({"result": result, "pruned": removed}, ensure_ascii=False, indent=2))
         return 0
-    except StateError as exc:
+    except (StateError, OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2
 

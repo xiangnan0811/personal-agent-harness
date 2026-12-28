@@ -132,13 +132,13 @@ class V03BehaviorTests(unittest.TestCase):
         )
         self.assertEqual("no_relevant_records", project_memory.search_index(state_root, self.project, "recovery")["outcome"])
 
-    def test_completed_state_is_retained_for_seven_days_then_pruned(self) -> None:
+    def test_completed_state_is_retained_until_targeted_prune(self) -> None:
         state_root = self.base / "state"
         record = private_state.create_record(
             state_root,
             project=self.project,
             goal="Finish verification",
-            scope="Retention",
+            scope="Explicit cleanup",
             next_action="Complete",
             evidence=["tests pass"],
             now=self.now,
@@ -151,8 +151,11 @@ class V03BehaviorTests(unittest.TestCase):
         )
 
         self.assertEqual("completed", completed["status"])
-        self.assertEqual([], private_state.prune_completed(state_root, now=self.now + timedelta(days=6, hours=23)))
-        self.assertEqual([record["id"]], private_state.prune_completed(state_root, now=self.now + timedelta(days=8)))
+        self.assertEqual([], private_state.prune_completed(state_root))
+        self.assertEqual(completed["revision"], private_state.load_record(state_root, record["id"])["revision"])
+        self.assertEqual([record["id"]], private_state.prune_completed(
+            state_root, record_id=record["id"], expected_revision=completed["revision"]
+        ))
         self.assertIsNone(private_state.current_record(state_root, self.project))
 
 

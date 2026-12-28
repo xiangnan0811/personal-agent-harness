@@ -309,11 +309,11 @@ host renders may live in project-local scratch.
 OMP and AGY default to full access and AGY `plan` is not read-only, so check
 `git status`/diff after read-only work. Paseo dispatch (`create_agent`,
 `paseo-advisor`, `paseo-committee`) does not widen scope. `paseo-handoff`
-launches a live agent; `matt-handoff` exports a file under
-`.agent-state/handoffs/`. OMP native `/plan` does not work over Paseo's
+launches a live agent; `pah-handoff` exports a file under
+`.tmp/handoffs/`. OMP native `/plan` does not work over Paseo's
 `rpc-ui`; use an interactive OMP session for it. The
 [repository-local worktree policy](repository-worktrees.md) applies unless
 Paseo's location is explicitly selected; keep a Paseo worktree until edits and
-needed `.agent-state/` continuation are preserved outside it. Before creating or
+needed checkout-local recovery continuation are preserved outside it. Before creating or
 changing a schedule or heartbeat, apply
 [unattended confirmation](bounded-runs.md#run-unattended-after-task-specific-confirmation).

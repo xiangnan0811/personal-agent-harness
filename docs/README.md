@@ -38,7 +38,7 @@ requirements, and quick installation.
 
 The [complete shared catalog](skills.md) includes optional explicit
 commands and model-eligible methods. Scratch is disposable project-local process
-output; `.agent-state/` is separate project-local continuation; memory/profile
+output; `.tmp/handoffs/` holds protected project-local continuation; memory/profile
 caches retain global defaults. See installation for selection and storage details.
 
 The [upstream notices](../src/codex/skills/work-governance/references/upstream-notices.md)
@@ -86,6 +86,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.13.0](releases/0.13.0.md) — Independent handoff snapshots, checkout recovery migration and scoped cleanup.
 - [0.12.4](releases/0.12.4.md) — Fewer routine questions and clearer permission choices in OMP.
 - [0.12.3](releases/0.12.3.md) — Progress updates, task recovery and temporary storage during long runs.
 - [0.12.2](releases/0.12.2.md) — Self-contained questions, practical tradeoffs and clearer consent in OMP.

@@ -15,22 +15,31 @@ inventory.
 ## Scope and authority
 
 The project's own cleanup or retirement procedure governs; discover it from
-project files without asking. Resolve the repository, the retained ref (normally
-the default branch) and the finished work: its branches, worktrees, remote
-branches, scratch and intermediates. The request covers read-only PR or MR
-lookups through the configured repository client and deletion of items shown
-useless within scope. A user-named directory or category bounds where to look.
+project files without asking. Resolve the repository and finished work. For a
+broader site cleanup also resolve the retained ref (normally the default branch),
+branches, worktrees, remote branches, scratch and intermediates. Within the named
+scope the request covers read-only PR or MR lookups through the configured
+repository client and deletion of items shown useless. A user-named directory
+or category bounds where to look.
 Judge value, not age, size, extension or "regenerable".
 Leave alone work outside this scope (other people's or other tasks' branches and
 worktrees, another tool's native plan artifacts and caches), stashes, tags and
-releases, and never prune, garbage collect or expire reflogs.
+releases, and never run Git prune, garbage collect or expire reflogs.
 
 ## Judge before deleting
 
-Start with the current branch and any uncommitted or untracked content. Then
-inventory local and remote branches (tips, upstreams, reachability from the
-retained ref), worktrees, scratch and intermediates, and the work records and
-handoffs of the task, including those in other worktrees' recovery roots.
+For a handoffs-only request, inspect only the named handoffs and their necessary
+references and consumers; skip branch, worktree and remote inventory, switching,
+fetching and synchronization. Preserve active, pending, unverified or still-needed
+handoffs and referenced artifacts. Delete spent Markdown only after work finishes
+and no consumer or recovery need remains. For all cleanup scopes follow
+[closeout](../work-governance/references/private-state.md#closeout) for scoped
+terminal record retirement and locked directory cleanup. Do not migrate other tasks.
+
+For broader site cleanup, start with the current branch and any uncommitted or
+untracked content. Then inventory local and remote branches (tips, upstreams,
+reachability from the retained ref), worktrees, scratch and intermediates, and
+the work records and handoffs of the task, including other worktrees' recovery roots.
 
 Identify the remaining use and cost of keeping each group. Resolve uncertainty
 from ownership, active consumers, pending work and authoritative copies. A past
@@ -48,7 +57,7 @@ in the retained ref.
 
 ## Branches and worktrees
 
-First switch to the retained ref and fast-forward it (`--ff-only`) when that is
+When branches and worktrees are in scope, first switch to the retained ref and fast-forward it (`--ff-only`) when that is
 safe: preserve uncommitted content you judged valuable (commit, archive or leave
 it with a report) before switching, and report instead of forcing if local work
 blocks it. Only then delete.
@@ -92,8 +101,8 @@ those copies. Keep retained scratch project-local.
 
 ## Return
 
-Check the final state (`git status --short --branch`, the branch, worktree and
-remote-branch lists, and a recheck of the deleted targets) and report what was
-removed and what was kept, each with its reason, plus unresolved state (a stale
-`main`, items you could not confirm). An inventory is not a cleanup completion.
+Recheck deleted targets and report what was removed and kept, each with its
+reason, plus unresolved state. For broader site cleanup also check
+`git status --short --branch`, the branch, worktree and remote-branch lists and any stale
+retained ref. An inventory is not a cleanup completion.
 Never report merge, release or deployment as part of cleanup.

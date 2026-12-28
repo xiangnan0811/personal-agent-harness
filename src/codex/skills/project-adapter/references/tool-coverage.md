@@ -6,7 +6,7 @@ Use the explicitly selected Codex, OMP, Claude Code, AGY or Pi installer and the
 
 Inspect effective project authority and skill providers. Native OMP user context can shadow other user context; same-name native skills can win over Codex/Claude copies. Record overlaps without disabling providers. Keep native review routing in the OMP entrypoint, not generic methods.
 
-Keep native `/handoff` available. The harness exports project-local continuation through the distinct `matt-handoff` skill, included by default; neither command replaces the other. Before explicitly omitting `matt-handoff` in favor of a native method, verify its output location, accepted choices, candidate coverage and lifecycle behavior. Native compaction alone is not equivalent to a recovery document. Never overwrite unknown provider content. Session-only CLI diagnostics do not establish ordinary-session discovery.
+Keep native `/handoff` available. The harness exports project-local continuation through the distinct `pah-handoff` skill, included by default; neither command replaces the other. Before explicitly omitting `pah-handoff` in favor of a native method, verify its output location, accepted choices, candidate coverage and lifecycle behavior. Native compaction alone is not equivalent to a recovery document. Never overwrite unknown provider content. Session-only CLI diagnostics do not establish ordinary-session discovery.
 
 ## Codex
 

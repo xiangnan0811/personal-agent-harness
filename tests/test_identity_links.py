@@ -153,8 +153,9 @@ class IdentityTests(unittest.TestCase):
         self.assertEqual(before, after)
 
     def test_work_state_link_uses_project_local_default_only(self):
-        (self.new / ".gitignore").write_text("/.agent-state/\n", encoding="utf-8")
+        (self.new / ".gitignore").write_text("/.tmp/handoffs/\n", encoding="utf-8")
         root = state.default_state_root(self.new)
+        self.assertEqual(self.new / ".tmp" / "handoffs", root)
         record = state.create_record(
             root, project=self.old, goal="relocated", scope="test", next_action="verify"
         )

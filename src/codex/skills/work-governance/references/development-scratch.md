@@ -23,8 +23,9 @@ project-local temporary directory. Tools may inspect another tool's native
 plan-mode artifacts read-only when relevant, but must never modify, overwrite,
 or delete another tool's plan-mode artifacts.
 Formal deliverables and current contracts are not temporary merely because
-generated. Explicit recovery handoffs and `.agent-state/` records are separate
-continuation state, not disposable scratch. Project-memory/profile caches retain
+generated. Explicit recovery handoffs and JSON records under checkout-local
+`.tmp/handoffs/` are continuation state, not disposable scratch; sharing the base does
+not make them disposable. Project-memory/profile caches retain
 their own placement contracts. Never relocate existing user artifacts automatically.
 
 1. Follow current project rules and explicit user paths first. Otherwise identify
@@ -90,6 +91,9 @@ materialization uses this scratch convention, not an external/global substitute.
   A shared plan/progress record remains needed while its task or pickup is pending.
   Pending recovery handoffs survive scratch cleanup. Retain any still-needed
   scratch artifacts they reference; JSON recovery pruning never sweeps handoffs.
+  Remove spent handoff Markdown only after its work finishes and no consumer or
+  recovery need remains. Follow [closeout](private-state.md#closeout) for locked
+  directory cleanup. Never remove a shared recovery root by hand.
 - On failure, interruption or pending handoff, retain necessary evidence and
   report its exact path, purpose and size with the outcome. After the issue is
   resolved or handoff ends, clean artifacts that are no longer needed. An abrupt

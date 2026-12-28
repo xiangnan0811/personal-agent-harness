@@ -116,7 +116,7 @@ Shared contracts may define review behavior, evidence requirements, scope,
 authorization, completion and project-local artifact placement. They do not
 standardize file-discovery syntax, shell names, permission grammar, sandbox
 settings, child dispatch APIs, memory switches or native recovery serialization.
-The `.agent-state` placement convention below concerns harness continuation
+The `.tmp/handoffs` placement convention below concerns harness continuation
 storage, not a requirement to replace a host's internal recovery implementation.
 
 The same role name may exist on several platforms, but discovery, scheduling,
@@ -233,20 +233,27 @@ exceptions in authorized disposable projects.
 
 ### Separate project-local recovery
 
-Harness recovery defaults to `<current-checkout-root>/.agent-state/`; use the
+Harness recovery defaults to `<current-checkout-root>/.tmp/handoffs/`; use the
 inspected Git root, or the explicit project directory for a non-Git project.
 Each worktree has its own store; module invocations share that checkout's store
 without rekeying workspace-relative identities. Private means untracked/nonpublic,
-not global. Dedicated custom recovery roots require explicit selection and normal
-path/ignore/untracked safety; never use the checkout itself, `.git` or an ancestor
-of the project. Normal workflow conventions stay project-local. No auto-ignore,
-global fallback, remote-based merging or automatic legacy-store migration.
+not global. Dedicated custom recovery roots for record operations require explicit
+selection and normal path/ignore/untracked safety; never use the checkout itself,
+`.git` or an ancestor of the project. No auto-ignore, global fallback or remote-based
+merging. Read-only default access uses legacy-only checkout-local `.agent-state`
+with a warning and no mutation; mixed JSON stores block reads until prepared.
+For authorized pickup with legacy data, the method runs `prepare --project P` as
+an internal helper step. It migrates safe entries by hardlink without overwriting
+destinations; unknown entries, conflicts and busy locks are preserved and reported.
+POSIX default access uses a directory flock; never unlink existing lock files,
+and the old lock sentinel may remain. Explicit
+`--state-root` selects an isolated diagnostic store, not migration; installation
+never scans for legacy stores.
 
 Before relying on recovery across host-managed worktree cleanup, verify both
 retention and actual pickup. If either is unverified, keep the checkout until
 work finishes or continuation is durably preserved outside it. A handoff
-exported in a linked worktree lives in that worktree's recovery store (`.agent-state`
-by default or another safe custom `--state-root` inside the same checkout) and
+exported in a linked worktree lives in that worktree's `.tmp/handoffs` and
 disappears with it; the export reports this so the worktree is not deleted while
 that handoff is the only durable copy (reading it into a session alone is not
 durable). Do not silently relocate or merge existing stores.
@@ -257,7 +264,7 @@ An outer checkout's ignore rules do not authorize a nested worktree's store.
 Git metadata, links, tracked entries or command failures fail closed. This is
 ordinary filesystem safety, not a race-proof boundary or protection from later
 intentional force-add. Preserve bounded records, revision checks, locks,
-interrupted-write behavior, explicit ambiguity and terminal-record retention.
+interrupted-write behavior, explicit ambiguity and immutable terminal records.
 Project-memory/profile defaults remain global pointer/profile caches, not recovery.
 An explicit legacy `--state-root` is diagnostic selection, not an import operation.
 Cache roots remain outside the whole protected target checkout (or explicit
@@ -268,29 +275,30 @@ does not alter global cache defaults or distinguish CLI from environment paths.
 All controllable verification temp outputs use one reserved source-local scratch
 run; independent target fixtures are valid nested Git repositories.
 
-Recovery commands resolve roots after parsing: `create`, `current` and
-`export-handoff` require `--project`, even when `--state-root` is supplied;
-other commands require explicit `--project` or `--state-root`. No cwd default.
-Both arguments, when supplied, are validated. Identity-link
+Recovery commands resolve roots after parsing: `create` and `current` require
+`--project`, even when `--state-root` is supplied. `export-handoff` accepts only
+`--project PATH`. Other commands require explicit `--project` or `--state-root`.
+No cwd default. Both record-command arguments, when supplied, are validated. Identity-link
 preview/rejected apply preserve core/extension bytes; authorized associations
 are locked and same-store, never record moves.
 
-Explicit handoffs use `<recovery-root>/handoffs/<unique-work-id>.md`, at most
-32 KiB of nonempty UTF-8 Markdown each, with exclusive creation of the final
-path and no overwrite. The PAH method requires the selected installed
-work-governance `scripts/private_work_state.py export-handoff` helper, receiving
-the content on stdin. Reuse an existing record ID or reference only after
-verifying that it represents the same pending task and applies to the current
-workspace under the recovery lookup rules. Pass that ID with `--id`; without a
-verified match omit `--id` and unrelated record references, and the helper
-generates a fresh collision-resistant ID. Export performs root safety preflight
-without locking, pruning, recovering or mutating JSON task records. When the
-record's earlier handoff file still exists, it belongs to the same work: delete
-it only when it is known to be picked up and the record carries its content;
-otherwise, or when unsure, omit `--id` and cite the record ID in the new body. The handoff method is self-contained for export and pickup.
+Records and extensions use `records/*.json` and `extensions/*.json` under the
+recovery root. Explicit handoffs use `<checkout>/.tmp/handoffs/<uuid>.md`: nonblank UTF-8
+without NUL, at most 32 KiB, with exclusive final-path creation and exact payload
+bytes. The installed work-governance `scripts/private_work_state.py export-handoff
+--project PATH` receives content on stdin and always generates an independent UUID;
+it accepts neither `--id` nor `--state-root`. Export preflights root safety without
+creating or mutating JSON task records. Look up `current --project PATH` without
+`--goal`, or use `current --id` for a known ID. If ambiguous, compare summaries and
+recheck a uniquely matching goal, scope and next action in the same workspace via
+`--id`; otherwise associate no record. Put a verified record ID and any custom
+record `--state-root` in the body only, for pickup lookup. After successful export,
+retire only a known consumed superseded handoff. Include the exact handoff path,
+installed handoff method pointer, agreement, reasons, evidence, permissions and next
+action so pickup is self-contained.
 
 If the helper or recovery lookup is missing or denied, or the destination is
-unsafe or occupied by anything other than that work's own consumed handoff,
+unsafe or the generated destination is occupied,
 stop and report the concrete blocker. Preserve existing
 handoffs and records; never substitute Claude Write/Edit, arbitrary shell
 redirection to the target, replacement rename or another unsafe fallback. A native equivalent
@@ -305,9 +313,16 @@ scratch and are referenced; retain still-needed artifacts. Missing references ar
 evidence gaps, not license to invent prior decisions. Pending handoffs survive
 scratch cleanup and arbitrary handoff files are not swept by JSON pruning.
 On pickup, a referenced recovery record is checked with `current --id` (passing
-the recorded `--state-root` when non-default) and kept current. The handoff is owned by the continued work and is deleted when that work
-finishes, or earlier once the referenced record carries its content, never
-while only a session holds it; a read-only pickup deletes nothing.
+the recorded `--state-root` when non-default) and kept current. The caller removes
+the spent Markdown only after completion and when no longer needed; `pah-cleanup`
+is the scoped fallback. Only `tidy --project P` or locked retirement removes
+empty recovery directories. Never unlink `.store.lock`. Snapshot export and targeted
+prune never migrate other work. Scope a legacy or custom prune with `--state-root`.
+After a name collision look for `legacy-<original-name>.md` before the ordinary
+basename and verify identity. Pass any configured record root on every lookup.
+A read-only pickup deletes nothing. Terminal records are immutable; only targeted
+`prune --project P --id ID --expected-revision N` removes them immediately. Bare
+`prune` reconciles interrupted work only; it performs no age sweep.
 
 
 ### Complete implementation and proportionate safeguards
@@ -844,7 +859,7 @@ current catalog and override saved choices.
 
 Without saved selection, all five installers include the full catalog on fresh
 install, Codex, OMP, AGY, and Pi do so on schema-1 upgrade, and Claude Code
-preserves saved exclusions during its separate 0.9.16 manual-baseline takeover. Harness `matt-handoff` and `pah-implement` use
+preserves saved exclusions during its separate 0.9.16 manual-baseline takeover. Harness `pah-handoff` and `pah-implement` use
 distinct names to preserve native `/handoff` and bundled `/implement`; no aliases
 claim those native names. Confirmed analogous provider collisions use distinct
 harness names rather than overwriting or disabling native capabilities.

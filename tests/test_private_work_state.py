@@ -33,8 +33,9 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.project = self.base / "project"
         self.project.mkdir()
         self.git(self.project, "init", "--quiet")
-        (self.project / ".gitignore").write_text("/.agent-state/\n", encoding="utf-8")
+        (self.project / ".gitignore").write_text("/.agent-state/\n/.tmp/handoffs/\n", encoding="utf-8")
         self.root = self.project / ".agent-state"
+        self.default_root = self.project / ".tmp" / "handoffs"
         self.now = datetime(2026, 9, 3, 12, 0, tzinfo=UTC)
 
     @staticmethod
@@ -164,15 +165,17 @@ class PrivateWorkStateTests(unittest.TestCase):
                         loaded = private_work_state.load_record(actual_root, record_id)
                         self.assertEqual(status, loaded["status"])
                         self.assertEqual(terminal["revision"], loaded["revision"])
-                    terminal_ids.append(record_id)
+                    terminal_ids.append((record_id, terminal["revision"]))
                     self.assertFalse(unchecked_root.exists())
 
             with private_work_state.state_lock(supplied_root):
-                removed = private_work_state.prune_completed(
-                    supplied_root, now=self.now + timedelta(days=8)
-                )
-            self.assertCountEqual(terminal_ids, removed)
-            for record_id in terminal_ids:
+                self.assertEqual([], private_work_state.prune_completed(supplied_root))
+                removed = [removed_id for record_id, revision in terminal_ids
+                           for removed_id in private_work_state.prune_completed(
+                               supplied_root, record_id=record_id, expected_revision=revision
+                           )]
+            self.assertCountEqual([record_id for record_id, _ in terminal_ids], removed)
+            for record_id, _ in terminal_ids:
                 self.assertFalse(private_work_state._record_path(actual_root, record_id).exists())
                 self.assertFalse(private_work_state._extension_path(actual_root, record_id).exists())
             self.assertEqual([], private_work_state.list_records(actual_root))
@@ -196,6 +199,23 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.assertEqual(2, writer.returncode)
         self.assertIn("busy", writer.stderr.lower())
         # Read commands never take the write lock, so a writer does not block them.
+        self.assertEqual(0, reader.returncode)
+
+    def test_default_cli_honors_existing_store_lock(self) -> None:
+        self.default_root.mkdir(parents=True)
+        (self.default_root / ".store.lock").touch()
+        with private_work_state.state_lock(self.default_root):
+            self.assertTrue((self.default_root / ".store.lock").is_file())
+            writer = subprocess.run(
+                [sys.executable, "-B", str(HELPER), "prune", "--project", str(self.project)],
+                capture_output=True, text=True, check=False,
+            )
+            reader = subprocess.run(
+                [sys.executable, "-B", str(HELPER), "list", "--project", str(self.project)],
+                capture_output=True, text=True, check=False,
+            )
+        self.assertEqual(2, writer.returncode)
+        self.assertIn("busy", writer.stderr.lower())
         self.assertEqual(0, reader.returncode)
 
     def test_process_lock_refuses_a_dangling_link_and_a_non_file(self) -> None:
@@ -502,25 +522,49 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.assertEqual([], active["blockers"])
         self.assertEqual(["check B passed"], active["evidence"])
 
-    def test_completed_records_are_immutable_and_pruned_after_seven_days(self) -> None:
+    def test_terminal_records_require_targeted_revision_checked_prune(self) -> None:
         record = self.create()
+        other = self.create(goal="Other terminal record")
+        active = self.create(goal="Still active")
         completed = private_work_state.complete_record(
-            self.root,
-            record["id"],
-            evidence=["all checks passed"],
-            expected_revision=record["revision"],
-            now=self.now,
+            self.root, record["id"], evidence=["all checks passed"],
+            expected_revision=record["revision"], now=self.now,
         )
-
-        self.assertEqual("completed", completed["status"])
+        cancelled = private_work_state.cancel_record(
+            self.root, other["id"], expected_revision=other["revision"], now=self.now,
+        )
         with self.assertRaisesRegex(private_work_state.StateError, "immutable"):
             private_work_state.update_record(self.root, record["id"], next_action="change")
-        self.assertEqual([], private_work_state.prune_completed(self.root, now=self.now + timedelta(days=6)))
-        self.assertEqual(
-            [record["id"]],
-            private_work_state.prune_completed(self.root, now=self.now + timedelta(days=7)),
+        self.assertEqual([], private_work_state.prune_completed(self.root))
+        for record_id, revision in ((record["id"], completed["revision"] - 1),
+                                    (active["id"], active["revision"])):
+            with self.subTest(record_id=record_id), self.assertRaises(private_work_state.StateError):
+                private_work_state.prune_completed(
+                    self.root, record_id=record_id, expected_revision=revision
+                )
+        for record_id in (record["id"], other["id"], active["id"]):
+            self.assertTrue(private_work_state._record_path(self.root, record_id).exists())
+        self.assertEqual([record["id"]], private_work_state.prune_completed(
+            self.root, record_id=record["id"], expected_revision=completed["revision"]
+        ))
+        self.assertFalse(private_work_state._record_path(self.root, record["id"]).exists())
+        self.assertFalse(private_work_state._extension_path(self.root, record["id"]).exists())
+        self.assertEqual(cancelled["revision"], private_work_state.load_record(self.root, other["id"])["revision"])
+        self.assertEqual(active["revision"], private_work_state.load_record(self.root, active["id"])["revision"])
+
+    def test_targeted_prune_requires_both_id_and_revision(self) -> None:
+        record = self.create()
+        terminal = private_work_state.cancel_record(
+            self.root, record["id"], expected_revision=record["revision"], now=self.now,
         )
-        self.assertFalse((self.root / "records" / f"{record['id']}.json").exists())
+        for arguments in (("--id", record["id"]), ("--expected-revision", str(terminal["revision"]))):
+            with self.subTest(arguments=arguments):
+                result = subprocess.run(
+                    [sys.executable, "-B", str(HELPER), "prune", "--state-root", str(self.root), *arguments],
+                    capture_output=True, text=True, check=False,
+                )
+                self.assertNotEqual(0, result.returncode)
+                self.assertTrue(private_work_state._record_path(self.root, record["id"]).exists())
 
     def test_read_only_commands_never_delete_records(self) -> None:
         record = self.create()
@@ -545,7 +589,7 @@ class PrivateWorkStateTests(unittest.TestCase):
                     )
         self.assertTrue((self.root / "records" / f"{record['id']}.json").exists())
 
-    def test_mutating_commands_apply_retention(self) -> None:
+    def test_mutating_commands_do_not_sweep_terminal_records(self) -> None:
         record = self.create()
         private_work_state.complete_record(
             self.root,
@@ -573,7 +617,7 @@ class PrivateWorkStateTests(unittest.TestCase):
                     ]
                 )
         self.assertEqual(0, code)
-        self.assertFalse((self.root / "records" / f"{record['id']}.json").exists())
+        self.assertTrue((self.root / "records" / f"{record['id']}.json").exists())
 
     def test_limits_reject_unbounded_or_duplicate_content(self) -> None:
         with self.assertRaisesRegex(private_work_state.StateError, "goal exceeds"):
@@ -853,9 +897,9 @@ class PrivateWorkStateTests(unittest.TestCase):
             "PERSONAL_AGENT_HARNESS_HOME": str(self.base / "harness-home"),
             "XDG_STATE_HOME": str(self.base / "xdg"),
         }):
-            self.assertEqual(self.root, private_work_state.default_state_root(self.project))
-            self.assertEqual(self.root, private_work_state.default_state_root(module))
-        self.assertFalse(self.root.exists())
+            self.assertEqual(self.default_root, private_work_state.default_state_root(self.project))
+            self.assertEqual(self.default_root, private_work_state.default_state_root(module))
+        self.assertFalse(self.default_root.exists())
 
     def test_default_root_non_git_unit_branch_uses_explicit_project(self) -> None:
         # A real directory under source-local scratch inherits the source Git repo.
@@ -863,15 +907,262 @@ class PrivateWorkStateTests(unittest.TestCase):
         with mock.patch.object(identity, "git_toplevel", return_value=None), mock.patch.object(
             identity, "git_text", return_value=None
         ):
-            self.assertEqual(self.root, private_work_state.default_state_root(self.project))
+            self.assertEqual(self.default_root, private_work_state.default_state_root(self.project))
 
     def test_linked_worktree_has_its_own_default_root(self) -> None:
         self.git(self.project, "-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
                  "commit", "--quiet", "--allow-empty", "-m", "fixture")
         checkout = self.base / "worktree"
         self.git(self.project, "worktree", "add", "--quiet", "-b", "fixture-worktree", str(checkout))
-        self.assertEqual(checkout / ".agent-state", private_work_state.default_state_root(checkout))
-        self.assertNotEqual(self.root, private_work_state.default_state_root(checkout))
+        self.assertEqual(checkout / ".tmp" / "handoffs", private_work_state.default_state_root(checkout))
+        self.assertNotEqual(self.default_root, private_work_state.default_state_root(checkout))
+
+    def test_legacy_reads_and_mixed_store_migration(self) -> None:
+        record = self.create()
+        source = self.root / "records" / f"{record['id']}.json"
+        before = source.read_bytes()
+        with redirect_stderr(io.StringIO()) as warnings:
+            self.assertEqual(self.root, private_work_state.prepare_default_store(self.project, read_only=True))
+        self.assertIn("Legacy", warnings.getvalue())
+        self.assertFalse(self.default_root.exists())
+        other = private_work_state.create_record(self.default_root, project=self.project,
+            goal="Independent", scope="local", next_action="Resume")
+        with redirect_stderr(io.StringIO()), self.assertRaisesRegex(private_work_state.StateError, "Mixed"):
+            private_work_state.prepare_default_store(self.project, read_only=True)
+        self.assertEqual(before, source.read_bytes())
+        with private_work_state.state_lock(self.root), self.assertRaisesRegex(private_work_state.StateError, "busy"):
+            private_work_state.prepare_default_store(self.project)
+        with private_work_state.state_lock(self.default_root), self.assertRaisesRegex(private_work_state.StateError, "busy"):
+            private_work_state.prepare_default_store(self.project)
+        sentinel = (self.root / ".store.lock").stat()
+        for store, key in ((self.root, "a"), (self.default_root, "b")):
+            (store / "identity-links.json").write_text(json.dumps({key * 24: "c" * 24}))
+        with redirect_stderr(io.StringIO()):
+            root = private_work_state.prepare_default_store(self.project)
+        self.assertTrue(os.path.samestat(sentinel, (self.root / ".store.lock").stat()))
+        self.assertEqual({"a" * 24: "c" * 24, "b" * 24: "c" * 24},
+                         json.loads((root / "identity-links.json").read_text()))
+        self.assertEqual(before, (root / "records" / source.name).read_bytes())
+        self.assertFalse(source.exists())
+        self.assertEqual({record['id'], other['id']}, {r['id'] for r in private_work_state.list_records(root)})
+
+    def test_conflict_and_interrupted_record_publication(self) -> None:
+        record = self.create()
+        expected = private_work_state.load_record(self.root, record["id"], persist=False)
+        source = self.root / "records" / f"{record['id']}.json"
+        dest = self.default_root / "records" / source.name
+        dest.parent.mkdir(parents=True)
+        dest.write_bytes(b"conflicting data")
+        with self.assertRaisesRegex(private_work_state.StateError, "Conflicting"):
+            private_work_state.prepare_default_store(self.project)
+        self.assertEqual(b"conflicting data", dest.read_bytes())
+        dest.unlink()
+        with mock.patch.object(private_work_state, "MAX_STORE_BYTES", 1), self.assertRaisesRegex(
+                private_work_state.StateError, "exceeds"):
+            private_work_state.prepare_default_store(self.project)
+        link = os.link
+
+        def interrupt(src, dst):
+            if dst == dest:
+                raise OSError("interrupted")
+            link(src, dst)
+
+        with mock.patch.object(os, "link", interrupt), self.assertRaisesRegex(OSError, "interrupted"):
+            private_work_state.prepare_default_store(self.project)
+        self.assertTrue(source.exists())
+        self.assertFalse(dest.exists())
+        with redirect_stderr(io.StringIO()):
+            private_work_state.prepare_default_store(self.project)
+        self.assertEqual(expected, private_work_state.load_record(self.default_root, record["id"]))
+
+    def test_legacy_commit_recovery_and_unknown_preservation(self) -> None:
+        record = self.create()
+        expected = private_work_state.load_record(self.root, record["id"], persist=False)
+        marker = self.root / "staging" / f"{record['id']}.commit"
+        marker.write_text("1")
+        core = self.root / "records" / f"{record['id']}.json"
+        core.rename(marker.with_suffix(".core"))
+        unknown = self.root / "personal.txt"
+        unknown.write_bytes(b"keep")
+        with redirect_stderr(io.StringIO()) as warnings:
+            root = private_work_state.prepare_default_store(self.project)
+        self.assertEqual(b"keep", unknown.read_bytes())
+        self.assertIn(unknown.name, warnings.getvalue())
+        self.assertEqual(expected, private_work_state.load_record(root, record["id"]))
+
+    def test_legacy_markdown_migrates_on_prepare_and_rejects_unsafe_storage(self) -> None:
+        source = self.root / "handoffs" / ("a" * 32 + ".md")
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"old")
+        (self.project / ".gitignore").write_text("/.agent-state/\n")
+        self.assert_handoff_error(self.run_handoff(b"new", "--project", str(self.project)), "ignored")
+        self.assertEqual(b"old", source.read_bytes())
+        (self.project / ".gitignore").write_text("/.agent-state/\n/.tmp/\n")
+        result = self.run_handoff(b"new", "--project", str(self.project))
+        self.assertEqual(0, result.returncode, result.stderr)
+        self.assertTrue(source.exists())
+        with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+            self.assertEqual(0, private_work_state.main(["prepare", "--project", str(self.project)]))
+        self.assertEqual(b"old", (self.default_root / source.name).read_bytes())
+        self.assertEqual(b"new", Path(json.loads(result.stdout)["result"]["path"]).read_bytes())
+        self.assertFalse(self.root.exists())
+
+    @unittest.skipUnless(os.name == "posix", "POSIX open descriptor semantics")
+    def test_markdown_collision_and_interrupted_unlink_preserve_open_writer(self) -> None:
+        source = self.root / "handoffs" / ("b" * 32 + ".md")
+        source.parent.mkdir(parents=True)
+        self.default_root.mkdir(parents=True)
+        occupied = self.default_root / source.name
+        occupied.write_bytes(b"keep")
+        with source.open("wb", buffering=0) as writer, redirect_stderr(io.StringIO()) as messages:
+            writer.write(b"start")
+            with mock.patch.object(Path, "unlink", side_effect=OSError("interrupted")), self.assertRaises(OSError):
+                private_work_state.prepare_default_store(self.project)
+            private_work_state.prepare_default_store(self.project)
+            writer.write(b" end")
+        self.assertEqual(b"keep", occupied.read_bytes())
+        migrated, = set(self.default_root.glob("*.md")) - {occupied}
+        self.assertEqual(b"start end", migrated.read_bytes())
+        self.assertEqual("legacy-" + source.name, migrated.name)
+        self.assertIn(str(migrated), messages.getvalue())
+        self.assertFalse(self.root.exists())
+
+    @unittest.skipUnless(os.name == "posix", "POSIX directory locking")
+    def test_delayed_writer_cannot_use_retired_directory_lock(self) -> None:
+        self.default_root.mkdir(parents=True)
+        descriptor = os.open(self.default_root, os.O_RDONLY | os.O_DIRECTORY)
+        self.default_root.rmdir()
+        self.default_root.mkdir()
+        with private_work_state.state_lock(self.default_root):
+            with mock.patch.object(os, "open", return_value=descriptor), self.assertRaisesRegex(
+                    private_work_state.StateError, "changed"):
+                with private_work_state._store_mutex(self.default_root):
+                    self.fail("A descriptor from a retired directory must not admit another writer")
+
+    def test_read_rejects_migration_between_selection_and_lookup(self) -> None:
+        self.create()
+        resolve = private_work_state.resolve_current
+
+        def migrate_before_lookup(*args, **kwargs):
+            private_work_state.prepare_default_store(self.project)
+            return resolve(*args, **kwargs)
+
+        with (mock.patch.object(private_work_state, "resolve_current", migrate_before_lookup),
+              redirect_stderr(io.StringIO()) as error, redirect_stdout(io.StringIO()) as output):
+            self.assertEqual(2, private_work_state.main(["current", "--project", str(self.project)]))
+        self.assertIn("changed during lookup", error.getvalue())
+        self.assertEqual("", output.getvalue())
+        (self.project / ".gitignore").write_text("/.tmp/\n")
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(0, private_work_state.main(["current", "--project", str(self.project)]))
+        self.assertEqual("current", json.loads(output.getvalue())["result"]["outcome"])
+        self.assertTrue((self.root / ".store.lock").is_file())
+
+    def test_export_and_targeted_prune_leave_unrelated_legacy_data_in_place(self) -> None:
+        record = self.create()
+        old = self.root / "records" / f"{record['id']}.json"
+        before = old.read_bytes()
+        result = self.run_handoff(b"other task", "--project", str(self.project))
+        self.assertEqual(0, result.returncode, result.stderr)
+        with redirect_stderr(io.StringIO()):
+            self.assertEqual(2, private_work_state.main(["prune", "--project", str(self.project),
+                "--id", record["id"], "--expected-revision", "1"]))
+        self.assertEqual(before, old.read_bytes())
+        self.assertFalse((self.default_root / "records").exists())
+
+    def test_interrupted_retirement_recovers_only_the_selected_pair(self) -> None:
+        self.recover_retirement(targeted=False)
+
+    def test_interrupted_retirement_accepts_matching_targeted_retry(self) -> None:
+        self.recover_retirement(targeted=True)
+
+    def recover_retirement(self, *, targeted: bool) -> None:
+        record = self.create()
+        active = self.create(goal="Unrelated")
+        terminal = private_work_state.cancel_record(self.root, record["id"], expected_revision=1)
+        extension = private_work_state._extension_path(self.root, record["id"])
+        unlink = Path.unlink
+
+        def interrupt(path, *args, **kwargs):
+            if path == extension:
+                raise OSError("interrupted")
+            return unlink(path, *args, **kwargs)
+
+        with (private_work_state.state_lock(self.root), mock.patch.object(Path, "unlink", interrupt),
+              self.assertRaisesRegex(OSError, "interrupted")):
+            private_work_state.prune_completed(self.root, record_id=record["id"], expected_revision=terminal["revision"])
+        self.assertTrue(extension.exists())
+        self.assertTrue(private_work_state._unfinished_writes(self.root))
+        command = ["prune", "--state-root", str(self.root)]
+        if targeted:
+            command.extend(["--id", record["id"], "--expected-revision"])
+            with redirect_stderr(io.StringIO()):
+                self.assertEqual(2, private_work_state.main([*command, "1"]))
+            self.assertTrue(extension.exists())
+            command.append(str(terminal["revision"]))
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(0, private_work_state.main(command))
+        if targeted:
+            self.assertEqual([record["id"]], json.loads(output.getvalue())["result"]["removed"])
+        self.assertFalse(extension.exists())
+        self.assertFalse(private_work_state._unfinished_writes(self.root))
+        self.assertEqual([active["id"]], [r["id"] for r in private_work_state.list_records(self.root)])
+
+    def test_collision_retry_after_independent_target_was_consumed(self) -> None:
+        source = self.root / "handoffs" / ("e" * 32 + ".md")
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"pending")
+        self.default_root.mkdir(parents=True)
+        alternate = self.default_root / ("legacy-" + source.name)
+        os.link(source, alternate)
+        with redirect_stderr(io.StringIO()):
+            private_work_state.prepare_default_store(self.project)
+        self.assertEqual([alternate], list(self.default_root.glob("*.md")))
+        self.assertEqual(b"pending", alternate.read_bytes())
+        self.assertFalse(source.exists())
+
+    def test_first_file_mutex_acquisition_survives_sentinel_free_retirement(self) -> None:
+        lock = self.default_root / ".store.lock"
+        real_open = Path.open
+        retired = False
+
+        def retire_once(path, *args, **kwargs):
+            nonlocal retired
+            if path == lock and not retired:
+                self.default_root.rmdir()
+                retired = True
+            return real_open(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "open", retire_once), private_work_state._file_mutex(self.default_root):
+            self.assertTrue(retired)
+            self.assertTrue(lock.is_file())
+            with self.assertRaisesRegex(private_work_state.StateError, "busy"):
+                with private_work_state._file_mutex(self.default_root):
+                    self.fail("acquired the same file lock twice")
+        self.assertTrue(lock.is_file())
+
+    @unittest.skipUnless(os.name == "posix", "POSIX directory retirement")
+    def test_tidy_excludes_writers_and_export_survives_retirement(self) -> None:
+        with private_work_state.state_lock(self.default_root):
+            with self.assertRaisesRegex(private_work_state.StateError, "busy"):
+                private_work_state.tidy_store(self.project)
+            self.assertTrue(self.default_root.exists())
+        real_open = os.open
+        retired = False
+
+        def retire_before_open(path, flags, *args, **kwargs):
+            nonlocal retired
+            if flags & os.O_EXCL and not retired:
+                retired = True
+                private_work_state.tidy_store(self.project)
+                self.assertFalse(self.default_root.exists())
+            return real_open(path, flags, *args, **kwargs)
+
+        with mock.patch.object(os, "open", retire_before_open):
+            result = private_work_state.export_handoff(self.project, b"keep")
+        self.assertTrue(retired)
+        private_work_state.tidy_store(self.project)
+        self.assertEqual(b"keep", Path(result["path"]).read_bytes())
 
     def test_default_cli_reads_are_absent_without_creating_any_store(self) -> None:
         before = sorted(path.relative_to(self.project) for path in self.project.rglob("*"))
@@ -897,7 +1188,9 @@ class PrivateWorkStateTests(unittest.TestCase):
 
         record = run("create", "--project", str(self.project), "--goal", "CLI default",
                      "--scope", "local", "--next-action", "Continue")
-        self.assertTrue((self.root / "records" / f"{record['id']}.json").is_file())
+        self.assertTrue((self.default_root / "records" / f"{record['id']}.json").is_file())
+        if os.name == "posix":
+            self.assertFalse((self.default_root / ".store.lock").exists())
         module = self.project / "module"
         module.mkdir()
         listing = run("list", "--project", str(module))
@@ -907,8 +1200,13 @@ class PrivateWorkStateTests(unittest.TestCase):
         updated = run("update", record["id"], "--project", str(self.project),
                       "--expected-revision", "1", "--next-action", "Updated")
         self.assertEqual(2, updated["revision"])
-        run("cancel", record["id"], "--project", str(self.project), "--expected-revision", "2")
+        terminal = run("cancel", record["id"], "--project", str(self.project), "--expected-revision", "2")
         run("prune", "--project", str(self.project))
+        self.assertTrue((self.default_root / "records" / f"{record['id']}.json").exists())
+        result = run("prune", "--project", str(self.project), "--id", record["id"],
+                     "--expected-revision", str(terminal["revision"]))
+        self.assertEqual([record["id"]], result["removed"])
+        self.assertFalse((self.default_root / "records" / f"{record['id']}.json").exists())
 
     def run_handoff(self, payload: bytes, *arguments: str) -> subprocess.CompletedProcess[bytes]:
         return subprocess.run(
@@ -928,35 +1226,29 @@ class PrivateWorkStateTests(unittest.TestCase):
 
     def recovery_snapshot(self) -> dict[str, bytes | None]:
         return {
-            str(path.relative_to(self.root)): path.read_bytes() if path.is_file() else None
-            for path in self.root.rglob("*")
-            if path.relative_to(self.root).parts[0] not in ("handoffs", ".store.lock")
+            str(path.relative_to(self.default_root)): path.read_bytes() if path.is_file() else None
+            for path in self.default_root.rglob("*")
+            if path.suffix != ".md" and path.name != ".store.lock"
         }
 
     def test_export_handoff_preserves_exact_utf8_boundary_and_recovery_state(self) -> None:
-        old = self.create()
-        private_work_state.complete_record(
-            self.root, old["id"], evidence=["Finished"],
-            expected_revision=old["revision"], now=self.now,
+        record = private_work_state.create_record(
+            self.default_root, project=self.project, goal="Export current work",
+            scope="Recovery", next_action="Continue", now=self.now,
         )
-        record = self.create(goal="Export current work")
         payload = b"# " + "é".encode("utf-8") * 16383
         self.assertEqual(32768, len(payload))
-
-        with private_work_state.state_lock(self.root):
-            before = self.recovery_snapshot()
-            result = self.run_handoff(
-                payload, "--project", str(self.project), "--state-root", str(self.root),
-                "--id", record["id"],
-            )
-            self.assertEqual(0, result.returncode, result.stderr)
-            expected = self.root.resolve() / "handoffs" / f"{record['id']}.md"
-            self.assertEqual(
-                {"result": {"id": record["id"], "path": str(expected)}, "pruned": []},
-                json.loads(result.stdout),
-            )
-            self.assertEqual(payload, expected.read_bytes())
-            self.assertEqual(before, self.recovery_snapshot())
+        before = self.recovery_snapshot()
+        result = self.run_handoff(payload, "--project", str(self.project))
+        self.assertEqual(0, result.returncode, result.stderr)
+        output = json.loads(result.stdout)
+        handoff_id = output["result"]["id"]
+        self.assertRegex(handoff_id, r"^[0-9a-f]{32}$")
+        self.assertNotEqual(record["id"], handoff_id)
+        expected = self.default_root.resolve() / f"{handoff_id}.md"
+        self.assertEqual({"result": {"id": handoff_id, "path": str(expected)}, "pruned": []}, output)
+        self.assertEqual(payload, expected.read_bytes())
+        self.assertEqual(before, self.recovery_snapshot())
 
     def test_export_handoff_defaults_to_checkout_root_and_generates_fresh_ids(self) -> None:
         module = self.project / "services" / "api"
@@ -967,139 +1259,134 @@ class PrivateWorkStateTests(unittest.TestCase):
             self.assertEqual(0, result.returncode, result.stderr)
             output = json.loads(result.stdout)
             self.assertEqual([], output["pruned"])
-            self.assertEqual({"id", "path"}, set(output["result"]))
-            record_id = output["result"]["id"]
-            self.assertRegex(record_id, r"^[0-9a-f]{32}$")
-            expected = self.root.resolve() / "handoffs" / f"{record_id}.md"
+            handoff_id = output["result"]["id"]
+            self.assertRegex(handoff_id, r"^[0-9a-f]{32}$")
+            expected = self.default_root.resolve() / f"{handoff_id}.md"
             self.assertEqual(str(expected), output["result"]["path"])
             self.assertEqual(payload, expected.read_bytes())
-            results.append(record_id)
+            results.append(handoff_id)
         self.assertNotEqual(*results)
-        self.assertFalse((module / ".agent-state").exists())
+        self.assertFalse((module / ".tmp").exists())
 
     def test_export_handoff_reports_non_ascii_path_with_ascii_stdout(self) -> None:
-        custom = self.project / "réservé"
-        (self.project / ".gitignore").write_text(
-            "/.agent-state/\n/réservé/\n", encoding="utf-8"
-        )
+        project = self.base / "réservé"
+        project.mkdir()
+        self.git(project, "init", "--quiet")
+        (project / ".gitignore").write_text("/.tmp/handoffs/\n", encoding="utf-8")
         payload = "# Handoff\nRésumé\n".encode("utf-8")
         result = subprocess.run(
-            [sys.executable, "-B", str(HELPER), "export-handoff",
-             "--project", str(self.project), "--state-root", str(custom)],
-            input=payload,
-            capture_output=True,
-            check=False,
+            [sys.executable, "-B", str(HELPER), "export-handoff", "--project", str(project)],
+            input=payload, capture_output=True, check=False,
             env={**os.environ, "PYTHONIOENCODING": "ascii", "PYTHONUTF8": "0"},
         )
         self.assertEqual(0, result.returncode, result.stderr)
         output = json.loads(result.stdout)
-        record_id = output["result"]["id"]
-        self.assertRegex(record_id, r"^[0-9a-f]{32}$")
-        destination = custom.resolve() / "handoffs" / f"{record_id}.md"
-        self.assertEqual(
-            {"result": {"id": record_id, "path": str(destination)}, "pruned": []}, output
-        )
+        handoff_id = output["result"]["id"]
+        destination = project.resolve() / ".tmp" / "handoffs" / f"{handoff_id}.md"
+        self.assertEqual(str(destination), output["result"]["path"])
         self.assertEqual(payload, destination.read_bytes())
 
-    def test_export_handoff_occupied_path_never_clobbers_or_falls_back(self) -> None:
-        record = self.create()
-        destination = self.root / "handoffs" / f"{record['id']}.md"
-        destination.parent.mkdir()
+    def test_export_handoff_collision_never_clobbers_or_falls_back(self) -> None:
+        self.default_root.mkdir(parents=True)
+        handoff_id = "0123456789abcdef0123456789abcdef"
+        destination = self.default_root / f"{handoff_id}.md"
         destination.write_bytes(b"existing handoff\n")
-        before = self.recovery_snapshot()
-
-        result = self.run_handoff(
-            b"replacement\n", "--project", str(self.project),
-            "--state-root", str(self.root), "--id", record["id"],
-        )
-
-        self.assert_handoff_error(result, r"exist|already|occup")
+        with mock.patch.object(private_work_state.uuid, "uuid4") as generate:
+            generate.return_value.hex = handoff_id
+            with self.assertRaisesRegex(private_work_state.StateError, "exist|already|occup"):
+                private_work_state.export_handoff(self.project, b"replacement\n")
         self.assertEqual(b"existing handoff\n", destination.read_bytes())
         self.assertEqual([destination], list(destination.parent.iterdir()))
-        self.assertEqual(before, self.recovery_snapshot())
 
     def test_export_handoff_rejects_invalid_input_before_writing(self) -> None:
         cases = (
             (b"", r"empty|nonempty|content|input"),
+            (b" \n\t", r"empty|blank|content|input"),
+            (b"# contains\x00nul", r"nul|zero|content|input"),
             (b"# invalid utf-8: \xff", r"utf|encod"),
             (b"# " + "é".encode("utf-8") * 16383 + b"x", r"32768|32.?ki?b|size|large|limit|exceed"),
         )
         for payload, reason in cases:
-            with self.subTest(payload_size=len(payload), reason=reason):
+            with self.subTest(payload=payload[:30], reason=reason):
                 result = self.run_handoff(payload, "--project", str(self.project))
                 self.assert_handoff_error(result, reason)
-                self.assertFalse(self.root.exists())
+                self.assertFalse(self.default_root.exists())
 
-    def test_export_handoff_accepts_ignored_custom_root_inside_checkout(self) -> None:
-        custom = self.project / "private-export"
-        (self.project / ".gitignore").write_text(
-            "/.agent-state/\n/private-export/\n", encoding="utf-8"
-        )
-        payload = b"# Custom location\n"
-        result = self.run_handoff(
-            payload, "--project", str(self.project), "--state-root", str(custom),
-        )
-        self.assertEqual(0, result.returncode, result.stderr)
-        output = json.loads(result.stdout)
-        record_id = output["result"]["id"]
-        self.assertRegex(record_id, r"^[0-9a-f]{32}$")
-        destination = custom.resolve() / "handoffs" / f"{record_id}.md"
-        self.assertEqual(
-            {"result": {"id": record_id, "path": str(destination)}, "pruned": []}, output
-        )
-        self.assertEqual(payload, destination.read_bytes())
-        self.assertFalse(self.root.exists())
+    def test_export_handoff_rejects_removed_options(self) -> None:
+        for arguments in (("--id", "20260903T120000Z-12345678"),
+                          ("--state-root", str(self.root))):
+            with self.subTest(arguments=arguments):
+                result = self.run_handoff(b"# handoff\n", "--project", str(self.project), *arguments)
+                self.assertNotEqual(0, result.returncode)
+                self.assertEqual(b"", result.stdout)
+                self.assertIn(b"unrecognized arguments", result.stderr)
+                self.assertFalse(self.default_root.exists())
 
-    def test_export_handoff_rejects_unsafe_custom_roots_without_writes(self) -> None:
-        outside = self.base / "outside"
-        unignored = self.project / "unignored"
-        linked = self.project / "linked-state"
-        target = self.base / "link-target"
+    def test_export_handoff_rejects_unignored_or_tracked_default(self) -> None:
+        (self.project / ".gitignore").write_text("", encoding="utf-8")
+        result = self.run_handoff(b"# handoff\n", "--project", str(self.project))
+        self.assert_handoff_error(result, r"ignor")
+        self.assertFalse(self.default_root.exists())
+
+        (self.project / ".gitignore").write_text("/.tmp/handoffs/\n", encoding="utf-8")
+        self.default_root.mkdir(parents=True)
+        tracked = self.default_root / "tracked.md"
+        tracked.write_bytes(b"tracked\n")
+        self.git(self.project, "add", "--force", "--", ".tmp/handoffs/tracked.md")
+        result = self.run_handoff(b"# handoff\n", "--project", str(self.project))
+        self.assert_handoff_error(result, r"track")
+        self.assertEqual(b"tracked\n", tracked.read_bytes())
+        self.assertEqual([tracked], list(self.default_root.iterdir()))
+
+    def test_export_handoff_rejects_unsafe_default_without_writes(self) -> None:
+        target = self.base / "outside"
         target.mkdir()
-        self.make_directory_link(linked, target)
-        for root, reason in (
-            (outside, r"outside|inside|checkout|project"),
-            (unignored, r"ignor"),
-            (linked / "nested", r"reparse|link"),
-        ):
-            with self.subTest(root=root):
-                result = self.run_handoff(
-                    b"# handoff\n", "--project", str(self.project), "--state-root", str(root),
-                )
-                self.assert_handoff_error(result, reason)
-                self.assertFalse(root.exists())
-                self.assertFalse(self.root.exists())
-                self.assertEqual([], list(target.iterdir()))
+        self.make_directory_link(self.project / ".tmp", target)
+        result = self.run_handoff(b"# handoff\n", "--project", str(self.project))
+        self.assert_handoff_error(result, r"reparse|link")
+        self.assertEqual([], list(target.iterdir()))
 
-    def test_export_handoff_concurrent_same_id_has_one_winner(self) -> None:
-        record = self.create()
-        before = self.recovery_snapshot()
+    def test_export_handoff_simultaneous_exports_are_independent(self) -> None:
         barrier = Barrier(2)
         payloads = (b"# First handoff\n", b"# Second handoff\n")
 
         def export(payload: bytes) -> subprocess.CompletedProcess[bytes]:
             barrier.wait()
-            return self.run_handoff(
-                payload, "--project", str(self.project), "--state-root", str(self.root),
-                "--id", record["id"],
-            )
+            return self.run_handoff(payload, "--project", str(self.project))
 
         with ThreadPoolExecutor(max_workers=2) as executor:
             results = list(executor.map(export, payloads))
+        paths = []
+        for payload, result in zip(payloads, results):
+            self.assertEqual(0, result.returncode, result.stderr)
+            path = Path(json.loads(result.stdout)["result"]["path"])
+            self.assertEqual(self.default_root, path.parent)
+            self.assertEqual(payload, path.read_bytes())
+            paths.append(path)
+        self.assertNotEqual(*paths)
 
-        winners = [index for index, result in enumerate(results) if result.returncode == 0]
-        self.assertEqual(1, len(winners), [result.stderr for result in results])
-        winner = winners[0]
-        loser = 1 - winner
-        self.assert_handoff_error(results[loser], r"exist|already|occup")
-        destination = self.root.resolve() / "handoffs" / f"{record['id']}.md"
-        self.assertEqual(
-            {"result": {"id": record["id"], "path": str(destination)}, "pruned": []},
-            json.loads(results[winner].stdout),
-        )
-        self.assertEqual(payloads[winner], destination.read_bytes())
-        self.assertEqual([destination], list(destination.parent.iterdir()))
-        self.assertEqual(before, self.recovery_snapshot())
+    def test_export_handoff_simultaneous_uuid_collision_has_one_winner(self) -> None:
+        barrier = Barrier(2)
+        handoff_id = "0123456789abcdef0123456789abcdef"
+        payloads = (b"# First handoff\n", b"# Second handoff\n")
+
+        def export(payload: bytes):
+            barrier.wait()
+            try:
+                return private_work_state.export_handoff(self.project, payload)
+            except private_work_state.StateError as exc:
+                return exc
+
+        with mock.patch.object(private_work_state.uuid, "uuid4") as generate:
+            generate.return_value.hex = handoff_id
+            with ThreadPoolExecutor(max_workers=2) as executor:
+                results = list(executor.map(export, payloads))
+        winners = [index for index, result in enumerate(results) if isinstance(result, dict)]
+        self.assertEqual(1, len(winners), results)
+        self.assertIsInstance(results[1 - winners[0]], private_work_state.StateError)
+        destination = self.default_root / f"{handoff_id}.md"
+        self.assertEqual(payloads[winners[0]], destination.read_bytes())
+        self.assertEqual([destination], list(self.default_root.iterdir()))
 
     def test_cli_never_infers_project_from_cwd(self) -> None:
         record_id = "20260903T120000Z-12345678"

@@ -12,7 +12,7 @@ Use `pah-review` under native policy. Verify required model and effort from nati
 
 Read-only stays read-only. Before creating or cleaning scratch, read `skill://work-governance/references/development-scratch.md`. For install/upgrade, read `skill://work-governance/references/upgrade-selection.md` and reconcile project instructions. Consult only relevant adapter sections.
 
-Without `bounded-subagent-orchestration`, use another permitted route, including direct investigation where allowed. Without `matt-handoff`, use `skill://work-governance/references/handoff.md` for explicit durable export.
+Without `bounded-subagent-orchestration`, use another permitted route, including direct investigation where allowed. Without `pah-handoff`, use `skill://work-governance/references/handoff.md` for explicit durable export.
 
 Before asking in chat or `ask`, check facts and prior grants. Own technical choices, tests and in-scope repairs. Respect explicit limits. Ask only for an indispensable missing fact, permission or unresolved user consequence.
 

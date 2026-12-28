@@ -1,0 +1,6 @@
+interface:
+  display_name: "PAH Handoff"
+  short_description: "Export project-local continuation"
+  default_prompt: "Use $pah-handoff for this explicit request: export an independent continuation snapshot to .tmp/handoffs, return the exact path and resume instruction, and do not clear or launch sessions."
+policy:
+  allow_implicit_invocation: false

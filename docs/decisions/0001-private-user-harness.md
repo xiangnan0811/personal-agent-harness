@@ -10,7 +10,7 @@ supersedes the historical automatic-grilling clause: grill now requires an
 explicit user request; ordinary clarification does not invoke it. Its
 [recovery contract](../contracts/cross-tool-adapter.md#separate-project-local-recovery)
 supersedes only recovery's outside-project location with dedicated untracked
-`.agent-state/` in the current checkout (explicit non-Git project directory
+`.tmp/handoffs/` in the current checkout (explicit non-Git project directory
 otherwise). Memory/profile caches retain their global defaults and pointer/profile
 roles. No existing global recovery is automatically migrated. The original
 clauses below preserve historical rationale, not competing current instructions.
