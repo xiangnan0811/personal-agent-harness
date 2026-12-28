@@ -31,21 +31,20 @@ need authorization; prefer mocks or local data. User-named dependencies may
 join existing manifests; new
 manifests or unnamed dependencies need approval.
 
-Report unavailable environments as evidence limits, not questions. Re-ask only for
-unresolved changes to user-owned behavior, scope, compatibility or risk.
-Pause only dependent work. Research facts and test safely. Choose among
-equivalent implementations yourself. If every option misses the original
-goal, revisit the design before asking anyone to choose.
+Before asking, research facts, reuse scoped decisions and try safe alternatives.
+Own implementation, tests and authorized repairs. Report unavailable evidence.
+Ask only for indispensable missing input, permission or a material user tradeoff
+that remains. Pause only dependent work. If no option meets the goal, redesign.
 
 ## Asking for a decision
 
-Main translates findings into a question someone returning after hours can
-answer from the prompt alone. In their language, explain the goal, where
-work stands, what changed and why their judgment matters. Compare each
-option against today's experience, including consequences and costs. Give
-a reasoned recommendation when supported and say when another choice wins.
-Ask about the outcome. Keep simple questions short. For complex tradeoffs
-or confusion, use [decision examples](references/user-decisions.md).
+What changes for the user depending on their answer? If only the engineering
+method changes, decide it yourself within authority. Translate worker findings
+into plain language. Someone returning after hours should understand the goal,
+obstacle and reason for asking from the question alone. In their language,
+compare each outcome and cost with today. Recommend with reasons when supported
+and say when another option wins. Keep simple questions short. For complex
+tradeoffs or confusion, use [decision examples](references/user-decisions.md).
 
 Honor corrections and free text. If confused, revisit the premise and show
 a concrete example before asking again. Carry forward only actual decisions.

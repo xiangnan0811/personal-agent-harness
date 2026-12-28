@@ -14,7 +14,9 @@ Read-only stays read-only. Before creating or cleaning scratch, read `skill://wo
 
 Without `bounded-subagent-orchestration`, use another permitted route, including direct investigation where allowed. Without `matt-handoff`, use `skill://work-governance/references/handoff.md` for explicit durable export.
 
-Main translates worker findings into user outcomes. Before blocking on `ask`, resolve routine choices and reuse settled decisions. Assume the user missed all progress. Inside the form, put context immediately before each group for field-by-field display. Explain the goal, current obstacle and why input matters. Compare practical consequences in labels. Name and justify a recommendation in words when supported, then ask in plain language.
+Before asking in chat or `ask`, check facts and prior grants. Own technical choices, tests and in-scope repairs. Respect explicit limits. Ask only for an indispensable missing fact, permission or unresolved user consequence.
+
+Assume all progress was missed. In each fieldset, name the affected feature and action in the legend and each label. Replace round numbers, IDs and model settings with the actual outcome. Explain the goal, obstacle and why now before options. Keep impact, permission scope and reasoned advice visible in standalone labels.
 
 Check result status before values. Timeout can return populated answers. Defaults, silence, cancellation and interrupted forms grant no permission. Require explicit consent for new authority. Honor corrections in free text.
 

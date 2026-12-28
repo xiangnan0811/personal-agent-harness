@@ -351,8 +351,15 @@ without the transcript should understand the goal, current obstacle, reason
 for asking, consequences of each choice and grounds for any recommendation
 from the visible question alone. Revisit the premise when no choice fits.
 Keep advice distinct from consent. A timeout with populated fields grants
-no authority. OMP places relevant context before each group inside the form
-so field-by-field presentation preserves meaning. Follow the shared
+no authority. OMP puts the practical question in each group's legend and its
+brief context before the choices. Each label carries its own action and impact
+in case earlier text scrolls away. Apply the same decision standard in chat.
+
+In-scope fixes continue across review rounds while authorized and making
+progress. Diagnose recurring failures. Respect explicit stops, including local
+review limits and narrowly scoped exceptions. A change of batch alone does
+not renew or broaden consent. Exhaust compliant alternatives before offering
+an allowed exception and explain what assurance would be lost. Follow the shared
 [decision examples](../../src/codex/skills/work-governance/references/user-decisions.md)
 for complex cases. These are model instructions, with behavior evaluated in
 the native interface.
