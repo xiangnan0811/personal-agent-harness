@@ -20,6 +20,16 @@ once above the options. Make labels meaningful even when shown alone.
   constraint. Reopen only if new evidence materially changes feasibility or
   risk. Explain that evidence and retain the original constraint until changed.
 
+- **Review cycles.** The user authorized fixing broken downloads through
+  verification. A browser check finds that exports still fail. Fix and retest
+  within scope. If a binding rule requires extra consent, say which downloads
+  still fail, why work must pause and what further work would cover. Do not
+  ask the user to pick an internal review count.
+- **Review quality.** A required independent check ran at a lower setting.
+  Investigate compliant routes first. Never label it equivalent. If an exception
+  is allowed, explain what was checked, what remains uncertain and what waiting
+  entails. A model name and two settings cannot explain the difference.
+
 ## Show the difference in practice
 
 Example when upgrade effort is still open, in the user's language:
@@ -39,6 +49,21 @@ server may be lost. Compare creating a recovery point now, briefly pausing
 reachable collectors to include their queues, and waiting for full access.
 Explain the monitoring gap versus time without a new backup. Recommend based
 on the user's recovery priority. Avoid implying a partial copy protects every host.
+
+## Small screens
+
+Read the question title and each choice without the surrounding paragraphs.
+Replace internal references with the action and its consequence. Keep essential
+risks with the choice even if earlier text scrolls away. For example:
+
+```html
+<form><fieldset>
+<legend>升级时，能接受管理员调整一次备份账号权限吗？</legend>
+<p>为防止旧快照被当成新备份，升级后只允许保存快照的账号将无法备份。</p>
+<label><input type="radio" name="access" value="require">建议管理员给备份账号一次性增加读取服务信息的权限，便于核实快照是否最新</label>
+<label><input type="radio" name="access" value="defer">保留原权限，暂缓发布，另找核验方法，完成时间未知</label>
+</fieldset></form>
+```
 
 ## Interpret the reply
 

@@ -86,6 +86,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.12.4](releases/0.12.4.md) — Fewer routine questions and clearer permission choices in OMP.
 - [0.12.3](releases/0.12.3.md) — Progress updates, task recovery and temporary storage during long runs.
 - [0.12.2](releases/0.12.2.md) — Self-contained questions, practical tradeoffs and clearer consent in OMP.
 - [0.12.1](releases/0.12.1.md) — Lighter OMP delegation, clearer cleanup decisions and less repeated commit review.

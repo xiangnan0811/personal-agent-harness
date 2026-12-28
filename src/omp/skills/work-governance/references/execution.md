@@ -112,10 +112,14 @@ not replace project authority, grant approval, or modify the native artifact.
 
 Agreed direction and implementation authorization carry through coding, necessary
 in-scope repairs, verification and applicable review. Reports, ticket boundaries
-and worker/session changes are not approval gates. Pause during implementation
-only at an expressly agreed milestone or for the material-change condition below.
-Technical implementation details, useful test selection and recoverable failures
-remain agent-owned within the authorized scope. Do not infer commit, push,
+and worker/session changes do not reset authorization. Carry forward the exact
+scope, conditions and exclusions. Honor explicit milestones and host limits.
+Batch in-scope fixes and verify progress against remaining defects. If a defect
+recurs or evidence stops improving, diagnose before continuing. A new finding
+alone does not require permission. If a binding limit really blocks work, check
+for an existing exception, then explain the unfinished outcome and ask only for
+the missing authority. Never extend a one-round grant to unrelated work.
+Do not infer commit, push,
 publication, dependency installation or destructive/external permission from a
 request to implement.
 
@@ -141,13 +145,12 @@ a request for a demonstration does not require accepting that recommendation.
 Apply the re-ask test above. A blocker stops only the dependent action; preserve
 state and continue safe independent work. Capture the failed assumption
 (expected, actual, evidence) in the existing work record or conversation; do not
-create a ledger. Escalate only a user-owned decision or missing permission that
-blocks the dependent action. For a user-owned decision, give a
-recommendation/default and consequence and batch related questions. A missing
-permission the user can grant is requested once, batched with related asks;
-a capability that is unavailable is reported as a limit. Either way continue
-independent work and do not manufacture a preference question. Reuse settled
-authority and do not reconfirm commit, merge or release already granted.
+create a ledger. Distinguish an unavailable capability from a missing permission.
+For example, if a required review ran below the specified level, investigate
+permitted ways to meet the standard. Preserve the gap if none works. Only offer
+an exception when allowed and explain the assurance lost and cost of waiting.
+Group independent decisions that can be answered now. Defer dependent branches.
+Do not reconfirm commit, merge or release already granted within scope.
 
 ## Materialization boundaries
 
