@@ -67,6 +67,7 @@ a tool literally named `Skill`.
 
 | Method | Useful when / concrete result |
 | --- | --- |
+| `pah-lead` | On invocation or a clear request to coordinate independent sessions, own one project assignment through verified delivery. Ordinary parallel work stays on its existing route. |
 | `diagnosing-bugs` | Use supplied failure evidence, an exact-symptom feedback signal and falsifiable probes to fix the responsible cause; do not reconfirm user observations merely to establish them. |
 | `tdd` | Select public-behavior tests and useful red/green vertical cycles; honor requested test-first without imposing permanent tests on every change. |
 | `codebase-design` | Place complexity behind deep interfaces using real callers, locality and test boundaries; avoid speculative abstraction. |

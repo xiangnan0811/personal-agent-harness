@@ -158,7 +158,7 @@ class ContextBudgetTests(unittest.TestCase):
             module = importlib.util.module_from_spec(spec)
             sys.modules[spec.name] = module
             spec.loader.exec_module(module)
-            for skipped in (None, [], optional, ["pah-pr"]):
+            for skipped in (None, [], optional, ["pah-pr"], ["pah-handoff"], ["pah-lead"]):
                 with self.subTest(platform=platform, skipped=skipped), TemporaryDirectory() as temporary:
                     home = Path(temporary) / "home"
                     home.mkdir()
@@ -182,6 +182,13 @@ class ContextBudgetTests(unittest.TestCase):
                     self.assert_effective_skill_bytes(home / "skills", platform, selected)
                     if skipped == optional:
                         self.assertEqual(required, selected)
+                    elif skipped == ["pah-handoff"]:
+                        self.assertNotIn("pah-handoff", selected)
+                        self.assertIn("pah-lead", selected)
+                        self.assertTrue((home / "skills" / "work-governance/references/handoff.md").is_file())
+                    elif skipped == ["pah-lead"]:
+                        self.assertNotIn("pah-lead", selected)
+                        self.assertIn("pah-handoff", selected)
 
     def test_report_counts_extracted_rules_and_all_delivery_surfaces(self) -> None:
         module = load_budget()
@@ -342,6 +349,22 @@ class ContextBudgetTests(unittest.TestCase):
                     self.assertEqual(sum(words(ROOT / path) for path in route["files"]), route["words"])
                     self.assertEqual(sum(len((ROOT / path).read_bytes()) for path in route["files"]),
                                      route["bytes"])
+
+    def test_lead_loads_transfer_only_on_request(self) -> None:
+        for name, platform in load_budget().build_report(ROOT)["platforms"].items():
+            with self.subTest(platform=name):
+                routes = platform["routes"]
+                lead = routes["known_implementation"]["files"] + [
+                    source_path(name, "work-governance/references/execution.md"),
+                    source_path(name, "pah-lead/SKILL.md"),
+                    source_path(name, "pah-lead/references/alma-lead.md"),
+                ]
+                transfer = lead + [source_path(name, "pah-lead/references/transfer.md"),
+                                   source_path(name, "work-governance/references/handoff.md")]
+                for route, paths in (("lead", lead), ("lead_transfer", transfer)):
+                    self.assertCountEqual(paths, routes[route]["files"])
+                    self.assertEqual(sum(words(ROOT / path) for path in paths), routes[route]["words"])
+                    self.assertEqual(sum((ROOT / path).stat().st_size for path in paths), routes[route]["bytes"])
 
     def test_omp_routes_and_reused_context_measure_sparse_files(self) -> None:
         module = load_budget()

@@ -1,0 +1,6 @@
+interface:
+  display_name: "PAH Lead"
+  short_description: "Coordinate independent sessions for one project assignment"
+  default_prompt: "Use $pah-lead to coordinate this assignment across independent sessions in the current project. Keep each requested outcome and its permissions separate, adapt to changes and verify delivery."
+policy:
+  allow_implicit_invocation: true
