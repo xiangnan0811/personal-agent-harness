@@ -92,7 +92,8 @@ update the PR with repository, base and head (or PR ID) named explicitly, using
 the project's mechanism and template (or the `pah-pr` method when installed),
 from observed evidence only; verify its base/head and that its diff against base
 is the intended candidate. If creation fails or is ambiguous, query by the same
-identity before retrying.
+identity before retrying. Apply the edit safeguards below to every update of
+an existing PR, including on resume.
 
 ## Monitor and repair
 
@@ -109,6 +110,23 @@ base, a rejected or timed-out step) is repaired in scope and the new candidate
 re-verified, then delivery continues. Investigate before calling a failure
 unrelated. Stop when the repair is large or changes the reviewed scope
 materially, needs authority the request lacks, or cannot be resolved.
+
+For an open PR, compare its current title and body with the final verified range
+and observed checks before finishing `to-pr` or merging. Correct only material
+errors or omissions within the authorized PR. Preserve human contributions,
+issue-closing references and required template content. Skip cosmetic changes.
+Keep volatile check status out of edits unless the project requires it.
+Recheck repository, PR ID, open state, base and head SHAs and current text just
+before editing. Stop on drift or conflicting edits. Verify the resulting PR.
+
+Identify checks affected by the edit from project triggers and host evidence.
+Keep each expected rerun pending until a run tied to this edit appears and
+finishes. A pre-edit success under the same name and SHA cannot satisfy it.
+Recheck required reviews and report missing evidence or invalidated approval
+before proceeding. Report current results in the reply. Never edit again solely
+to mirror a run triggered by the edit. Report any resulting template conflict
+and stop the affected step. If repairs change the candidate, reassess
+the description against the new range.
 
 Stop on drift, unexpected diff, unreviewed public history, unavailable
 enforcement or expired authority. The stages are `committed`, `pushed`,

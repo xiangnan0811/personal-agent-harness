@@ -22,6 +22,8 @@ delegation and review still apply.
 | `domain-modeling` | Optional | Model eligible | Clarify domain terms, relationships, glossaries and lasting decisions. |
 | `grill-with-docs` | Optional | Explicit only | Research facts and batch user-owned decisions in an explicit design interview. |
 | `improve-codebase-architecture` | Optional | Explicit only | Survey architecture friction and compare focused improvements read-only. |
+| `pah-docs` | Optional | Explicit only | Audit user journeys, examples and links, or write and reorganize requested documentation. |
+| `pah-no-prose` | Optional | Explicit only | Audit instruction costs, duplication and evidence for keeping or trimming rules. |
 | `pah-handoff` | Optional | Explicit only | Export compact continuation to project-local recovery storage. |
 | `pah-cleanup` | Optional | Explicit only | Clean the site after finished work: delete useless branches, worktrees and intermediates by evidence, keep the valuable or unconfirmable. |
 | `pah-deliver` | Optional | Explicit only | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |

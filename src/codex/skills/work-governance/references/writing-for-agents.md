@@ -2,6 +2,9 @@
 
 Use when authoring harness methods or project instructions, not as an ordinary-task prerequisite. [Upstream adaptation and license](upstream-notices.md).
 
+For an explicitly requested [instruction audit](instruction-audit.md), assess
+each obligation before proposing reductions. Ordinary authoring skips the audit.
+
 ## Give each obligation one owner
 
 Name the authority and the concrete trigger. Separate authorization/routing, implementation method and completion ownership; do not repeat full procedures in every entrypoint. A concise wrapper points to one shared method. Local authority outranks a generic recipe. Explain what the instruction does not authorize, especially Git, data, external operations and persistent configuration.

@@ -1,0 +1,6 @@
+interface:
+  display_name: "PAH No Prose"
+  short_description: "Audit agent instructions for duplication and removable prose"
+  default_prompt: "Use $pah-no-prose to audit the supplied agent instructions. Classify each obligation, identify duplicates and propose one change at a time with a counterexample. Preserve safeguards and return a read-only assessment."
+policy:
+  allow_implicit_invocation: false

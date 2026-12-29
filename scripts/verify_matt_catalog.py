@@ -13,7 +13,7 @@ SNAPSHOT = Path("work-governance/references/matt-skills")
 
 
 def original_bytes(text: str) -> bytes:
-    # The import changes Markdown links only, not prose or executable templates.
+    # Undo the installed Markdown filename change before checking the recorded blob.
     return re.sub(r"(\]\([^\)\n]*)METHOD\.md(?=[)#])", r"\1SKILL.md", text).encode("utf-8")
 
 
@@ -34,7 +34,9 @@ def validate_snapshot(snapshot: Path) -> dict:
         # read_bytes preserves CRLF drift; no silent normalization before hashing.
         data = original_bytes(path.read_bytes().decode("utf-8"))
         digest = hashlib.sha1(b"blob " + str(len(data)).encode() + b"\0" + data).hexdigest()
-        assert digest == item["blob"], f"Upstream content drift: {item['path']}"
+        if item["path"] == "skills/engineering/wizard/template.sh":
+            assert re.fullmatch(r"[0-9a-f]{40}", item["upstream_blob"]), "Missing Wizard provenance"
+        assert digest == item["blob"], f"Retained content drift: {item['path']}"
     actual = {p.relative_to(snapshot).as_posix() for p in snapshot.rglob("*") if p.is_file()}
     assert actual == paths | {"catalog.json"}, "Snapshot inventory drift"
     assert "LICENSE" in paths, "Missing upstream license"

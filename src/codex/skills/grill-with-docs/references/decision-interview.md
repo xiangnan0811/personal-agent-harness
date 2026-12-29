@@ -15,6 +15,11 @@ Do not create nodes for technical preferences, reversible implementation
 choices, facts available in the repository, or questions answerable by a safe
 experiment.
 
+While a relevant lookup or investigation is pending, hold only questions that
+depend on its result. Ask independent questions when ready. Inspect the result
+before asking anything it could settle. Drop resolved questions and report
+inaccessible facts as gaps.
+
 ## Ask a coherent round
 
 Group all useful, currently answerable related nodes into one understandable

@@ -21,6 +21,9 @@ appropriate artifact:
 
 Point to existing current authority instead of copying specs, conversations or
 reports. Clearly distinguish agreed behavior from proposals and assumptions.
+Carry any agreed outcome whose details remain open with the affected work.
+Resolve it against current authority before claiming coverage. If a material
+choice remains, identify what it blocks in the same conversation or artifact.
 Small work can keep this entirely in-session; do not manufacture a spec, ticket,
 record or handoff just to satisfy a format. A new session, tool or worker validates
 current candidate/workspace facts and authorization without reopening settled

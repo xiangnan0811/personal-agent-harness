@@ -158,7 +158,8 @@ class ContextBudgetTests(unittest.TestCase):
             module = importlib.util.module_from_spec(spec)
             sys.modules[spec.name] = module
             spec.loader.exec_module(module)
-            for skipped in (None, [], optional, ["pah-pr"], ["pah-handoff"], ["pah-lead"]):
+            for skipped in (None, [], optional, ["pah-pr"], ["pah-handoff"], ["pah-lead"],
+                            ["pah-docs", "writing-for-agents"], ["pah-no-prose", "domain-modeling"]):
                 with self.subTest(platform=platform, skipped=skipped), TemporaryDirectory() as temporary:
                     home = Path(temporary) / "home"
                     home.mkdir()
@@ -324,6 +325,9 @@ class ContextBudgetTests(unittest.TestCase):
         module = load_budget()
         methods = {
             "explicit_grill": ("grill-with-docs", "grill-with-docs/references/decision-interview.md"),
+            "documentation_audit": ("pah-docs", "work-governance/references/documentation.md"),
+            "instruction_audit": ("pah-no-prose", "work-governance/references/instruction-audit.md"),
+            "delivery_to_pr_with_presentation": ("pah-pr", "pre-commit-review/references/pull-request.md"),
             "reframe": ("pah-reframe", "work-governance/references/request-framing.md"),
             "sharpen": ("pah-sharpen", "work-governance/references/request-framing.md"),
             "specification": ("to-spec", "work-governance/references/specification.md"),

@@ -1,6 +1,6 @@
 {
   "repository": "https://github.com/mattpocock/skills",
-  "commit": "d65391149dbb5fe76478e76fa8d5122b2aa5a70e",
+  "commit": "558baad362af1352fb24c7998d758ba15ed8d581",
   "files": [
     {
       "upstream": "LICENSE",
@@ -10,17 +10,13 @@
     {
       "upstream": "skills/engineering/wizard/template.sh",
       "path": "skills/engineering/wizard/template.sh",
-      "blob": "081ed3da860729c5e6fb1e7126c86b07b0ed56f0"
-    },
-    {
-      "upstream": "skills/productivity/teach/GLOSSARY-FORMAT.md",
-      "path": "skills/productivity/teach/GLOSSARY-FORMAT.md",
-      "blob": "fdd7e366ad9760588b28981e42b3d3b561e56aca"
+      "upstream_blob": "e24d766d52376d3693a4978a4182a3af305f4e8e",
+      "blob": "450433f41099e35d450a87445618dc4e633a5d47"
     },
     {
       "upstream": "skills/productivity/teach/LEARNING-RECORD-FORMAT.md",
       "path": "skills/productivity/teach/LEARNING-RECORD-FORMAT.md",
-      "blob": "953c61422776b47612c3c945920358ad7b5daee7"
+      "blob": "885e6666a97caface88cba2a77769b7af19fad29"
     },
     {
       "upstream": "skills/productivity/teach/MISSION-FORMAT.md",
@@ -35,7 +31,7 @@
     {
       "upstream": "skills/productivity/teach/SKILL.md",
       "path": "skills/productivity/teach/METHOD.md",
-      "blob": "493fa3bae0dada971c4dfb965790e56920b1dced"
+      "blob": "f99a4833485b8d9137aa0c85123e65b4aa1c583a"
     }
   ]
 }

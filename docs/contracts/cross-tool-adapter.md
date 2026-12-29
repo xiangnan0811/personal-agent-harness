@@ -634,6 +634,19 @@ another tool's native plan artifacts are left alone, and it never prunes or
 garbage collects. The project's own cleanup procedure governs when it exists.
 Completion is reported only after a final-state check.
 
+### Documentation and instruction audits
+
+All five installers offer `pah-docs` and `pah-no-prose` as optional explicit-only
+methods. Their [documentation](../../src/codex/skills/work-governance/references/documentation.md)
+and [instruction audit](../../src/codex/skills/work-governance/references/instruction-audit.md)
+procedures remain available with shared guidance when either entry is omitted.
+An audit returns evidence and recommendations in conversation. Editing a guide,
+running trials and changing host settings each retain their own authority.
+[Controlled comparisons](../../src/codex/skills/work-governance/references/controlled-evaluation.md)
+apply when comparing behavior can change a decision. A normal edit requires
+neither an audit nor a model experiment. Keep comparisons separate from required
+independent review and distinguish observed loading from catalog availability.
+
 ### Request-framing methods
 
 `pah-reframe` and `pah-sharpen` are explicit-only, read-only methods. Invoking

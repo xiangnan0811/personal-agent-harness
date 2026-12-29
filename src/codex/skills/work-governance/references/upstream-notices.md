@@ -6,6 +6,31 @@ cross-checked against [the portable packaging at 2a562168](https://github.com/ba
 PAH owns installed behavior. Each future absorption is an explicit selection
 and may skip upstream versions. Installers need no upstream access.
 
+## Additions in PAH 0.15.0
+
+The [Matt snapshot at 558baad3](https://github.com/mattpocock/skills/tree/558baad362af1352fb24c7998d758ba15ed8d581)
+supplies the retained Wizard and Teach resources in `matt-skills/catalog.json`.
+It distinguishes unreadable quoted settings from missing keys, tolerates
+missing terminal styles and limits external teaching citations to opened URLs.
+The retired teaching glossary format is no longer shipped.
+PAH adapts `skills/engineering/wizard/template.sh` to decline ambiguous quoted
+prefixes and cancel incomplete input at EOF. Its catalog `upstream_blob` records
+the original Git object. `blob` verifies the shipped adaptation offline.
+
+From the same revision, `skills/in-progress/perfect-docs/` informs `pah-docs`.
+The engineering methods `tdd`, `implement`, `implement-spec`, `wayfinder` and
+`domain-modeling` inform mock fidelity, linked specifications, final PR accuracy,
+remaining commitments and contextual terms. Productivity `handoff` and `grilling`
+inform dated snapshots and questions waiting on evidence. PAH retains its own
+execution, approval, storage and publication rules.
+
+[Cursor pstack 0.15.51](https://github.com/cursor/plugins/tree/aa9d1dfec8a1e0a24e6cd71fb4f85d8ce66e75cb/pstack)
+`skills/no-prose/SKILL.md` and `skills/poteto-mode/playbooks/eval.md` inform
+instruction audits and controlled comparisons. The [portable distribution](https://github.com/backnotprop/pstack/tree/d15665c4fc8429eb8d2a365e9f669aad5217ec65)
+adapts the paths for other hosts. PAH uses scoped evidence, optional trials
+and explicit authorization for edits. Earlier adaptations retain the source
+references above.
+
 ## Matt methods
 
 Paths below identify upstream sources. PAH's local procedures are the installed
@@ -38,7 +63,7 @@ to avoid discovery as a second skill. `matt-catalog.md` maps legacy entrypoints.
 
 The table describes the procedures adapted into PAH. Installers ship these
 through the named owners. Other pstack material, including Poteto Mode and its
-playbooks, generators, other communication skills, model routing and PR
+implementation, generators, other communication skills, model routing and PR
 automation, is outside the PAH catalog. Updates are selected explicitly
 against the pins above.
 
@@ -65,7 +90,7 @@ The pinned `skills/engineering/pr/CREDITS.md` credits **Dex Horthy / Humanlayer*
 ## MIT notices
 
 Matt Pocock Skills and pstack use the following MIT terms. The notices come from
-[Matt's LICENSE](https://github.com/mattpocock/skills/blob/d65391149dbb5fe76478e76fa8d5122b2aa5a70e/LICENSE)
+[Matt's LICENSE](https://github.com/mattpocock/skills/blob/558baad362af1352fb24c7998d758ba15ed8d581/LICENSE)
 and [pstack's LICENSE](https://github.com/backnotprop/pstack/blob/2a5621683e2bbb274efea8b52dd69f5beef6c25f/LICENSE).
 
 ```text
