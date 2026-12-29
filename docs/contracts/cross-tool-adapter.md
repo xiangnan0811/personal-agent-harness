@@ -542,6 +542,35 @@ or initiate independently unauthorized operations. Recheck the final index
 before the caller executes an authorized commit. READY is not authorization.
 Instruction-level gates are not claimed as Git hook or CI enforcement.
 
+### Task-scoped coordination
+
+[PAH Lead](../../src/codex/skills/pah-lead/SKILL.md) is optional and discoverable
+for natural-language selection. Entry requires invocation or explicit intent to
+put a lead in charge of independent sessions. Complexity, a parallel task or a
+question about leading is insufficient. No new startup import, service, shared
+registry or mandatory task file. The scope closes with this assignment. Decline
+other projects and keep moving on the current one.
+
+The lead owns the current set of user outcomes, coordination, shared decisions
+and integrated acceptance. Group by deliverable, preserve each endpoint and
+apply user changes during the run. Reassign only after reconciling prior writes.
+Workers own detailed execution within their briefs and retain native routing.
+The lead alone adds independent sessions. Report unsupported controls honestly,
+including when a requested provider cannot coordinate independent sessions.
+
+An express grant can cover named temporary local collaboration operations for
+the run. Never infer branch, worktree, commit or merge authority from leadership.
+Keep temporary integration separate from original branch history, release and
+cleanup permissions. Preserve all existing worktree and review requirements.
+
+Only a user-directed [transfer](../../src/codex/skills/pah-lead/references/transfer.md)
+changes coordinators. A snapshot conveys context. Confirm the previous lead has
+yielded or independently verify it can no longer coordinate. Reconcile outstanding
+writers and current authority before exercising control. Use Alma thread controls
+without enabling persistent hooks. Verify membership and placement before writes.
+The protocol is cooperative, with no automatic takeover or guaranteed native
+thread migration.
+
 ### Delivery and cleanup methods
 
 `pah-deliver` and `pah-cleanup` are explicit-only methods (`disable-model-invocation`).

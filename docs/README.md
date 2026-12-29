@@ -86,6 +86,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.14.0](releases/0.14.0.md) — Coordinate independent sessions for one project with `pah-lead`.
 - [0.13.1](releases/0.13.1.md) — Safer recovery after interrupted migration, file-level Git checks and cancellation handling.
 - [0.13.0](releases/0.13.0.md) — Independent handoff snapshots, checkout recovery migration and scoped cleanup.
 - [0.12.4](releases/0.12.4.md) — Fewer routine questions and clearer permission choices in OMP.

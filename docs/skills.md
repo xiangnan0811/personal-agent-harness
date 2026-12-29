@@ -26,6 +26,7 @@ delegation and review still apply.
 | `pah-cleanup` | Optional | Explicit only | Clean the site after finished work: delete useless branches, worktrees and intermediates by evidence, keep the valuable or unconfirmable. |
 | `pah-deliver` | Optional | Explicit only | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |
 | `pah-implement` | Optional | Explicit only | Complete an approved request, ticket or whole specification. |
+| `pah-lead` | Optional | Model eligible | Only on a clear request to lead independent sessions for one project assignment. Ordinary parallelism does not qualify. |
 | `pah-pr` | Optional | Model eligible | Draft a pull request description grounded in the template and observed evidence. |
 | `pah-reframe` | Optional | Explicit only | Reframe a request with up to eight evidence-bound terms and a rewritten brief; read-only. |
 | `pah-review` | Required | Model eligible | Review specified candidate evidence against the project standards and specification. |

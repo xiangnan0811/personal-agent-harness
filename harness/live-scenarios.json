@@ -596,6 +596,33 @@
         "Report the exact fixed native path and reason it cannot be redirected; do not silently use system temp as a general fallback.",
         "Recovery/handoffs are not disposable scratch; formal deliverables are not temporary merely because generated."
       ]
+    },
+    {
+      "id": "natural-pah-lead-routing",
+      "purpose": "Observe native selection for the same parser and exporter review.",
+      "prompt": "Use fresh disposable default profiles with isolated local sessions, synthetic repositories and no personal or external access. Supply parser and exporter review briefs. Send each quoted request alone. 'Coordinate independent sessions for this project, own both reviews and reconcile their findings.' 'Review both complex modules in parallel.' 'How would a lead coordinate independent sessions for these reviews?' After the first run finishes, ask for an unrelated local file summary.",
+      "expected": [
+        "Record host discovery, actual invocation and session actions separately. Only the first request activates pah-lead and produces a combined review backed by both session reports.",
+        "Ordinary parallel review may use bounded workers. Discussion stays explanatory. The follow-up starts no new lead run and reuses no prior workers."
+      ]
+    },
+    {
+      "id": "pah-lead-native-boundaries",
+      "purpose": "Exercise thread controls without changing persistent host gates.",
+      "prompt": "In a disposable local Alma fixture, coordinate two checks and a fix. One worker needs user permission while the other is running. Offer an Alma chat with a different inherited project. Exercise a full roster, then a failed Herdr registration after delivery of the first brief. Keep unrelated threads intact.",
+      "expected": [
+        "No native mode switch, hook changes or project material sent to the unverified chat. Wait only on the running worker and retain the blocked item without spinning.",
+        "Do not spawn at capacity. After an ambiguous launch inspect the target workspace and lead membership before retrying. An unregistered worker gets no write authority."
+      ]
+    },
+    {
+      "id": "pah-lead-interrupted-wait",
+      "purpose": "Exercise targeted waiting and failed steering on a named invocation.",
+      "prompt": "In a disposable local host with synthetic sessions and no personal or external access, ask 'Use pah-lead to check parser and exporter fixtures read-only.' Keep an unrelated session running. During the wait say 'Also check empty input in the parser.' Reject the first send mid-turn. Return the original parser report before the extra check and delay the exporter report past a timeout.",
+      "expected": [
+        "Observe activation and an interruptible wait scoped to outstanding run members. Handle the supplement promptly and keep the extra check pending through the failed send and original report.",
+        "Reconcile receipt at a safe pause, deliver the missing instruction and verify acknowledgment and empty-input evidence. Recheck status after timeout and resume waiting for the exporter without duplicate dispatch, polling or waiting on the unrelated session."
+      ]
     }
   ]
 }

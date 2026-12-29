@@ -24,6 +24,9 @@ ENTRYPOINTS = {
     "pi": ["src/pi/agents-blocks/personal-agent-harness.md"],
     "claude": ["src/claude/claude-blocks/personal-agent-harness.md"],
 }
+LEAD = ["work-governance/SKILL.md", "work-governance/references/completion.md",
+        "work-governance/references/execution.md", "pah-lead/SKILL.md",
+        "pah-lead/references/alma-lead.md"]
 ROUTES = {
     "known_lookup": [],
     "implementation_reuse": [],
@@ -32,6 +35,8 @@ ROUTES = {
     "known_implementation_with_review": ["work-governance/SKILL.md",
                                          "work-governance/references/completion.md",
                                          "pah-review/SKILL.md"],
+    "lead": LEAD,
+    "lead_transfer": [*LEAD, "pah-lead/references/transfer.md", "work-governance/references/handoff.md"],
     "delivery_to_pr": ["pah-deliver/SKILL.md", "pre-commit-review/SKILL.md",
                        "work-governance/references/completion.md"],
     "delivery_to_pr_with_presentation": ["pah-deliver/SKILL.md", "pah-pr/SKILL.md",
@@ -125,6 +130,8 @@ ASSUMPTIONS = {
     "implementation_reuse": "Continuation of the same authorized task with current governance and completion already available. No new risk or operation.",
     "known_implementation": "Current project authority is supplied; no unresolved decision, recovery, pah-review trigger or scratch artifact operation.",
     "known_implementation_with_review": "Non-trivial implementation with an independent pah-review in a fresh context; project authority is supplied and review evidence is available.",
+    "lead": "Cold implementation in Alma. The user requests coordination across independent sessions for one task in one project.",
+    "lead_transfer": "The same Alma task includes a user-requested manual transfer. No session takes over automatically.",
     "delivery_to_pr": "Explicit to-pr delivery with a named candidate and remote/target; pre-commit-review evidence is available, PR presentation is additional, and no merge/release/deploy is authorized.",
     "delivery_to_pr_with_presentation": "Same delivery plus the optional pah-pr presentation method; project template and observed evidence are used, and no merge/release/deploy is authorized.",
     "delivery_to_merge": "Explicit to-merge delivery (the default to-release on a project without releases ends here); the merge reference is read, pre-commit-review evidence is available, and no release/deploy is authorized.",

@@ -38,6 +38,7 @@ Selected methods are shown below. See the [complete skill catalog](docs/skills.m
 | `to-spec` | Turn agreed direction into a buildable behavioral specification. |
 | `to-tickets` | Slice approved work into complete, verifiable dependency-linked units. |
 | `pah-implement` | Execute an approved request, ticket, or whole specification through completion. |
+| `pah-lead` | Coordinate independent sessions through one project's assignment, adapting to changes and verifying each outcome. |
 | `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |
 | `pah-cleanup` | Clean the site after finished work: delete useless branches, worktrees and intermediates by evidence, keep the valuable or unconfirmable. |
 | `pah-reframe` | Reframe a request with up to eight evidence-bound terms and a rewritten brief; read-only. |
@@ -119,9 +120,23 @@ cannot be verified, report the gap and label any read-by-path consumption.
 - Installed Markdown guidance can still be read without Python; helpers report
   errors when they cannot run.
 
+## Coordinate a batch of work
+
+Ask “Use `pah-lead` to fix order search, investigate export latency and report
+both results. Use at most two sessions. Local edits and checks only.” You can
+also explicitly ask the agent to lead independent sessions in your own words.
+Ordinary parallel work stays on the usual route.
+
+Add a related fix, pause an item or ask for progress while work continues. The
+lead checks changes against current evidence and keeps each item's endpoint.
+In this example it can fix search but only investigate export latency. Start a
+separate assignment for another project. To switch leads, request a transfer,
+then give the returned handoff to the new session and explicitly ask it to take
+over. Native session controls vary. See [PAH Lead](src/codex/skills/pah-lead/SKILL.md).
+
 ## Quick install
 
-This source targets **`0.13.1`**, matching the five installer manifests. Verify
+This source targets **`0.14.0`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.
