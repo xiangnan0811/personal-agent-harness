@@ -1,6 +1,6 @@
 ---
 name: pah-handoff
-description: "Explicitly export a compact continuation snapshot to project-local scratch."
+description: "Explicitly export a compact continuation snapshot to `.tmp/handoffs/`."
 disable-model-invocation: true
 ---
 

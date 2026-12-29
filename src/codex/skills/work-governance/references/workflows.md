@@ -1,108 +1,77 @@
 # Engineering workflow index
 
-Read when the user asks how to choose or combine workflows, or to identify an
-explicitly requested workflow by its purpose. This is a human/method
-index, not a second router or an ordinary-task prerequisite. Current project
-authority, settled decisions and authorization outrank these recipes. Select
-only useful methods; native equivalents may replace optional skills after their
-behavior and storage constraints are verified.
+On-demand comparison, combination and lookup only. Project authority, settled
+decisions and authorization govern. Native substitutes for optional skills
+require verified equivalent behavior, permissions and storage.
 
-## Proportionate routes
+## Workflow choices
 
-- **Small / settled:** execute in the current conversation, with no required artifact.
-- **Medium:** stay in-session, write a useful spec, or hand off directly, depending
-  on uncertainty, dependencies and session needs.
-- **Large / dependent:** discover unresolved areas first; an agreed spec can become
-  a few end-to-end tickets and then a whole-graph implementation.
+Honor explicit choices. Weigh uncertainty, dependencies and session needs,
+never file counts. No automatic grill, spec, tracker or tickets.
 
-These are options, not size classes determined by file counts. The user may
-explicitly choose a route. Do not insert a grill, spec, tracker or ticket merely
-because implementation spans several files. Once direction is agreed and work
-is authorized, use the [execution contract](execution.md) and finish under the
-[completion contract](completion.md) without routine approval pauses.
+- Small or settled work needs no artifact.
+- Medium work can stay in-session, use a spec or hand off directly.
+- For large dependent work, map outcomes, decisions, unknowns and dependencies
+  before choosing actions. Consider agreed spec → end-to-end tickets → whole-graph implementation.
 
-Planning and progress follow [execution](execution.md):
-use a shared project-local work record when persistence or cross-tool pickup is
-useful. Host-specific planning models and invocation remain in that host's policy;
-OMP's dedicated Planner procedure is in [platform adapters](platform-adapters.md).
+[Execution](execution.md) owns planning, progress and continuation. Use a shared
+project-local record when persistence or cross-tool pickup helps. Finish agreed,
+authorized work without routine approval pauses. [Completion](completion.md)
+owns quality, spec synchronization and stopping.
 
-## User-requested methods
+## Explicit user requests only
 
-Use the [legacy entrypoint map](matt-catalog.md) to migrate active references.
-For uncertain large work, map the desired result, decisions, unknowns and
-dependencies before choosing the next ready action under execution.
+Never self-invoke. Follow [platform adapters](platform-adapters.md) and host
+policy for providers, invocation (especially Claude Code, AGY CLI and AGY App
+prose requests), planning models and OMP Planner. Codex, OMP and Pi invoke
+natively unless discovery fails and policy permits installed-path reads.
+Manual reads cannot prove discovery. No `Skill` tool required.
+Migrate active references via the [legacy map](matt-catalog.md).
 
-Explicit-only methods never start on the model's own initiative; they require
-explicit user invocation. How that invocation runs is host-specific: Claude
-Code reads the installed skill from the selected config directory's
-`skills/<name>/SKILL.md` for plain-language explicit requests; AGY CLI resolves
-the active provider's `path` via `agy -p "/skills" --output-format json` (and
-discloses a non-PAH provider if the user specifically asked for PAH); AGY App
-directs generic prose requests to `/<skill-name>` and checks workspace
-shadowing or exclusions first when PAH is specifically requested; Codex, OMP,
-and Pi use their native skill invocation (reading an installed skill by path
-only when native discovery is absent and host policy permits it).
-Manual file consumption is not evidence of native discovery. No method assumes
-a tool literally named `Skill`.
+- `setup-project` inspects authority, checks, capabilities and storage. Propose changes, apply authorized setup, recheck idempotence. Optional for development.
+- `grill-with-docs` stress-tests designs read-only unless separately authorized. Research, illustrate, group eligible decisions, summarize direction, details and acceptance.
+- `to-spec` builds a behavior spec from agreement and authority, exposing open decisions without reinterviewing.
+- `to-tickets` slices approved requests/specs into independently verifiable end-to-end units with references and acyclic blocker dependencies. Publish separately with authorization.
+- `pah-implement` executes approved conversations, specs or tickets through whole-graph integration and applicable review.
+- `pah-deliver` binds candidate, refs and effects through `to-pr`, `to-merge` or default `to-release`. Stop there. Never deploy.
+- `pah-cleanup` removes proven useless branches (including remote), worktrees and intermediates after completion. Preserve valuable or uncertain items, tags, releases and others’ work.
+- `pah-docs` audits, writes or reorganizes [user documentation](documentation.md). Check first success on each supported path.
+- `pah-no-prose` recommends [instruction improvements](instruction-audit.md) without automatic edits or experiments.
+- `pah-reframe` rewrites the brief with a one-sentence interpretation and up to eight evidence-bound terms. Read-only, no implementation.
+- `pah-sharpen` grounds methods and a rewritten brief in project facts with source locations (aim for three to five, require two). Read-only, no implementation.
+- `pah-handoff` exports compact continuation, returning exact path and resume instructions without launching or clearing sessions.
+- `retro` explains observed project, harness or incidental friction and minimal remedies. No rule/config edit authority.
+- `improve-codebase-architecture` surveys named scope or observed hotspots read-only, comparing options against actual friction and consequences.
+- `prototype` answers one question with authorized disposable runnable behavior and visible state. Report uncertainty without claiming production readiness.
+- `teach` explains through exercises or continues an explicitly requested course in its workspace.
+- `triage` prepares an actionable issue or external PR assessment.
 
-| Method | Useful when / concrete result |
-| --- | --- |
-| `setup-project` | Inspect authority, checks, tool capabilities and local storage; propose concrete changes, apply only authorized setup and reinspect for idempotence. Not a development prerequisite. |
-| `grill-with-docs` | Explicitly requested design stress-test: research first, explain examples, group eligible related decisions, summarize direction/major details/acceptance. Read-only unless separately authorized. |
-| `to-spec` | Synthesize agreed discussion and authority into a buildable behavior spec; expose genuinely open decisions rather than repeat the interview. |
-| `to-tickets` | Slice an approved request/spec into independently verifiable end-to-end units with references, blockers and an acyclic dependency graph. Process artifacts are scratch; tracker publication is separate. |
-| `pah-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. |
-| `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); bind candidate/refs/effects, never go past the endpoint, never deploy. |
-| `pah-cleanup` | Clean the site after finished work: judge branches, worktrees, remote branches and intermediates by evidence, delete the useless, keep the valuable or unconfirmable, and never touch tags, releases or other people's work. |
-| `pah-docs` | [Documentation](documentation.md) for an explicit user-docs audit, writing task or reorganization. Check each supported path to first success. |
-| `pah-no-prose` | [Instruction audit](instruction-audit.md) for an explicit assessment of agent guidance. Recommend changes without automatically editing or starting experiments. |
-| `pah-reframe` | Explicitly reframe a request: one-sentence interpretation, at most eight evidence-bound terms, rewritten brief; read-only and stops before implementation. |
-| `pah-sharpen` | Explicitly deepen a request: establish three to five path-backed project facts, then give evidence-bound methods and a rewritten brief; read-only and stops before implementation. |
-| `pah-handoff` | Explicitly export compact continuation to the checkout's `.tmp/handoffs/`; return its exact path/resume instruction without launching or clearing sessions. |
-| `retro` | Explain evidence-backed project/harness/incidental friction and minimum improvements; recommendations do not authorize rule/config edits. |
-| `improve-codebase-architecture` | Read-only survey of named scope or observed hotspots; compare focused design options with actual friction and consequences. |
-| `prototype` | Answer one design question with authorized disposable runnable behavior and visible state; report the answer and uncertainty, not a production feature claim. |
-| `teach` | Explain a concept with a concrete exercise, or continue an explicitly requested course in its existing workspace. |
-| `triage` | Assess an incoming issue or external pull request and prepare an actionable triage brief. |
+## Model-eligible methods
 
-## Model-eligible methods, when relevant
+- `pah-lead` coordinates independent sessions through verified single-project delivery only on invocation or clear request. Ordinary parallel work stays separate.
+- `diagnosing-bugs` accepts reported observations. Use exact symptoms and falsifiable probes to fix causes.
+- `tdd` honors requested test-first with public-behavior red/green cycles. Permanent tests remain situational.
+- `codebase-design` grounds deep interfaces in callers, locality and test boundaries. Avoid speculative abstraction.
+- `domain-modeling` clarifies terms, relationships and glossaries.
+- `research` cites primary sources per claim. Stay conversational unless artifacts requested.
+- `pah-pr` drafts without publishing using project templates, minimal change views and observed evidence.
+- `wizard` generates interactive Bash for human access or decisions.
+- `writing-for-agents` gives skills and instructions precise triggers and progressive disclosure.
+- `t3-code` aligns PAH with host mechanics only inside T3 Code threads.
 
-| Method | Useful when / concrete result |
-| --- | --- |
-| `pah-lead` | On invocation or a clear request to coordinate independent sessions, own one project assignment through verified delivery. Ordinary parallel work stays on its existing route. |
-| `diagnosing-bugs` | Use supplied failure evidence, an exact-symptom feedback signal and falsifiable probes to fix the responsible cause; do not reconfirm user observations merely to establish them. |
-| `tdd` | Select public-behavior tests and useful red/green vertical cycles; honor requested test-first without imposing permanent tests on every change. |
-| `codebase-design` | Place complexity behind deep interfaces using real callers, locality and test boundaries; avoid speculative abstraction. |
-| `domain-modeling` | Clarify domain terms, relationships and glossaries; record lasting design decisions only through authorized documentation. |
-| `research` | Answer a question from primary sources with claim-level citations; findings stay in conversation unless an artifact is requested. |
-| `pah-pr` | Draft a pull request description from the project template, the smallest useful change view and observed evidence; drafting never publishes. |
-| `wizard` | Generate an interactive Bash procedure for steps that need a human's access or decisions. |
-| `writing-for-agents` | Write or revise agent instructions and skills with precise triggers and progressive disclosure. |
-| `t3-code` | Inside T3 Code threads only: align PAH routing with T3 host mechanics. |
-
-Comparative experiments, iterative optimization and expressly unattended runs
-follow [bounded runs](bounded-runs.md).
-
-Ordinary necessary clarification uses conversation/native questions, not an
-implicit deep interview. Unknown project authority/checks use `project-adapter`;
-missing relevant prior decisions use `project-memory`; useful bounded read-only
-investigation uses `bounded-subagent-orchestration`. Existing Trellis projects
-retain their applicable routing until retirement is authorized. Review uses the
-host's native policy and `pah-review`; commit requests use
-`pre-commit-review`, which never grants commit/release authority.
+Use [bounded runs](bounded-runs.md) for comparisons, iterative optimization and explicitly unattended runs.
+Clarify normally in conversation/native questions. Use `project-adapter` for unknown authority/checks,
+`project-memory` for missing decisions and `bounded-subagent-orchestration` for useful bounded read-only investigation.
+Retain applicable Trellis routing until authorized retirement. Follow native review policy and `pah-review`.
+`pre-commit-review` handles commit requests without granting commit/release authority.
 
 ## Reference ownership and destinations
 
-Implementation continuation belongs to execution; quality/spec synchronization
-and stopping belong to completion. Shared installed methods live under
-`work-governance/references/`: `specification.md`, `ticket-slicing.md`, `handoff.md`,
-`diagnosing-bugs.md`, `testing.md`, `codebase-design.md`, `prototype.md`,
-`retrospective.md`, `request-framing.md` and
-`writing-for-agents.md`. Read only the relevant method;
-optional wrapper omission must not remove its shared reference owner.
+Keep shared methods installed under `work-governance/references/` even when optional wrappers are omitted.
+Read only relevant methods, including `specification.md`, `ticket-slicing.md`, `handoff.md`,
+`diagnosing-bugs.md`, `testing.md`, `codebase-design.md`, `prototype.md`, `retrospective.md`,
+`request-framing.md` and `writing-for-agents.md`.
 
-Use the existing approved spec/contract home, not a competing authority. Drafts,
-tickets and process reports use project-local scratch; explicit handoffs and
-recovery use checkout-local `.tmp/handoffs/` with distinct ownership. Neither is a mandatory task
-database. Lasting decisions are promoted only with authorization; process
-chronology is not durable project knowledge.
+Reuse approved spec/contract homes. Drafts, tickets and process reports use project-local scratch.
+Explicit handoffs and recovery share checkout-local `.tmp/handoffs/` with distinct ownership.
+Neither store is mandatory for tasks. Promote lasting decisions only with authorization, excluding process chronology.

@@ -111,29 +111,22 @@ Reask a user-owned decision only when **all** are true:
 2. current authority and prior decisions cannot settle the change;
 3. it changes user-owned behavior, scope, compatibility, risk or external authorization.
 
-Explain the concrete changed scenario and consequence; pause only dependent work
-and preserve unaffected decisions. Otherwise research missing facts, choose an
-in-scope technical solution and continue. An unavailable reproduction/access path
-is an evidence limit, not a request for an arbitrary preference.
-
-Use supplied candidate-bound failure evidence as evidence; never rerun a reported
-failure merely to prove the user right. Run discriminating probes and checks
-relevant to the changed candidate, retaining still-valid evidence. Explain a
-necessary recommendation in ordinary language with an example before jargon;
-a request for a demonstration does not require accepting that recommendation.
+Explain the changed scenario and impact. Preserve unaffected decisions.
 
 ## Blocker handling
 
-Apply the re-ask test above. A blocker stops only the dependent action; preserve
-state and continue safe independent work. Capture the failed assumption
-(expected, actual, evidence) in the existing work record or conversation; do not
-create a ledger. Escalate only a user-owned decision or missing permission that
-blocks the dependent action. For a user-owned decision, give a
-recommendation/default and consequence and batch related questions. A missing
-permission the user can grant is requested once, batched with related asks;
-a capability that is unavailable is reported as a limit. Either way continue
-independent work and do not manufacture a preference question. Reuse settled
-authority and do not reconfirm commit, merge or release already granted.
+Pause only dependent actions. Preserve state and continue safe independent work.
+Record expected behavior, actual outcome and evidence in conversation or the
+existing work record. Research missing facts and resolve technical choices.
+Report unavailable capabilities as evidence gaps. Request missing permission
+once, grouping related asks. Never reconfirm authorized commit, merge or release.
+
+For user decisions apply the re-ask test above to settled choices. Group ready
+questions. Give a recommendation/default and consequence with a plain example
+before jargon. A demonstration request implies no acceptance.
+
+Use supplied candidate-bound failures without rerunning for confirmation.
+Run discriminating probes and relevant checks, retaining valid evidence.
 
 ## Materialization boundaries
 

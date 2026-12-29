@@ -33,8 +33,6 @@ procedure allows.
 - Search with generic concepts only. Do not put project names, paths, code,
   errors, identifiers, or credentials in a query, URL, header, or body. No web
   access is a valid outcome: omit links and say verification was not possible.
-- Counts are ceilings, never quotas. Reuse existing project terms without
-  counting them. There is no minimum count.
 - Output in the user's language; a marker such as `[推断]` may be translated.
 - A permitted question is one question with one thing to answer. Do not append
   follow-up questions or "if not, then" branches; offer answer options only when
