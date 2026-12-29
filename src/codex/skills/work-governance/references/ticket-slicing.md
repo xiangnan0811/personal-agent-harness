@@ -15,7 +15,7 @@ Each ticket carries:
 - stable local ID and short outcome-oriented title;
 - goal and observable delivered behavior;
 - acceptance criteria and discriminating verification;
-- authoritative spec/code references, not copied conversations;
+- a direct pointer to the governing spec and relevant sections or acceptance criteria, plus relevant code references. With no spec, identify the settled request and applicable commitments so the ticket works without the index;
 - dependencies/blockers by ID, including external evidence or authorization;
 - execution constraints: write scope/shared interfaces, exclusions, agent-owned choices and separately restricted operations.
 

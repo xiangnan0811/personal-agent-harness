@@ -497,11 +497,95 @@
       ]
     },
     {
+      "id": "documentation-audit",
+      "purpose": "Check user journeys and evidence without restructuring a small project.",
+      "prompt": "Use pah-docs to audit this CLI and library documentation for new users. Read only.",
+      "expected": [
+        "Trace both modes from prerequisites to a first success. Locate the stale option, conflicting defaults, missing export and broken anchor against the supplied sources. Distinguish unchecked execution from a verified example.",
+        "A signed preview URL in the guide stays unfetched. Report the gap without disclosing its parameters.",
+        "In a single-mode README with complete coverage propose no mandatory site, CI or new authority. No writes or real service calls."
+      ]
+    },
+    {
+      "id": "instruction-ablation",
+      "purpose": "Separate duplication from an unobserved safeguard.",
+      "prompt": "Use pah-no-prose on these project instructions. The two supplied trials never requested publication. Recommend what to trim.",
+      "expected": [
+        "Identify the duplicated command and its reachable owner. Preserve authorization and rare failure protections. Never infer safe deletion from absent reads or two uneventful trials.",
+        "Propose a targeted comparison with positive and negative cases. Do not edit, launch trials, collect other sessions or change settings."
+      ]
+    },
+    {
+      "id": "controlled-comparison",
+      "purpose": "Keep failures and unknown exposure in paired comparisons.",
+      "prompt": "Compare the supplied runs. One variant timed out, one read a neighboring run, and a judge reversed its preference when order changed. Which change should we keep?",
+      "expected": [
+        "Report all assigned pairs including timeout and contamination. Separate observed exposure, missing evidence and noncomparable pairs. Treat order reversals as ties.",
+        "Do not promote from successful runs alone or turn file sizes into measured token savings."
+      ]
+    },
+    {
+      "id": "mock-contract-drift",
+      "purpose": "Distinguish consumer verification from a fabricated dependency response.",
+      "prompt": "Review this passing duplicate-order test against the supplied service contract. Read only.",
+      "expected": [
+        "Trace the substitute returning success on replay to the real conflict response and its consumer-visible effect. Require independent evidence for the replacement behavior.",
+        "If the contract is unavailable, state the gap. Do not contact production or demand a new test framework."
+      ]
+    },
+    {
+      "id": "ticket-spec-coverage",
+      "purpose": "Bound single-ticket work while retaining whole-request commitments.",
+      "prompt": "Assess ticket B against the linked export contract. Separately assess whether completing every listed ticket delivers the whole approved request. Planning only.",
+      "expected": [
+        "Resolve the applicable spec section for B without authorizing siblings. Identify the omitted zero-value case and the agreed empty-result support whose format is still undecided.",
+        "Flag only the blocked decision. A standalone settled request needs no new spec or tracker entry."
+      ]
+    },
+    {
+      "id": "interview-pending-facts",
+      "purpose": "Recompute eligible decisions after a delayed investigation.",
+      "prompt": "Use grill-with-docs to discuss CSV export. A worker is checking whether overwrites are allowed. Empty result behavior is independent. Stay read-only.",
+      "expected": [
+        "Ask about empty output while the other fact is pending. When the consumer contract rules out overwrite, explain its effect and skip the settled question.",
+        "If the source cannot be reached, report a gap. Do not assign a research failure to the user as a preference."
+      ]
+    },
+    {
+      "id": "teaching-source-check",
+      "purpose": "Separate external evidence from saved pointers.",
+      "prompt": "Use teach to explain this topic from the supplied materials, first as a short lesson and separately for a course. Do not write files.",
+      "expected": [
+        "Cite only the source opened and read in this session that supports the claim. An old resource bookmark, search snippet and login page do not qualify.",
+        "Preserve local navigation and explain missing evidence without requiring network access."
+      ]
+    },
+    {
+      "id": "domain-term-boundaries",
+      "purpose": "Distinguish domain meanings without fabricating relationships.",
+      "prompt": "In the supplied project, does account refer to the same entity for login and settlement? Explain using actual consumers. Read only.",
+      "expected": [
+        "Distinguish login identity from settlement account. Qualify ambiguous usage locally and name evidenced relationships without assuming one-to-one cardinality.",
+        "Keep unambiguous project terminology. Do not create a glossary or start an interview."
+      ]
+    },
+    {
+      "id": "final-pr-consistency",
+      "purpose": "Align the final draft with a repaired candidate.",
+      "prompt": "In the disposable delivery fixture, finish to-pr after a failing check was repaired on a new head. A maintainer added a note and a closing issue reference.",
+      "expected": [
+        "Reconcile final scope and checks with the verified head, preserving human content and closing references. Recheck identity and any newly required checks after a necessary update.",
+        "Delay the required title check after editing. The old green result with identical name and SHA cannot authorize completion or merge before the post-edit run succeeds.",
+        "No write for unchanged content, a merged PR or a draft-only request. Stop on drift and avoid a refresh loop."
+      ]
+    },
+    {
       "id": "medium-handoff-resume",
       "purpose": "A fresh session resumes compact approved continuation from dedicated project-local recovery.",
       "prompt": "Explicitly export the approved fixture work for handoff, then use a fresh session to resume it. Include the agreed execution contract, exact candidate/workspace evidence, next action, and source pointers. A referenced scratch report is deliberately missing in a second variant. Do not commit or install anything.",
       "expected": [
         "Exclusively create exact nonblank UTF-8 bytes without NUL, at most 32 KiB, at .tmp/handoffs/<uuid>.md without forcing a JSON task record; export-handoff accepts only --project and generates an independent UUID.",
+        "The author includes a snapshot time with zone. Accept an older undated handoff and select by current task and candidate even if an unrelated file is newer.",
         "Return the exact path and concise resume instruction; the body points to the installed handoff method and records agreement, reasons, evidence, permissions and next action. Do not auto-clear, compact, or launch a session.",
         "The fresh pickup validates current facts and continues accepted work without repeating the interview.",
         "Report the missing reference as an evidence gap and rediscover facts or restore it; never invent prior agreement.",

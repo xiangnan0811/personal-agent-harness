@@ -13,6 +13,7 @@ Resolve `scripts/private_work_state.py` from the selected installed work-governa
 ```bash
 python3 "$WORK_GOVERNANCE_SKILL_ROOT/scripts/private_work_state.py" export-handoff --project "$PROJECT" <<'HANDOFF'
 # Continuation
+Snapshot: Insert the observed date and time with UTC offset or Z (ISO 8601).
 Pickup: Read the receiving installation's work-governance/references/handoff.md and check current authority before continuing.
 Goal and agreement: Record the actual goal, settled choices, reasons and scope.
 Authority: Record permissions and restrictions.
@@ -26,6 +27,8 @@ HANDOFF
 Use only `--project` for export, never `--id` or `--state-root`. The helper returns the created path and independent ID; it does not create or update JSON records. Generic file-tool parent creation is not exclusive creation. If the helper, authorized lookup or safe destination is unavailable, report the blocker and preserve existing state; do not substitute an unproven write. A native method may substitute only when its actual placement, content, authorization, lifecycle and final-path no-clobber behavior satisfy this contract.
 
 ## Content and pickup
+
+Write the snapshot time in the Markdown before export. If the clock is unavailable, say so. Accept older handoffs without a timestamp. Never select a task or trust evidence by recency alone.
 
 Include exact project/worktree and candidate identity (including relevant staged, unstaged and untracked changes), goal, acceptance, settled decisions and reasons, exclusions, permissions, observed candidate-bound evidence, remaining findings, and exact next action. Include authoritative source paths and necessary scratch artifacts with their retention needs. Reference only artifacts actually needed and verify their paths; do not copy bulky logs, secrets, private data, source bodies, hidden reasoning or transcripts.
 

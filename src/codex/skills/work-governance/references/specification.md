@@ -8,6 +8,12 @@ Use on an explicit specification request. Synthesize the known discussion, curre
 2. Preserve agreed direction and major details with their essential reasons. Prior explicit agreement is enough; do not request approval for every implementation seam or test choice.
 3. Identify genuinely missing material decisions and dependencies. Describe concrete alternatives and consequences only when current authority cannot settle them. An unresolved behavior is visibly open, not a guessed requirement or a reason to manufacture an exhaustive interview.
 
+Check for promises mentioned in passing. Preserve each agreed outcome even when
+its details were left open. For example, if empty exports were promised but the
+format was never settled, keep empty export support in scope and flag the missing
+output rule where it affects acceptance. Resolve details from current authority
+first. Leave technical choices to the implementer.
+
 ## Buildable format
 
 Use the project's format when one exists. Otherwise include:

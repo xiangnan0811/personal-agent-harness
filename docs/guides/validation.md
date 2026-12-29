@@ -188,18 +188,26 @@ comparison.
 
 ## Source and native A/B comparison
 
-Compare a named baseline and candidate using the same representative prompts,
-project fixtures, available authority and acceptance criteria. For source A/B,
-measure the selected source paths and instructions under each revision and record
-candidate identity, behavior, outcomes and the checks actually run. These
-measurements do not establish native loading or model behavior.
+Compare named revisions on the same representative tasks and acceptance criteria.
+For source comparisons record selected paths, modeled sizes, candidate identity
+and checks run. These measurements cannot establish native loading or behavior.
+For consequential comparisons where focused checks leave uncertainty, use
+[controlled evaluation](../../src/codex/skills/work-governance/references/controlled-evaluation.md).
 
-For native A/B, use separately authorized disposable profiles and fresh sessions
-with equivalent runtime, provider and project conditions. Observe effective sources,
-tool events, behavior and evidence limits for both runs; record unavailable or
-non-comparable conditions rather than inferring a winner from source counts.
-Keep explicit-path smokes distinct from ordinary native discovery. Do not change
-personal homes, configuration or live sessions for validation.
+Use `native-loading-ab-same-prompts` in [live scenarios](../../harness/live-scenarios.json)
+as operator guidance. Expand the selected [cross-tool cases](../../harness/cross-tool-acceptance.json)
+into individual tasks before running them. Supply only the user request and
+required context. Keep setup directions, `purpose` and `expected` with the
+operator. Give A03 the same A02 ledger, rules and prior answer in both arms.
+Score A08's two availability conditions and A16's two explicit workflows
+separately. Count a shared case once per distinct input and condition.
+
+Use separately authorized disposable profiles with equivalent selections and
+fresh sessions. Never change personal homes, configuration or live sessions.
+Compare observed sources, read order and behavior against the native checks
+below. Separate explicit-path smokes from ordinary discovery. Include unavailable
+hosts and missing evidence in the result. A selected subset supports only a
+claim about that subset.
 
 ## Native acceptance and evidence limits
 

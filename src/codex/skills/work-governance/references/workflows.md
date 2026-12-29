@@ -54,6 +54,8 @@ a tool literally named `Skill`.
 | `pah-implement` | Execute the approved conversation, spec or tickets, including whole-graph integration and applicable review. |
 | `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); bind candidate/refs/effects, never go past the endpoint, never deploy. |
 | `pah-cleanup` | Clean the site after finished work: judge branches, worktrees, remote branches and intermediates by evidence, delete the useless, keep the valuable or unconfirmable, and never touch tags, releases or other people's work. |
+| `pah-docs` | [Documentation](documentation.md) for an explicit user-docs audit, writing task or reorganization. Check each supported path to first success. |
+| `pah-no-prose` | [Instruction audit](instruction-audit.md) for an explicit assessment of agent guidance. Recommend changes without automatically editing or starting experiments. |
 | `pah-reframe` | Explicitly reframe a request: one-sentence interpretation, at most eight evidence-bound terms, rewritten brief; read-only and stops before implementation. |
 | `pah-sharpen` | Explicitly deepen a request: establish three to five path-backed project facts, then give evidence-bound methods and a rewritten brief; read-only and stops before implementation. |
 | `pah-handoff` | Explicitly export compact continuation to the checkout's `.tmp/handoffs/`; return its exact path/resume instruction without launching or clearing sessions. |

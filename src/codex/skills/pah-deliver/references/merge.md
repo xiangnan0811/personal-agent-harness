@@ -8,7 +8,10 @@ Immediately before merging, re-resolve by repository, PR ID, base and head: stat
 open, merge state clean, every required check successful for the exact head SHA
 (a check that has not appeared yet is pending, not green), required review
 present, base tip unchanged. A head behind its base may be updated; that creates
-a new head SHA, so re-monitor it and stop on conflict or unexpected content.
+a new head SHA. Stop on conflict or unexpected content. Otherwise repeat
+monitoring and the final PR comparison for the updated range, then recheck
+merge readiness including checks triggered by PR edits. Require post-edit
+run evidence for affected checks even if the head SHA stayed the same.
 Never use an admin override or other bypass, and never merge on a pending,
 missing or failed required check.
 

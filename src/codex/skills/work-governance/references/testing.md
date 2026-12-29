@@ -8,6 +8,11 @@ Start at public behavior or a stable externally meaningful boundary. Derive expe
 
 Use real collaborators where practical. Substitute at genuine slow, nondeterministic or external boundaries, not for every internal call. A mock echo, implementation-private call ordering assertion, source-wording check or copied constant does not establish user behavior. Select unit, integration or end-to-end scope according to where the failure can occur; a unit double cannot prove the real persistence, loading, routing or permission path.
 
+When a test depends on how a substitute behaves, ground that behavior in the
+collaborator's documented contract, a trusted example or an authorized observation.
+For example, check how the service handles duplicate requests before assuming a
+retry succeeds. If the behavior is unknown, label the assumption and limit the claim.
+
 Cover meaningful combinations and failure/empty/boundary cases from the contract, not every syntactic branch. Keep tests resilient to harmless internal refactors and useful when the implementation is replaced.
 
 ## Useful vertical red / green cycles

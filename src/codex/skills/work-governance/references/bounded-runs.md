@@ -12,6 +12,9 @@ preserve. Compare viable alternatives on the same inputs and conditions. Account
 for variance when it can reverse the decision. If useful, ask authorized
 independent reviewers to challenge material assumptions with counterexamples.
 
+When a material choice remains sensitive to regressions, false triggers or
+variance after focused checks, use [controlled evaluation](controlled-evaluation.md).
+
 Make one interpretable change per experiment where practical. Check the result
 and applicable acceptance before retaining it. Keep successful changes and
 their evidence. Remove unsuccessful experiment changes from their owned scope,

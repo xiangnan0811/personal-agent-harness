@@ -11,6 +11,11 @@ workspace, candidate and authorization. Preserve settled decisions. When project
 authority, checks or relevant prior decisions are not in context, use
 `project-adapter` or `project-memory` before choosing.
 
+For a single ticket, read its governing spec sections or settled request and
+verify prerequisites against accepted results. Resolve missing context from
+current authority. Report unmet dependencies without taking on other tickets.
+Verify the requested slice and its integration points. Claim only that scope.
+
 For a whole specification, read the approved scope. When tickets exist or
 slicing is requested, use
 [ticket slicing](../work-governance/references/ticket-slicing.md) to validate the

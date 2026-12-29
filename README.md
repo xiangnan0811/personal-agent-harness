@@ -41,6 +41,8 @@ Selected methods are shown below. See the [complete skill catalog](docs/skills.m
 | `pah-lead` | Coordinate independent sessions through one project's assignment, adapting to changes and verifying each outcome. |
 | `pah-deliver` | Deliver finished work through `to-pr`, `to-merge` or `to-release` (default `to-release`); never deploys or cleans up. |
 | `pah-cleanup` | Clean the site after finished work: delete useless branches, worktrees and intermediates by evidence, keep the valuable or unconfirmable. |
+| `pah-docs` | Explicitly audit a reader's path to a working result, or write and reorganize documentation within the requested scope. |
+| `pah-no-prose` | Explicitly audit agent instructions for duplication and propose evidence-based cuts. Read-only by default. |
 | `pah-reframe` | Reframe a request with up to eight evidence-bound terms and a rewritten brief; read-only. |
 | `pah-sharpen` | Deepen a request against real project constraints and rewrite it with evidence-bound methods; read-only. |
 | `pah-handoff` | Explicit compact continuation in dedicated project recovery storage. |
@@ -136,7 +138,7 @@ over. Native session controls vary. See [PAH Lead](src/codex/skills/pah-lead/SKI
 
 ## Quick install
 
-This source targets **`0.14.0`**, matching the five installer manifests. Verify
+This source targets **`0.15.0`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

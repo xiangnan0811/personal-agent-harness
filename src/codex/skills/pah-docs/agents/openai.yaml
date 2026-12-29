@@ -1,0 +1,6 @@
+interface:
+  display_name: "PAH Docs"
+  short_description: "Audit, write or restructure user documentation"
+  default_prompt: "Use $pah-docs for this explicit documentation request. Keep audits read-only, edit only as authorized, and report evidence and verification gaps."
+policy:
+  allow_implicit_invocation: false

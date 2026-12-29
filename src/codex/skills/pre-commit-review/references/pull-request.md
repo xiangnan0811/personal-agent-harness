@@ -8,6 +8,11 @@ Use the actual proposed scope, including relevant staged, unstaged and untracked
 
 Summarize the user problem and resulting behavior, not a file-by-file diary. Select the smallest useful change view: a short before/after example, compact table, inline flow diagram or observed screenshot when it genuinely explains the change. Use no visual when prose is clearer. Label illustrative examples as illustrations, not observed output. Keep the explanation near the evidence it explains rather than burying the main consequence in a large appendix.
 
+For a final draft or revision, reconcile the title and body with the latest
+intended diff and its evidence. Remove obsolete claims about superseded work.
+Preserve human edits, issue-closing references and template requirements. Flag
+conflicts instead of overwriting them. Leave an accurate PR unchanged.
+
 ## Useful content
 
 Within the project template, cover only applicable information:
