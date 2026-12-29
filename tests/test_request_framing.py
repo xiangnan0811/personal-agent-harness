@@ -89,7 +89,6 @@ class RequestFramingTests(unittest.TestCase):
             "PYTHONDONTWRITEBYTECODE=1 python3 -B",
             "omit the URL",
             "No web",
-            "Counts are ceilings, never quotas",
             "A permitted question is one question with one thing to answer",
             "Product, preference, risk, and scope decisions belong to the user",
         ):

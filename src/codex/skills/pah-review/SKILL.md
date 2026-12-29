@@ -10,28 +10,24 @@ baseline and actual candidate. For a branch or completed worktree, include the
 relevant base-to-HEAD diff, staged and unstaged changes, and untracked files.
 Expand a narrower scope only for a material reason.
 
-Trace changed contracts through affected callers, data boundaries, configuration,
-tests and operation. For a comprehensive or release-readiness review, inventory
-all sibling behaviors sharing the changed path before concluding. Include
-related queries, modes, workflows, persistence, exports, retries and batch paths.
-Verify findings from current source or reproducible commands. History and
-summaries support this evidence.
+Trace changed contracts and collateral effects through callers, consumers, data
+boundaries, configuration, persisted state, recovery, tests and operations.
+For comprehensive or release-readiness reviews inventory all sibling behaviors
+sharing the path, including queries, modes, workflows, exports, retries and batches.
 
-Trace collateral effects through actual consumers, configuration, persisted
-state and recovery. A reachable trigger traced from source to consequence can
-establish a defect. Report whether it reproduced and which conditions remain
-unverified. Use authorized read-only commands with understood side effects. Hand
-probes requiring writes, services or external access to an authorized executor
-and assess the results against the same candidate and conditions.
+Verify against current source or reproducible commands. History and summaries
+are supporting evidence. A reachable source-to-impact trace can establish a
+defect. Report reproduction status and unverified conditions. Use authorized
+read-only commands with understood effects. For writes, services or external
+access, request probes from an authorized executor and assess results against
+the same candidate and conditions.
 
 ## Review standard
 
-- Apply [completion](../work-governance/references/completion.md). Read its current
-  text whenever absent, even when project specs are available. Check the candidate
-  against project standards and its originating spec, including specification
-  synchronization and verification. Keep Standards and Spec findings distinguishable.
-  Report inconsistencies and missing required evidence without editing. Skip the
-  work router.
+- Skip the work router. Apply [completion](../work-governance/references/completion.md),
+  reading it whenever absent even with project specs. Check project standards
+  and the originating spec separately, including synchronization and verification.
+  Distinguish Standards and Spec findings. Report conflicts and missing evidence.
 - Check correctness, privacy and security boundaries, failure and recovery,
   concurrency where relevant, measured performance, maintainability,
   compatibility, configuration drift and material test gaps.
@@ -39,10 +35,10 @@ and assess the results against the same candidate and conditions.
   unnecessary state and abstractions, and added safeguards, configuration or
   operator steps without a trigger plausible in the stated use, against completion's
   engineering judgment.
-- Lead with findings in severity order. Give each trigger, user-visible impact,
-  reproducible evidence, precise file and line, responsibility and remediation.
-  Distinguish verified defects (a trigger reachable in the stated use), hypotheses
-  and optional improvements. Keep hypotheses and optional improvements non-blocking.
+- Lead with findings by severity. Include completion's finding details with
+  reproducible evidence, precise file and line, user-visible impact and owner.
+  Distinguish reachable defects and required evidence gaps from non-blocking
+  hypotheses and optional improvements.
 - State when no actionable issue is found. Avoid manufactured findings, scores
   and generic advice. Report environment-specific and other evidence limits.
   Local checks establish only the conditions exercised.
