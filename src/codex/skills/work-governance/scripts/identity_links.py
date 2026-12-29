@@ -1,15 +1,35 @@
 """Bounded local identity aliases; no project paths or remote URLs are stored."""
 from __future__ import annotations
 
+import importlib.util
 import json
 import os
 import re
+import secrets
 import stat
-import tempfile
+import sys
 from pathlib import Path
 
 MAX_LINKS = 200
 MAX_BYTES = 32 * 1024
+_IDENTITY_MODULE = None
+
+
+def _assert_private_file(path: Path) -> None:
+    global _IDENTITY_MODULE
+    if _IDENTITY_MODULE is None:
+        spec = importlib.util.spec_from_file_location(
+            "harness_links_repo_identity", Path(__file__).with_name("repo_identity.py")
+        )
+        assert spec and spec.loader
+        module = importlib.util.module_from_spec(spec)
+        sys.modules[spec.name] = module
+        spec.loader.exec_module(module)
+        _IDENTITY_MODULE = module
+    try:
+        _IDENTITY_MODULE.assert_ignored_file(path)
+    except _IDENTITY_MODULE.IdentityError as exc:
+        raise ValueError(str(exc)) from exc
 
 
 def _safe(path: Path) -> None:
@@ -57,8 +77,10 @@ def add_link(root: Path, key: str, previous: str) -> None:
         raise ValueError("Identity links exceed size limit")
     path = root / "identity-links.json"
     _safe(path)
-    descriptor, name = tempfile.mkstemp(prefix=".identity-", dir=root)
-    temporary = Path(name)
+    _assert_private_file(path)
+    temporary = root / f".identity-{secrets.token_hex(16)}"
+    _assert_private_file(temporary)
+    descriptor = os.open(temporary, os.O_WRONLY | os.O_CREAT | os.O_EXCL | getattr(os, "O_BINARY", 0), 0o600)
     try:
         with os.fdopen(descriptor, "wb") as handle:
             handle.write(data)

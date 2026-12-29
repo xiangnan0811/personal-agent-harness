@@ -170,6 +170,14 @@ def assert_writable_state_root(root: Path, project: Path | None = None) -> None:
         raise StateError(str(exc)) from exc
 
 
+def _check_private_files(*paths: Path) -> None:
+    try:
+        for path in paths:
+            _repo_identity().assert_ignored_file(path)
+    except _repo_identity().IdentityError as exc:
+        raise StateError(str(exc)) from exc
+
+
 def _readable_state_root(root: Path, project: Path | None = None) -> Path:
     validated = validate_state_root(root, project)
     if validated.exists():
@@ -256,6 +264,7 @@ def export_handoff(project: Path, payload: bytes) -> dict[str, str]:
     assert_writable_state_root(root, project)
     handoff_id = uuid.uuid4().hex
     path = root / f"{handoff_id}.md"
+    _check_private_files(path)
     flags = os.O_CREAT | os.O_EXCL | os.O_WRONLY | getattr(os, "O_BINARY", 0)
     try:
         # Once O_EXCL creates the entry, rmdir cannot retire its parent. If an
@@ -428,6 +437,7 @@ def _merge_records(old: Path, root: Path) -> None:
         transfers.append((source, core))
     _check_store_budget(root, [(dst, src.stat().st_size) for src, dst in transfers])
     for src, dst in transfers:
+        _check_private_files(dst)
         if dst.exists() and (not dst.is_file() or src.read_bytes() != dst.read_bytes()):
             raise StateError(f"Conflicting recovery data: {src} and {dst}")
     for source in sources:
@@ -439,6 +449,7 @@ def _merge_records(old: Path, root: Path) -> None:
             dest = root / "extensions" / ext.name
             if (ID_PATTERN.fullmatch(ext.stem) and (root / "records" / ext.name).is_file()
                     and dest.is_file() and ext.is_file() and ext.read_bytes() == dest.read_bytes()):
+                _check_private_files(root / "records" / ext.name, dest)
                 leftovers.append(ext)
             else:
                 raise StateError(f"Unpaired legacy extension: {ext}")
@@ -475,6 +486,7 @@ def _move_snapshots(old: Path, root: Path) -> None:
             if not dest.is_file() or alternate.exists():
                 raise StateError(f"Legacy handoff conflict: {source} and {dest}")
             dest = alternate
+        _check_private_files(dest)
         if not os.path.lexists(dest):
             os.link(source, dest)
         if not source.samefile(dest):
@@ -622,11 +634,13 @@ def _check_store_budget(root: Path, planned: Iterable[tuple[Path, int]]) -> None
 
 def _write_json_payload(path: Path, payload: bytes) -> None:
     _assert_no_reparse_points(path, "private state record")
+    _check_private_files(path)
     _secure_directory(path.parent)
     descriptor, temporary_name = tempfile.mkstemp(prefix=f".{path.name}.", dir=path.parent)
     temporary = Path(temporary_name)
     try:
         with os.fdopen(descriptor, "wb") as handle:
+            _check_private_files(temporary)
             handle.write(payload)
             handle.flush()
             os.fsync(handle.fileno())
@@ -773,7 +787,7 @@ def _finish_retirement(root: Path, marker: Path) -> None:
         # Reading with load_record would treat our own marker as an active writer.
         value, extra = _read_record_files(root, marker.stem)
         if extra is not None:
-            value, _ = _reconcile_snapshot(value, extra)
+            value, _ = _reconcile_snapshot(value, extra, stable=True)
         record = _validate_record(value, marker.stem)
         if (record["status"] not in TERMINAL_STATUSES
                 or str(record["revision"]) != marker.read_text(encoding="utf-8")):
@@ -797,6 +811,7 @@ def _finish_pending_writes(root: Path) -> None:
             continue
         core_tmp = staging / f"{record_id}.core"
         ext_tmp = staging / f"{record_id}.ext"
+        _check_private_files(_extension_path(root, record_id), _record_path(root, record_id))
         if ext_tmp.is_file():
             os.replace(ext_tmp, _extension_path(root, record_id))
         if core_tmp.is_file():
@@ -841,6 +856,7 @@ def _write_full_record(root: Path, record: dict[str, Any]) -> None:
             (_extension_path(root, record_id), len(ext_payload)),
         ],
     )
+    _check_private_files(_record_path(root, record_id), _extension_path(root, record_id), commit)
     _write_json_payload(core_tmp, core_payload)
     _write_json_payload(ext_tmp, ext_payload)
     commit.write_text("1", encoding="utf-8")
@@ -918,18 +934,40 @@ def _read_record_files(root: Path, record_id: str) -> tuple[dict[str, Any], dict
     if not isinstance(value, dict):
         raise StateError(f"Private state record must be a JSON object: {record_id}")
     extension_path = _extension_path(root, record_id)
-    if not extension_path.is_file() or _is_reparse_point(extension_path):
+    _assert_no_reparse_points(extension_path, "private state extension")
+    try:
+        metadata = extension_path.lstat()
+    except FileNotFoundError:
         return value, None
+    except OSError as exc:
+        raise StateError(f"Cannot inspect private state extension: {record_id}") from exc
+    if not stat.S_ISREG(metadata.st_mode):
+        raise StateError(f"Invalid private state extension: {record_id}")
     try:
         extra = json.loads(extension_path.read_text(encoding="utf-8"))
     except (OSError, UnicodeDecodeError, json.JSONDecodeError) as exc:
         raise StateError(f"Cannot read private state extension: {record_id}") from exc
     if not isinstance(extra, dict):
         raise StateError(f"Private state extension must be a JSON object: {record_id}")
+    if (extra.get("id") != record_id or type(extra.get("schema_version")) is not int
+            or extra["schema_version"] != SCHEMA_VERSION
+            or not isinstance(extra.get("status"), str) or extra["status"] not in ALL_STATUSES
+            or type(extra.get("revision")) is not int or extra["revision"] < 1
+            or ("core_digest" in extra and (not isinstance(extra["core_digest"], str)
+                or not re.fullmatch(r"[0-9a-f]{64}", extra["core_digest"])))):
+        raise StateError(f"Invalid private state extension: {record_id}")
+    if "updated_at" in extra:
+        try:
+            if not isinstance(extra["updated_at"], str):
+                raise StateError("Expected timestamp text")
+            parse_time(extra["updated_at"])
+        except StateError as exc:
+            raise StateError(f"Invalid private state extension timestamp: {record_id}") from exc
     return value, extra
 
 
-def _reconcile_snapshot(value: dict[str, Any], extra: dict[str, Any]) -> tuple[dict[str, Any], bool]:
+def _reconcile_snapshot(value: dict[str, Any], extra: dict[str, Any], *,
+                        stable: bool) -> tuple[dict[str, Any], bool]:
     """Merge an extension into its core record.
 
     Returns the merged value and whether the pair disagrees the way a schema 1
@@ -950,6 +988,15 @@ def _reconcile_snapshot(value: dict[str, Any], extra: dict[str, Any]) -> tuple[d
             if field in extra:
                 value[field] = extra[field]
         return value, False
+    if not stable:
+        return value, True
+    if extra["status"] == "cancelled" and value.get("status") != "completed":
+        # The blocked projection alone cannot prove that an older helper resumed work.
+        cancelled = extra.get("cancelled_at")
+        updated = value.get("updated_at")
+        if (not isinstance(cancelled, str) or not isinstance(updated, str)
+                or parse_time(updated) <= parse_time(cancelled)):
+            raise StateError("Cancelled extension conflicts with its core; inspect the record")
     value["revision"] = _observation_revision(extra.get("revision", 1), value)
     if value.get("status") != "cancelled":
         value["cancelled_at"] = None
@@ -979,10 +1026,11 @@ def load_record(root: Path, record_id: str, *, persist: bool = True) -> dict[str
                 return _validate_record(value, record_id)
             signature = json.dumps([value, extra], sort_keys=True, ensure_ascii=False)
             on_disk_digest = _core_digest(value)
-            merged, legacy_mismatch = _reconcile_snapshot(value, extra)
+            stable = signature == previous
+            merged, legacy_mismatch = _reconcile_snapshot(value, extra, stable=stable)
             if not legacy_mismatch:
                 return _validate_record(merged, record_id)
-            if signature == previous:
+            if stable:
                 record = _validate_record(merged, record_id)
                 if persist:
                     _persist_observation(root, record, core_digest=on_disk_digest)
@@ -1021,6 +1069,18 @@ def list_records(root: Path, project: Path | None = None, *, persist: bool = Tru
     return sorted(result, key=lambda item: item["updated_at"], reverse=True)
 
 
+def _check_legacy_retirement(root: Path, record_id: str) -> None:
+    # prepare holds this same lock until it retires both legacy names.
+    old = root.parent.parent / ".agent-state"
+    for source in (_record_path(old, record_id), _extension_path(old, record_id)):
+        _assert_no_reparse_points(source.parent, "legacy state directory")
+        try:
+            source.lstat()
+        except FileNotFoundError:
+            continue
+        raise StateError(f"Legacy recovery remains for {record_id}; run prepare before pruning")
+
+
 def prune_completed(root: Path, *, record_id: str | None = None,
                     expected_revision: int | None = None) -> list[str]:
     """Caller holds the store lock and establishes that retention is no longer needed."""
@@ -1032,6 +1092,13 @@ def prune_completed(root: Path, *, record_id: str | None = None,
         return []
     if record_id is None or expected_revision is None:
         raise StateError("Targeted prune requires both --id and --expected-revision")
+    if root.parts[-2:] == STATE_DIR_NAME.parts:
+        try:
+            checkout = _repo_identity().git_toplevel(root)
+        except _repo_identity().IdentityError as exc:
+            raise StateError(str(exc)) from exc
+        if checkout is None or root == checkout / STATE_DIR_NAME:
+            _check_legacy_retirement(root, record_id)
     marker = _staging_dir(root) / _record_path(root, record_id).with_suffix(".retire").name
     pending = _unfinished_writes(root)
     if pending:

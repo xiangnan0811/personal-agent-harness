@@ -405,7 +405,7 @@ class PrivateWorkStateTests(unittest.TestCase):
         extra = json.loads(
             (self.root / "extensions" / f"{record['id']}.json").read_text(encoding="utf-8")
         )
-        _, legacy_looking = private_work_state._reconcile_snapshot(dict(mixed), dict(extra))
+        _, legacy_looking = private_work_state._reconcile_snapshot(dict(mixed), dict(extra), stable=True)
         self.assertTrue(legacy_looking)
 
         with self.assertRaisesRegex(private_work_state.StateError, "unfinished write"):
@@ -461,6 +461,18 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.assertEqual("completed", loaded["status"])
         self.assertEqual(completed["revision"], loaded["revision"])
         self.assertEqual(completed["completed_at"], loaded["completed_at"])
+
+    def test_current_retries_cancellation_between_core_and_extension_reads(self) -> None:
+        record = self.create()
+        private_work_state.cancel_record(self.root, record["id"], expected_revision=1,
+                                         now=self.now + timedelta(minutes=1))
+        pair = private_work_state._read_record_files(self.root, record["id"])
+        torn = (private_work_state._schema1_projection(record), pair[1])
+        with mock.patch.object(private_work_state, "_read_record_files", side_effect=[torn, pair]):
+            result = private_work_state.resolve_current(self.root, self.project,
+                                                        record_id=record["id"], persist=False)
+        self.assertEqual("inactive", result["outcome"])
+        self.assertEqual("cancelled", result["candidates"][0]["status"])
 
     def test_persistent_tearing_is_reported_instead_of_fabricated(self) -> None:
         record = self.create()
@@ -775,6 +787,75 @@ class PrivateWorkStateTests(unittest.TestCase):
             private_work_state.current_record(self.root, self.project, record_id=record["id"])
         )
 
+    def test_current_by_id_rejects_invalid_cancelled_extension(self) -> None:
+        record = self.create()
+        private_work_state.cancel_record(self.root, record["id"], expected_revision=1)
+        extension = private_work_state._extension_path(self.root, record["id"])
+        command = ["current", "--project", str(self.project), "--state-root", str(self.root),
+                   "--id", record["id"]]
+
+        def rejected():
+            with redirect_stdout(io.StringIO()) as output, redirect_stderr(io.StringIO()) as error:
+                self.assertEqual(2, private_work_state.main(command))
+            self.assertEqual("", output.getvalue())
+            self.assertIn("extension", error.getvalue())
+
+        read_text = Path.read_text
+
+        def deny_read(path, *args, **kwargs):
+            if path == extension:
+                raise PermissionError("unreadable")
+            return read_text(path, *args, **kwargs)
+
+        with mock.patch.object(Path, "read_text", deny_read):
+            rejected()
+        extra = json.loads(extension.read_bytes())
+        bad_digest = json.dumps({**extra, "core_digest": "invalid"}).encode()
+        digest = extra["core_digest"]
+        changed = ("0" if digest[0] != "0" else "1") + digest[1:]
+        mismatch = json.dumps({**extra, "core_digest": changed}).encode()
+        legacy = {key: value for key, value in extra.items() if key != "core_digest"}
+        bad_time = json.dumps({**legacy, "updated_at": "invalid"}).encode()
+        for payload in (b"{", b"{}", b"\xff", bad_digest, mismatch, bad_time):
+            with self.subTest(payload=payload):
+                extension.write_bytes(payload)
+                rejected()
+        extension.unlink()
+        extension.mkdir()
+        rejected()
+        extension.rmdir()
+        target = self.base / "linked-extension"
+        target.mkdir()
+        self.make_directory_link(extension, target)
+        rejected()
+
+    def test_older_writer_can_update_cancelled_projection_with_later_timestamp(self) -> None:
+        record = self.create()
+        private_work_state.cancel_record(self.root, record["id"], expected_revision=1, now=self.now)
+        path = private_work_state._record_path(self.root, record["id"])
+        core = json.loads(path.read_bytes())
+        core.update(status="active", blockers=[], updated_at=private_work_state.format_time(
+            self.now + timedelta(minutes=1)))
+        path.write_text(json.dumps(core))
+        loaded = private_work_state.load_record(self.root, record["id"], persist=False)
+        self.assertEqual("active", loaded["status"])
+        self.assertGreater(loaded["revision"], 2)
+
+    def test_current_by_id_accepts_legacy_core_without_extension(self) -> None:
+        record = self.create()
+        extension = private_work_state._extension_path(self.root, record["id"])
+        extension.unlink()
+        extension.parent.rmdir()
+        with redirect_stdout(io.StringIO()) as output:
+            self.assertEqual(0, private_work_state.main([
+                "current", "--project", str(self.project), "--state-root", str(self.root),
+                "--id", record["id"],
+            ]))
+        result = json.loads(output.getvalue())["result"]
+        self.assertEqual("current", result["outcome"])
+        self.assertEqual(record["id"], result["record"]["id"])
+        self.assertFalse(extension.parent.exists())
+
     def test_completion_requires_compact_evidence(self) -> None:
         record = self.create(evidence=[])
 
@@ -1070,6 +1151,53 @@ class PrivateWorkStateTests(unittest.TestCase):
         self.assertEqual(before, old.read_bytes())
         self.assertFalse((self.default_root / "records").exists())
 
+    def test_targeted_prune_requires_prepare_after_interrupted_migration(self) -> None:
+        for folder in ("records", "extensions"):
+            with self.subTest(interrupted_before_unlink=folder):
+                record = self.create()
+                terminal = private_work_state.cancel_record(self.root, record["id"], expected_revision=1)
+                name = f"{record['id']}.json"
+                source = self.root / folder / name
+                unlink = Path.unlink
+
+                def interrupt(path, *args, **kwargs):
+                    if path == source:
+                        raise OSError("interrupted")
+                    return unlink(path, *args, **kwargs)
+
+                with mock.patch.object(Path, "unlink", interrupt), self.assertRaisesRegex(OSError, "interrupted"):
+                    private_work_state.prepare_default_store(self.project)
+                self.assertEqual(folder == "records", (self.root / "records" / name).exists())
+                self.assertTrue((self.root / "extensions" / name).is_file())
+                command = ["prune", "--id", record["id"], "--expected-revision", str(terminal["revision"])]
+                for selector in (["--project", str(self.project)], ["--state-root", str(self.default_root)]):
+                    with redirect_stderr(io.StringIO()) as error:
+                        self.assertEqual(2, private_work_state.main([*command, *selector]))
+                    self.assertIn("prepare", error.getvalue())
+                    self.assertTrue(source.exists())
+                    self.assertTrue((self.default_root / "records" / name).is_file())
+                    self.assertTrue((self.default_root / "extensions" / name).is_file())
+                with redirect_stderr(io.StringIO()), redirect_stdout(io.StringIO()):
+                    private_work_state.prepare_default_store(self.project)
+                    self.assertEqual(0, private_work_state.main([*command, "--project", str(self.project)]))
+                    private_work_state.prepare_default_store(self.project)
+                for store in (self.root, self.default_root):
+                    for part in ("records", "extensions"):
+                        self.assertFalse((store / part / name).exists())
+
+    def test_targeted_prune_ignores_unrelated_legacy_record(self) -> None:
+        old = self.create()
+        source = private_work_state._record_path(self.root, old["id"])
+        before = source.read_bytes()
+        other = private_work_state.create_record(self.default_root, project=self.project,
+            goal="Independent", scope="local", next_action="Resume")
+        terminal = private_work_state.cancel_record(self.default_root, other["id"], expected_revision=1)
+        with redirect_stdout(io.StringIO()):
+            self.assertEqual(0, private_work_state.main(["prune", "--project", str(self.project),
+                "--id", other["id"], "--expected-revision", str(terminal["revision"])]))
+        self.assertEqual(before, source.read_bytes())
+        self.assertFalse((self.default_root / "records" / source.name).exists())
+
     def test_interrupted_retirement_recovers_only_the_selected_pair(self) -> None:
         self.recover_retirement(targeted=False)
 
@@ -1321,6 +1449,82 @@ class PrivateWorkStateTests(unittest.TestCase):
                 self.assertEqual(b"", result.stdout)
                 self.assertIn(b"unrecognized arguments", result.stderr)
                 self.assertFalse(self.default_root.exists())
+
+    def test_export_rejects_markdown_exception_in_ignored_directory(self) -> None:
+        (self.project / ".gitignore").write_text("/.tmp/handoffs/*\n!/.tmp/handoffs/*.md\n")
+        result = self.run_handoff(b"private", "--project", str(self.project))
+        self.assert_handoff_error(result, "ignor")
+        self.assertFalse(list(self.default_root.glob("*.md")))
+
+    def test_migration_checks_actual_collision_destination(self) -> None:
+        source = self.root / "handoffs" / ("a" * 32 + ".md")
+        source.parent.mkdir(parents=True)
+        source.write_bytes(b"private")
+        self.default_root.mkdir(parents=True)
+        occupied = self.default_root / source.name
+        occupied.write_bytes(b"keep")
+        (self.project / ".gitignore").write_text(
+            "/.agent-state/\n/.tmp/handoffs/*\n!/.tmp/handoffs/legacy-*.md\n"
+        )
+        with self.assertRaisesRegex(private_work_state.StateError, "ignor"):
+            private_work_state.prepare_default_store(self.project)
+        self.assertEqual(b"private", source.read_bytes())
+        self.assertEqual(b"keep", occupied.read_bytes())
+        self.assertFalse((self.default_root / f"legacy-{source.name}").exists())
+
+    def test_recovery_rejects_exposed_files_before_publication(self) -> None:
+        for folder, pattern in (("records", "*.json"), ("extensions", "*.json"),
+                                ("staging", "*.core"), ("staging", ".*.core.*"), ("staging", "*.commit")):
+            with self.subTest(folder=folder, pattern=pattern):
+                (self.project / ".gitignore").write_text(
+                    f"/.agent-state/*\n!/.agent-state/{folder}/\n/.agent-state/{folder}/*\n"
+                    f"!/.agent-state/{folder}/{pattern}\n"
+                )
+                with self.assertRaisesRegex(private_work_state.StateError, "ignor"):
+                    self.create()
+                self.assertFalse(list(self.root.glob("*/*.json")))
+                self.assertFalse(list((self.root / folder).glob(pattern)))
+
+    def test_custom_prune_does_not_consult_module_legacy_store(self) -> None:
+        module = self.project / "module"
+        module.mkdir()
+        (self.project / ".gitignore").write_text("/module/.tmp/\n")
+        self.root = module / ".tmp" / "handoffs"
+        self.make_directory_link(module / ".agent-state", self.base)
+        record = self.create()
+        terminal = private_work_state.cancel_record(self.root, record["id"], expected_revision=1)
+        with private_work_state.state_lock(self.root, recover=False):
+            self.assertEqual([record["id"]], private_work_state.prune_completed(
+                self.root, record_id=record["id"], expected_revision=terminal["revision"]))
+
+    def test_migration_rechecks_both_destinations_before_retiring_legacy_extension(self) -> None:
+        record = self.create()
+        name = f"{record['id']}.json"
+        for folder in ("records", "extensions"):
+            (self.default_root / folder).mkdir(parents=True)
+            os.link(self.root / folder / name, self.default_root / folder / name)
+        (self.root / "records" / name).unlink()
+        source = self.root / "extensions" / name
+        before = source.read_bytes()
+        for folder in ("records", "extensions"):
+            with self.subTest(folder=folder):
+                (self.project / ".gitignore").write_text(
+                    f"/.agent-state/\n/.tmp/handoffs/*\n!/.tmp/handoffs/{folder}/\n")
+                with self.assertRaisesRegex(private_work_state.StateError, "ignor"):
+                    private_work_state.prepare_default_store(self.project)
+                self.assertEqual(before, source.read_bytes())
+
+    def test_json_migration_rejects_exposed_core_before_linking_extension(self) -> None:
+        record = self.create()
+        originals = {self.root / folder / f"{record['id']}.json" for folder in ("records", "extensions")}
+        before = {path: path.read_bytes() for path in originals}
+        (self.project / ".gitignore").write_text(
+            "/.agent-state/\n/.tmp/handoffs/*\n!/.tmp/handoffs/records/\n"
+        )
+        with self.assertRaisesRegex(private_work_state.StateError, "ignor"):
+            private_work_state.prepare_default_store(self.project)
+        self.assertFalse(list(self.default_root.glob("*/*.json")))
+        self.assertEqual(before, {path: path.read_bytes() for path in originals})
 
     def test_export_handoff_rejects_unignored_or_tracked_default(self) -> None:
         (self.project / ".gitignore").write_text("", encoding="utf-8")

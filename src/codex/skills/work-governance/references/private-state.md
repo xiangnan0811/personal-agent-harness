@@ -90,7 +90,8 @@ metadata. The installer does not migrate this private store.
    mismatched pair is read twice, the helper supports an older schema 1 writer
    by returning the observed core with a derived revision, without rewriting
    the extension. This compatibility fallback also applies when a stale digest
-   is present; stability does not prove which writer produced the content.
+   is present. A conflicting cancelled extension cannot reactivate work unless
+   the core has a valid update time later than cancellation.
    A changing pair or pending commit marker is reported with a non-zero exit.
    Retry, or run a mutating command (`create`, `update`, `complete`, `cancel`,
    `prune`) to finish pending recovery. Malformed record field types and non-object
@@ -120,7 +121,8 @@ private_work_state.py update <id> --project <project> --expected-revision <n> --
 ```
 
 Dedicated project-local roots must have a positively verified ignored directory
-boundary and no tracked entries, including deleted-but-indexed files. Linked,
+boundary and no tracked entries, including deleted-but-indexed files. Git must
+also ignore each file written or published, including migration destinations. Linked,
 reparse, malformed Git metadata, checkout-root, `.git` descendant and project
 ancestor roots are rejected. Git failures are errors, never permission to write.
 Configure precise exclusions through authorized setup; the helper never adds
@@ -157,7 +159,9 @@ retire its terminal records once no pending dependency, recovery or retention
 need remains. Verify ownership, consumers, Git status and link safety immediately
 before deletion. Keep uncertain items and report why. Read-only work deletes nothing.
 Use the targeted prune above with the inspected `--state-root` for a custom or
-legacy store. Never migrate unrelated work for scoped cleanup. An interrupted
+legacy store. If the same ID remains in the legacy store during default-store
+cleanup, finish the migration with authorized `prepare` and recheck the revision.
+Never migrate unrelated work for scoped cleanup. An interrupted
 retirement leaves a `.retire` marker for locked recovery. Explicit `pah-cleanup`
 handles leftovers within its requested scope.
 
