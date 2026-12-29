@@ -261,6 +261,8 @@ durable). Do not silently relocate or merge existing stores.
 Reads of an absent store create nothing. Existing local stores and all mutations
 must pass shape and containing-worktree ignore/untracked checks before use.
 An outer checkout's ignore rules do not authorize a nested worktree's store.
+Check actual private file paths before writing or publishing, including staging
+and migration destinations. A directory match can hide a file-level exception.
 Git metadata, links, tracked entries or command failures fail closed. This is
 ordinary filesystem safety, not a race-proof boundary or protection from later
 intentional force-add. Preserve bounded records, revision checks, locks,
@@ -283,7 +285,11 @@ preview/rejected apply preserve core/extension bytes; authorized associations
 are locked and same-store, never record moves.
 
 Records and extensions use `records/*.json` and `extensions/*.json` under the
-recovery root. Explicit handoffs use `<checkout>/.tmp/handoffs/<uuid>.md`: nonblank UTF-8
+recovery root. Only a missing extension permits a core-only read. An invalid
+extension must fail without reviving cancelled work. A conflicting cancellation
+requires a later core update to resume work through legacy compatibility.
+Explicit handoffs use
+`<checkout>/.tmp/handoffs/<uuid>.md`: nonblank UTF-8
 without NUL, at most 32 KiB, with exclusive final-path creation and exact payload
 bytes. The installed work-governance `scripts/private_work_state.py export-handoff
 --project PATH` receives content on stdin and always generates an independent UUID;
@@ -318,6 +324,8 @@ the spent Markdown only after completion and when no longer needed; `pah-cleanup
 is the scoped fallback. Only `tidy --project P` or locked retirement removes
 empty recovery directories. Never unlink `.store.lock`. Snapshot export and targeted
 prune never migrate other work. Scope a legacy or custom prune with `--state-root`.
+Reject targeted default-store retirement while a legacy core or extension for
+that ID remains. Finish migration and inspect the terminal revision again.
 After a name collision look for `legacy-<original-name>.md` before the ordinary
 basename and verify identity. Pass any configured record root on every lookup.
 A read-only pickup deletes nothing. Terminal records are immutable; only targeted

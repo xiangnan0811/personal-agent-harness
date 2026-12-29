@@ -51,6 +51,10 @@ _GIT_ISOLATION_UNSET = (
     "GIT_COMMON_DIR",
     "GIT_PREFIX",
     "GIT_NAMESPACE",
+    "GIT_LITERAL_PATHSPECS",
+    "GIT_GLOB_PATHSPECS",
+    "GIT_NOGLOB_PATHSPECS",
+    "GIT_ICASE_PATHSPECS",
 )
 
 
@@ -145,8 +149,28 @@ def assert_ignored_untracked(root: Path) -> None:
     This is a nonmutating preflight, not a race-proof filesystem boundary.
     The nearest lexical Git marker wins, including malformed nested metadata.
     """
-    absolute = _lexical_absolute(root)
-    existing = _assert_directory_path(absolute)
+    _assert_ignored_path(_lexical_absolute(root), directory=True)
+
+
+def assert_ignored_file(path: Path) -> None:
+    """Check the exact file name before creation, including in nested worktrees."""
+    absolute = _lexical_absolute(path)
+    try:
+        metadata = absolute.lstat()
+    except FileNotFoundError:
+        pass
+    except OSError as exc:
+        raise IdentityError(f"Cannot inspect private file: {absolute}") from exc
+    else:
+        if not stat.S_ISREG(metadata.st_mode) or (
+            getattr(metadata, "st_file_attributes", 0) & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
+        ):
+            raise IdentityError(f"Private storage is not a normal file: {absolute}")
+    _assert_ignored_path(absolute, directory=False)
+
+
+def _assert_ignored_path(absolute: Path, *, directory: bool) -> None:
+    existing = _assert_directory_path(absolute if directory else absolute.parent)
     containing = git_toplevel(existing)
     if containing is None:
         return
@@ -159,11 +183,14 @@ def assert_ignored_untracked(root: Path) -> None:
     if absolute == containing or ".git" in absolute.relative_to(containing).parts:
         raise IdentityError("Private storage must not be the checkout root or Git metadata")
     relative = absolute.relative_to(containing).as_posix()
-    ignored = _git_result(
-        containing, "check-ignore", "--no-index", "--quiet", "--", relative + "/"
-    )
-    if ignored.returncode == 1:
-        raise IdentityError(f"Private storage directory must be ignored by its Git worktree: {absolute}")
+    target = relative + "/" if directory else relative
+    if target.startswith(":"):
+        target = "./" + target
+    # Non-verbose output excludes negated matches. A matching rule alone is insufficient.
+    ignored = _git_result(containing, "check-ignore", "--no-index", "--", target)
+    if ignored.returncode == 1 or (ignored.returncode == 0 and not ignored.stdout):
+        kind = "directory" if directory else "file"
+        raise IdentityError(f"Private storage {kind} must be ignored by its Git worktree: {absolute}")
     if ignored.returncode != 0:
         raise IdentityError(f"Cannot check Git ignore rules for private storage: {absolute}")
     indexed = _git_result(containing, "ls-files", "-z", "--", f":(literal){relative}")
@@ -354,24 +381,12 @@ def process_lock(
     label: str = "private store",
 ) -> Iterator[None]:
     """OS-owned exclusive lock. Process exit releases it; no stale-file unlinking."""
-    root.mkdir(parents=True, exist_ok=True)
     lock_path = root / ".store.lock"
     try:
-        metadata = lock_path.lstat()
-    except FileNotFoundError:
-        metadata = None
-    except OSError as exc:
-        raise error_type(f"Cannot inspect {label} lock: {lock_path}") from exc
-    if metadata is not None:
-        # lstat sees a dangling link that exists() reports as absent; opening it
-        # would create the link target outside the store.
-        attributes = getattr(metadata, "st_file_attributes", 0)
-        if (
-            stat.S_ISLNK(metadata.st_mode)
-            or attributes & getattr(stat, "FILE_ATTRIBUTE_REPARSE_POINT", 0)
-            or not stat.S_ISREG(metadata.st_mode)
-        ):
-            raise error_type(f"{label} lock is not a normal file: {lock_path}")
+        assert_ignored_file(lock_path)
+    except IdentityError as exc:
+        raise error_type(f"Cannot use {label} lock: {exc}") from exc
+    root.mkdir(parents=True, exist_ok=True)
     handle = lock_path.open("a+b")
     try:
         handle.seek(0, os.SEEK_END)

@@ -41,6 +41,57 @@ class IdentityTests(unittest.TestCase):
             (project / "CONTRACT.md").write_text("Current contract")
         self.root = self.base / "store"
 
+    def test_ignored_file_uses_nearest_worktree_even_before_creation(self):
+        identity = state._repo_identity()
+        nested = self.new / "nested"
+        (self.new / ".gitignore").write_text("/nested/\n", encoding="utf-8")
+        subprocess.check_call(["git", "init", "-q", "-b", "main", str(nested)])
+        target = nested / "missing" / "record.json"
+        with self.assertRaisesRegex(identity.IdentityError, "ignored"):
+            identity.assert_ignored_file(target)
+        (nested / ".gitignore").write_text("/missing/record.json\n", encoding="utf-8")
+        identity.assert_ignored_file(target)
+        self.assertFalse(target.parent.exists())
+        with self.assertRaises(identity.IdentityError):
+            identity.assert_ignored_untracked(target.parent)
+        target.parent.mkdir()
+        (target.parent / ".git").write_text("invalid", encoding="utf-8")
+        with self.assertRaises(identity.IdentityError):
+            identity.assert_ignored_file(target)
+
+    def test_ignored_file_refuses_tracked_path_even_when_missing(self):
+        identity = state._repo_identity()
+        target = self.new / "record[1].json"
+        (self.new / ".gitignore").write_text("/*.json\n", encoding="utf-8")
+        target.write_text("{}", encoding="utf-8")
+        subprocess.check_call(["git", "-C", str(self.new), "add", "-f", "--", target.name])
+        target.unlink()
+        with self.assertRaisesRegex(identity.IdentityError, "tracked"):
+            identity.assert_ignored_file(target)
+        identity.assert_ignored_file(self.new / "record1.json")
+
+    def test_identity_link_refuses_negated_destination_or_temporary(self):
+        root = self.new / "store"
+        root.mkdir()
+        destination = root / "identity-links.json"
+        destination.write_bytes(b"{}\n")
+        for name in ("identity-links.json", ".identity-*"):
+            with self.subTest(name=name):
+                (self.new / ".gitignore").write_text(f"/store/*\n!/store/{name}\n", encoding="utf-8")
+                with self.assertRaisesRegex(ValueError, "ignored"):
+                    links.add_link(root, "a" * 24, "b" * 24)
+                self.assertEqual(b"{}\n", destination.read_bytes())
+                self.assertEqual([destination], list(root.iterdir()))
+
+    def test_negated_lock_is_not_created(self):
+        identity = state._repo_identity()
+        root = self.new / "store"
+        (self.new / ".gitignore").write_text("/store/*\n!/store/.store.lock\n", encoding="utf-8")
+        with self.assertRaisesRegex(state.StateError, "ignored"):
+            with identity.process_lock(root, error_type=state.StateError):
+                self.fail("An unignored lock must not be acquired")
+        self.assertFalse((root / ".store.lock").exists())
+
     def test_memory_move_links_without_copying_records(self):
         entry = memory.register_entry(self.root, self.old, kind="current_contract", topic="contract",
                                       source="CONTRACT.md", scope="shared")
