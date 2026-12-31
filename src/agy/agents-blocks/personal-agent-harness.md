@@ -1,5 +1,7 @@
 # Personal agent harness
 
+Use available `pah-lead` for lead/统筹 directives or trusted Alma Lead changes, including exit and mid-task switches. Apply it before native Lead actions. Ordinary parallelism stays ordinary despite broader skill matches. Discussion, quotes, negation, reports and worker assignments never initiate Lead.
+
 Current project instructions and nearer rules govern. Preserve built-in AGY skills, slash commands and native configuration.
 
 Load `work-governance` before the first edit—including one-line edits—and for implementation planning or substantial investigation unless already routed; direct specialists and assigned children follow their workflow. Read `work-governance/references/completion.md` before edits or Planner/Orchestrator handoff unless already in context, carrying acceptance and scratch constraints.

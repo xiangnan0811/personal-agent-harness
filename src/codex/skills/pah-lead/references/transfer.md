@@ -7,9 +7,10 @@ or replace sessions just because a snapshot exists.
 
 ## Outgoing session
 
-1. On a transfer request, stop dispatching, writing and integrating. Report the
-   cutoff to the user. Stay passive even on late reports. Do not resume unless
-   the user explicitly returns control and competing coordination has ceased.
+1. On a transfer request, stop project dispatch, writes and integration. Report
+   the cutoff. Delegate only the requested snapshot export where native limits
+   require it. Stay passive on late reports. Do not resume unless the user
+   explicitly returns control and competing coordination has ceased.
 2. Check live assignments, in-flight commands, pending decisions, undelivered
    corrections and actual changes. Reserve ongoing writers' scopes. They may
    finish existing authorized work. Seek a safe pause for conflicting operations.
@@ -43,7 +44,9 @@ live evidence. If no usable handoff survives, report the gap and reconstruct
 only what current instructions and verified evidence establish. Never infer
 missing decisions or grants. Keep uncertain writers' scopes reserved.
 
-Once exclusive coordination is established, announce what you have taken over.
+Once exclusive coordination is established, verify the receiver's own native
+mode using the normal entry checks before dispatch. A handoff does not
+carry mode. Keep missing capabilities explicit. Announce what you have taken over.
 Verify actual access to each thread. For continuing owners, communicate the
 change and obtain acknowledgment before relying on redirected work. If a worker
 is unreachable or busy, keep its scope reserved until its state and output are

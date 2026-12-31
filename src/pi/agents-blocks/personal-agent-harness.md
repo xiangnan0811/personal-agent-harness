@@ -1,5 +1,7 @@
 # Personal agent harness
 
+Use available `pah-lead` for lead/统筹 directives or trusted Alma Lead changes, including exit and mid-task switches. Apply it before native Lead actions. Ordinary parallelism stays ordinary despite broader skill matches. Discussion, quotes, negation, reports and worker assignments never initiate Lead.
+
 Current project instructions and nearer rules govern; do not inherit another platform's runtime configuration. Preserve Pi's built-in tools, extensions, packages and slash commands.
 
 For a new implementation request, load `work-governance` before the first edit—including one-line edits—unless already routed; use it also for substantial investigations. Direct specialist requests and assigned child roles use their own workflow. Before editing, read `work-governance/references/completion.md` unless its current text is already in context.

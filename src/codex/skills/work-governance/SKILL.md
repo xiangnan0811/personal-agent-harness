@@ -12,6 +12,12 @@ Resolve failed/conflicting lookups before asking. `grill-with-docs` requires exp
 Resume against current goals, instructions, baseline, volatile facts and evidence.
 Memories/plans/handoffs cannot revive superseded or closed work.
 
+Ordinary work needs no Alma probes. In a supported Alma conversation with
+`pah-lead` available, suggest it when independent sessions would materially
+help sustained work, competing scopes or frequent steering. Explain the gain
+briefly and keep working. On assent use `pah-lead` immediately. Never switch
+on complexity alone or repeat a declined offer without material change.
+
 Follow host/project routes. Report required gaps. Continue independent work,
 acting directly only where permitted. Use `bounded-subagent-orchestration` for
 separable research when available, authorized and useful. Give specialists

@@ -126,8 +126,17 @@ cannot be verified, report the gap and label any read-by-path consumption.
 
 Ask “Use `pah-lead` to fix order search, investigate export latency and report
 both results. Use at most two sessions. Local edits and checks only.” You can
-also explicitly ask the agent to lead independent sessions in your own words.
-Ordinary parallel work stays on the usual route.
+also ask “lead” or “统筹” as a directive, accept a suggestion to lead, or select
+the trusted Alma Lead role. Ordinary parallel work stays on the usual route;
+mentions, questions and an old assignment do not start a lead run.
+
+On a supported Alma host the request switches this conversation automatically.
+The lead coordinates independent sessions and leaves execution to them. Ask to
+return to ordinary mode at any time. If activation would change persistent
+hooks without permission, PAH skips it and explains the limitation. Ordinary
+work needs no Alma installation. In ordinary mode the agent continues what it
+can with available tools. If a switch is uncertain it checks the current role
+before dispatching or resuming direct work.
 
 Add a related fix, pause an item or ask for progress while work continues. The
 lead checks changes against current evidence and keeps each item's endpoint.
@@ -138,7 +147,7 @@ over. Native session controls vary. See [PAH Lead](src/codex/skills/pah-lead/SKI
 
 ## Quick install
 
-This source targets **`0.15.1`**, matching the five installer manifests. Verify
+This source targets **`0.16.0`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

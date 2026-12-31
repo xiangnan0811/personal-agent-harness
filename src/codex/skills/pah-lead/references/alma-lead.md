@@ -1,25 +1,73 @@
 # Alma Lead
 
-Use this from the designated lead for one user-requested run in one local
-project. Workers report back to that lead and never start another Lead.
+## Enter native Lead in this conversation
+
+1. Require a trusted local Alma conversation and a user-selected coordinator.
+   Exclude workers, shells outside Alma and remote targets. Without host context
+   skip Alma commands. Match the CLI's implicit self to the live conversation:
+   `alma:` plus `ALMA_THREAD_ID` takes precedence, otherwise `herdr:` plus
+   `HERDR_PANE_ID` or the `HC_TERMINAL_ID` with one `hc:` prefix. Reject
+   conflicting or inherited identities. Check `alma lead help` and, for Herdr,
+   match the local checkout, workspace and coding pane via `alma herdr workspaces`
+   and `alma herdr chats "$workspace"`. Require equivalent verified local project
+   binding for an Alma chat. A binary, environment variable or title alone is
+   insufficient. Never target a different conversation to activate Lead.
+2. Read `alma lead status --json` for self. Reuse a matching active native role,
+   including a fresh menu activation. Check conflicting goals and ownership before
+   dispatch. `not a lead` can also describe a worker. Distinguish no registration
+   from transport errors. For an exit request or off event skip entry and
+   follow Exit below. Native skill matches or reports alone never initiate work.
+3. On explicit entry with confirmed inactive or absent registration, use the
+   supported current-session control automatically, once, without a second prompt
+   or menu step. For Alma CLI use `alma lead start` without `--lead` or a goal.
+   **Before starting**, establish side effects for this host. Herdr activation can
+   install or repair persistent Claude/Codex hooks even for an OMP pane. Require
+   a session-only path, verified unchanged hook setup for the running host, or
+   separate authority for the specific persistent effects where policy permits.
+   Check the host evidence below. Never edit settings or use `spawn` to activate.
+4. Recheck self status. Require the same live ref, `lead.active` true and native
+   mode semantics. On builds where CLI self-start suppresses the menu reminder,
+   immediately apply its dedicated role yourself: coordinate through Alma only,
+   no direct execution. Do not wait for a duplicate message. A `Leading` receipt
+   or thread registration alone proves neither activation nor tool enforcement.
+   Honor actual restrictions even if activation was partial. Reconcile uncertain
+   results before any dispatch or retry and report unresolved state.
+
+On unavailable entry explain the gap. Outside Alma or in confirmed ordinary
+mode continue permitted ordinary work unless it requires independent sessions
+or native Lead. Never simulate Lead or install services. After an uncertain
+transition keep native restrictions, withhold dispatch and reconcile status
+before resuming affected actions. Continue unaffected coordination.
+
+### Host evidence
+
+Use the running build's capability report or documented implementation. On
+Alma 0.4.3219 the local `alma:` start path skips Herdr hook sync. Herdr has no
+CLI hook opt-out. A host with hook management disabled is eligible. Otherwise
+verify a no-change setup read-only, within access, before activation:
+
+- Compare the installed gate script with the running build's generated script.
+  For each existing `.claude` and `.codex` directory in the server's hook home,
+  check only the Lead entries under `hooks.PreToolUse` in `settings.json` and
+  `hooks.json` respectively. Each must have one matching group with one exact
+  platform gate command for that script and host. Never print profile contents.
+- Missing or stale setup, unavailable platform support or unknown effects require
+  the separate authority above or ordinary fallback. Recheck other versions.
+  CLI help, `active`, prior use and another active pane cannot establish safety.
+
+### Exit
+
+Stop new dispatch and preserve existing writers and pending effects. For a user
+request to return to ordinary work, if this verified self is still active and
+side effects are permitted, run `alma lead stop` once without a target override.
+For a menu deactivation do not stop again. Confirm the same ref is inactive and
+restrictions released before direct work. Reconcile pending reports and writes.
+Never infer cancellation, restart on a late report or toggle on task completion.
 
 ## Bind the run
 
-```sh
-alma lead help
-alma herdr workspaces
-alma lead status --json
-```
-
-Match the current conversation to the native lead ref. A worker's default
-status can say `not a lead`. Use `--lead "$lead_ref"` for an authorized lookup.
-Use thread controls without toggling native Lead mode. `alma lead start` can
-install persistent Claude and Codex hooks. Never activate it for this method or
-disable an existing gate. Respect its restrictions, including on Python handoff
-helpers. Report blocked operations without bypassing them. If no lead exists,
-`spawn` can register one on supported hosts. Verify the caller and capability
-first. Resolve conflicting goals before sharing any material. Exclude earlier
-threads even when titles match.
+Use only this assignment's verified members. Exclude earlier threads even when
+titles match. Use `--lead "$lead_ref"` only for authorized status lookups.
 
 Check native capacity before spawning, counting all unarchived children across
 assignments (60 on Alma 0.4.3177, check the installed version). At capacity use

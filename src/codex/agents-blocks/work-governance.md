@@ -1,5 +1,7 @@
 ## Adaptive work governance
 
+Use available `pah-lead` for lead/统筹 directives or trusted Alma Lead changes, including exit and mid-task switches. Apply it before native Lead actions. Ordinary parallelism stays ordinary despite broader skill matches. Discussion, quotes, negation, reports and worker assignments never initiate Lead.
+
 For a new implementation request, use `$work-governance` before the first edit,
 including one-line edits, unless this session already routed it; use it also
 for new non-trivial investigations. Direct specialists and child roles use
