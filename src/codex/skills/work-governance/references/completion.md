@@ -11,8 +11,17 @@ Preserve authentication, authorization, redaction, resource release, integrity,
 transactions, race safety, published compatibility, timeouts and recovery.
 Investigate unclear safeguards before removal.
 
-Fit safeguards to scale and threats. Require a plausible trigger, user impact
-and gap in existing protection. Restrict only affected work.
+Trace each blocker to a current user constraint, applicable project rule or
+technical necessity. Remove self-imposed gates without a plausible trigger,
+user impact and gap in existing protection. Recheck historical precautions.
+If requirements conflict, hold only the affected action. Surface the specific
+conflict and consequences before crossing an unresolved boundary.
+
+Before reversing a material risk finding, identify the evidence or corrected
+premise that changes it. Preserve the objection. For unresolved high-impact
+disputes use required host routes and independent assessment of the original
+facts without steering toward a preferred verdict. Later success cannot
+establish an omitted prerequisite.
 
 Only users may phase delivery, narrow scope or relax acceptance. Reassess future
 costs and benefits when repairs neither improve outcomes nor reduce critical

@@ -33,6 +33,11 @@ continuation material, never invent the prior agreement.
 
 ## Choose only useful coordination
 
+On observed contention such as paging or resource-related timeouts, stagger
+heavy builds, browser runs and database matrices. Continue light work, preserve
+acceptance and leave other projects' processes alone. Resume deferred checks
+when capacity permits.
+
 Use uncertainty, dependencies and session needs, not file counts. Small work may
 execute directly. Medium work may remain in-session, use a spec or hand off
 directly. Large work may use spec → tickets → pah-implement. An

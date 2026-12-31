@@ -1,5 +1,7 @@
 # Personal agent harness
 
+Use available `pah-lead` for lead/统筹 directives or trusted Alma Lead changes, including exit and mid-task switches. Apply it before native Lead actions. Ordinary parallelism stays ordinary despite broader skill matches. Discussion, quotes, negation, reports and worker assignments never initiate Lead.
+
 Follow project instructions and `RULES.md` for OMP orchestration, review and readiness. Keep runtime configuration host-local.
 
 Unless already routed, main natively reads `skill://work-governance` before implementation (even one-line edits) or substantial investigation. Tell children/specialists to skip routing and follow their roles. Implementers read `skill://work-governance/references/completion.md` before edits unless current in context.

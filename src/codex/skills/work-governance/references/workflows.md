@@ -48,7 +48,7 @@ Migrate active references via the [legacy map](matt-catalog.md).
 
 ## Model-eligible methods
 
-- `pah-lead` coordinates independent sessions through verified single-project delivery only on invocation or clear request. Ordinary parallel work stays separate.
+- `pah-lead` enters native Alma Lead on invocation, a clear coordination directive or current native activation. Ordinary parallel work stays separate.
 - `diagnosing-bugs` accepts reported observations. Use exact symptoms and falsifiable probes to fix causes.
 - `tdd` honors requested test-first with public-behavior red/green cycles. Permanent tests remain situational.
 - `codebase-design` grounds deep interfaces in callers, locality and test boundaries. Avoid speculative abstraction.

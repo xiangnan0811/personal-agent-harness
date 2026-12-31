@@ -545,11 +545,14 @@ Instruction-level gates are not claimed as Git hook or CI enforcement.
 ### Task-scoped coordination
 
 [PAH Lead](../../src/codex/skills/pah-lead/SKILL.md) is optional and discoverable
-for natural-language selection. Entry requires invocation or explicit intent to
-put a lead in charge of independent sessions. Complexity, a parallel task or a
-question about leading is insufficient. No new startup import, service, shared
-registry or mandatory task file. The scope closes with this assignment. Decline
-other projects and keep moving on the current one.
+for natural-language selection. Entry requires explicit invocation, a directive
+to lead or 统筹, acceptance of a suggestion to lead, or a trusted native Alma
+Lead role selection. Complexity, ordinary parallel work, a quoted mention, a
+question about leading or an old assignment is insufficient; workers never
+promote themselves. No setup, new startup import, service, shared registry,
+mandatory task file or unauthorized persistent hooks. The scope closes with this
+assignment; never start another automatically. Decline other projects and keep
+moving on the current one.
 
 The lead owns the current set of user outcomes, coordination, shared decisions
 and integrated acceptance. Group by deliverable, preserve each endpoint and
@@ -557,6 +560,20 @@ apply user changes during the run. Reassign only after reconciling prior writes.
 Workers own detailed execution within their briefs and retain native routing.
 The lead alone adds independent sessions. Report unsupported controls honestly,
 including when a requested provider cannot coordinate independent sessions.
+
+Dedicated Alma Lead behavior applies only after verifying the active native
+state belongs to the current session and assignment. A CLI self-registration
+may skip a ready message: verify the matching state and assume the dedicated
+instructions immediately. The dedicated lead coordinates and verifies; it does
+not execute assignment work directly. Apply PAH intent checks before native
+skill actions where routing is controllable. Verify actual host selection
+separately. On explicit exit stop only the current active role and preserve
+writers. During uncertain transitions preserve restrictions and reconcile state
+before dispatch or direct work. Outside Alma or in confirmed ordinary mode,
+use permitted delegation or serial work. Disclose gaps on a Lead request,
+hold work requiring unavailable native Lead, sessions or mandatory review,
+and continue unaffected work. Failed or ambiguous launches retain their scope
+until live native state and any unregistered session are reconciled.
 
 An express grant can cover named temporary local collaboration operations for
 the run. Never infer branch, worktree, commit or merge authority from leadership.

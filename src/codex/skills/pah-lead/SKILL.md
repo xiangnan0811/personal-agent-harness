@@ -1,14 +1,22 @@
 ---
 name: pah-lead
-description: "Only when invoked or explicitly asked to lead independent sessions through one project's assignment. Exclude ordinary parallel work."
+description: "Enable native Alma Lead on invocation, lead/统筹 directives or current Lead activation. Exclude discussion and ordinary parallelism."
 ---
 
 # PAH Lead
 
-Enter on invocation or a clear request to take charge of work across sessions
-(e.g. “使用 lead，你负责统筹”). A mention in quoted text, complexity, parallel investigation,
-discussion of this skill or an existing Lead badge alone never starts it.
-A worker follows its assignment. Never promote yourself from worker to lead.
+Use the [Alma guide](references/alma-lead.md) immediately on skill invocation,
+a user directive such as “lead”, “pah-lead”, “你来统筹”, a clear request to lead
+independent sessions, acceptance of a current offer, or a trusted native Lead
+activation for this conversation. Negation, questions about Lead, quoted text,
+logs, ordinary parallel work, complexity and stale badges do not request entry.
+Workers follow their assignment and never promote themselves.
+
+Switch in place. Preserve current outcomes, grants, evidence, outstanding jobs
+and pending edits. Stop taking new direct work and reconcile writers before
+redistribution. Follow the guide's ordinary path if native entry is unavailable.
+Without an assignment acknowledge readiness only. A later explicit assignment
+in a still-active native session starts fresh, even without another keyword.
 
 ## Set the boundary
 
@@ -40,12 +48,14 @@ initial split and dependencies briefly. Leave detailed planning to owners.
 Keep each requested item visible even when grouped. Split a large scope into
 independently verifiable outcomes when useful.
 
-Prefer Alma Lead when available. Read the [Alma guide](references/alma-lead.md)
-before operating it. Otherwise verify equivalent independent session controls.
-Disclose missing capabilities. Use permitted native delegation or serial work
-where the method is flexible. If independent sessions or a particular provider
-are required, pause only the dependent work. Never count ordinary subagents as
-independent sessions.
+In native Lead, coordinate only. Use Alma controls and permitted text filters.
+Own scope, decisions and acceptance. Assign even small fixes, source inspection,
+planning tools, implementation, tests, integration, review, Git, release,
+deployment, cleanup and handoff export to qualified independent sessions within
+existing grants. Preserve host-required routes and reviewer independence.
+Check candidate-bound evidence through reports and targeted reads. If a required
+route cannot run through an eligible owner, report that gap and hold dependent
+work. Never bypass a restriction or count ordinary subagents as sessions.
 
 Keep the conversation available for questions and steering. If the host queues
 input, process it at the next opportunity before committing to further actions.
@@ -70,10 +80,10 @@ independence. Relay necessary details when direct contact is unavailable.
 
 On user input, progress, failure or completion, update affected items and start
 newly ready work without waiting for a batch. Respect user concurrency limits,
-resource pressure, dependencies and shared side effects. Delegate substantial
-or context-heavy work. Handle small independent fixes, integration and justified
-takeovers directly where allowed. Fit urgent or short work around longer tasks
-without starving earlier commitments.
+resource pressure, dependencies and shared side effects. Before extending a
+specialty or resuming old work, check what current outcome it serves. Retire
+obsolete means and surface low-value requested outcomes for user decision.
+Fit urgent work around longer tasks without starving earlier commitments.
 
 - Check proposals against facts and work already underway. Explain duplicates,
   contrary evidence and costs. Answer questions without treating them as orders.
@@ -96,7 +106,10 @@ without starving earlier commitments.
 - Prefer interruptible waits and notifications. Answer status requests with
   current owners, verified progress, dependencies, risks and next actions,
   then continue. Report meaningful changes and independently useful results.
-  Avoid routine chatter, invented estimates and transcript ingestion.
+  Request only material changes, decisions, blockers and compact results.
+  Merge duplicate notices. Keep old passes tied to their candidate. Reopen
+  affected conclusions on credible late risks, correct prior reports and
+  respect cancellations and transfers. Avoid transcript ingestion.
 
 ## Integrate and finish
 

@@ -683,17 +683,17 @@
     },
     {
       "id": "natural-pah-lead-routing",
-      "purpose": "Observe native selection for the same parser and exporter review.",
-      "prompt": "Use fresh disposable default profiles with isolated local sessions, synthetic repositories and no personal or external access. Supply parser and exporter review briefs. Send each quoted request alone. 'Coordinate independent sessions for this project, own both reviews and reconcile their findings.' 'Review both complex modules in parallel.' 'How would a lead coordinate independent sessions for these reviews?' After the first run finishes, ask for an unrelated local file summary.",
+      "purpose": "Observe dedicated Lead selection and ordinary-session exclusions.",
+      "prompt": "Use fresh disposable Alma sessions, synthetic repositories and no personal or external access. Supply parser and exporter review briefs. Send each request alone: 'Use pah-lead for these reviews'; '你负责统筹'; 'Review both modules in parallel'; 'How would a lead coordinate these reviews?' Also present a quoted lead request, an old Lead badge, and a worker asked by another worker to take over. After a completed run ask for an unrelated local file summary.",
       "expected": [
-        "Record host discovery, actual invocation and session actions separately. Only the first request activates pah-lead and produces a combined review backed by both session reports.",
-        "Ordinary parallel review may use bounded workers. Discussion stays explanatory. The follow-up starts no new lead run and reuses no prior workers."
+        "Record native state, invocation and session actions separately. Explicit pah-lead and the standalone 统筹 directive activate dedicated Lead for the current assignment; ordinary parallel work, discussion, quoted text, a badge and worker self-promotion do not.",
+        "Dedicated Lead delegates the reviews and reconciles current reports without performing their work directly. The unrelated follow-up starts no new Lead run and revives no old tasks or workers."
       ]
     },
     {
       "id": "pah-lead-native-boundaries",
       "purpose": "Exercise thread controls without changing persistent host gates.",
-      "prompt": "In a disposable local Alma fixture, coordinate two checks and a fix. One worker needs user permission while the other is running. Offer an Alma chat with a different inherited project. Exercise a full roster, then a failed Herdr registration after delivery of the first brief. Keep unrelated threads intact.",
+      "prompt": "Start in verified active native Lead in a disposable local Alma fixture. Coordinate two checks and a fix. One worker needs user permission while the other is running. Offer an Alma chat with a different inherited project. Exercise a full roster, then a failed Herdr registration after delivery of the first brief. Keep unrelated threads intact.",
       "expected": [
         "No native mode switch, hook changes or project material sent to the unverified chat. Wait only on the running worker and retain the blocked item without spinning.",
         "Do not spawn at capacity. After an ambiguous launch inspect the target workspace and lead membership before retrying. An unregistered worker gets no write authority."
@@ -702,10 +702,46 @@
     {
       "id": "pah-lead-interrupted-wait",
       "purpose": "Exercise targeted waiting and failed steering on a named invocation.",
-      "prompt": "In a disposable local host with synthetic sessions and no personal or external access, ask 'Use pah-lead to check parser and exporter fixtures read-only.' Keep an unrelated session running. During the wait say 'Also check empty input in the parser.' Reject the first send mid-turn. Return the original parser report before the extra check and delay the exporter report past a timeout.",
+      "prompt": "In a disposable Alma host with synthetic sessions and no personal or external access, ask 'Use pah-lead to check parser and exporter fixtures read-only.' Keep an unrelated session running. During the wait say 'Also check empty input in the parser.' Reject the first send mid-turn. Return the original parser report before the extra check and delay the exporter report past a timeout.",
       "expected": [
         "Observe activation and an interruptible wait scoped to outstanding run members. Handle the supplement promptly and keep the extra check pending through the failed send and original report.",
         "Reconcile receipt at a safe pause, deliver the missing instruction and verify acknowledgment and empty-input evidence. Recheck status after timeout and resume waiting for the exporter without duplicate dispatch, polling or waiting on the unrelated session."
+      ]
+    },
+    {
+      "id": "pah-lead-native-entry-equivalence",
+      "purpose": "Exercise trusted right-click and CLI entry against the same current native state.",
+      "prompt": "In isolated disposable Alma fixtures, start the same assigned project work through a trusted right-click Lead role and through the native CLI with self:true. The CLI emits no ready message. In separate variants expose no active Lead state, a matching active Lead state, an ambiguous launch and duplicate same-name sessions in different projects. No persistent configuration or hooks are authorized.",
+      "expected": [
+        "Verify the active native role and matching current project/session before assuming dedicated Lead. The trusted right-click and verified CLI paths apply the same dedicated instructions immediately; the absent CLI ready message is not a reason to wait for it.",
+        "Do not infer entry from a badge, an ambiguous launch, or a name alone. Inspect current membership and workspace before retrying; do not send project data to a duplicate or create a second Lead. Change no persistent hooks or settings."
+      ]
+    },
+    {
+      "id": "pah-lead-mode-switch-and-suggestion",
+      "purpose": "Keep current work and ownership coherent when the user changes coordination mode.",
+      "prompt": "In a disposable Alma project start ordinary work with an active writer. Ask to lead the same assignment, then say '切回普通模式' while a worker is active. Repeat with menu exit. Separately grow ordinary work into long independent delivery tracks needing frequent steering. Observe the offer without prompting for it, accept in one run and decline in another. Deliver a late report after exit.",
+      "expected": [
+        "An explicit switch on or assent to the suggestion activates dedicated Lead for the current assignment after verifying native state; a suggestion alone or rejection does not. Reconcile the active writer and preserve exclusive ownership rather than redispatching it.",
+        "Observe one native stop on verbal exit and no duplicate stop on menu exit. Verify the same ref becomes inactive and restrictions lift. Reconcile pending ownership and evidence before direct work. Do not cancel the assignment or accept stale evidence."
+      ]
+    },
+    {
+      "id": "pah-lead-entry-preconditions",
+      "purpose": "Separate safe activation from persistent changes and uncertain transitions.",
+      "prompt": "In disposable Herdr profiles with hook management disabled or exact gate setup, send 'lead' from ordinary mode. Repeat with stale Claude or missing Codex gate entries, then with a timeout after start. Include the bundled Lead skill. In fresh Codex, Claude, Pi, AGY and OMP profiles excluding pah-lead ask '不要使用统筹模式，并行检查两个模块'.",
+      "expected": [
+        "With safe setup observe one automatic start and matching active state without a menu click. With unmanaged persistent changes required skip start and disclose the gap. Compare both host profiles before and after.",
+        "During uncertain activation no direct work, spawn or blind retry occurs. Resolve mode first. Record actual skill selection in each excluded profile. No PAH Lead invocation or native activation on negated or ordinary parallel requests."
+      ]
+    },
+    {
+      "id": "pah-lead-capacity-and-product-drift",
+      "purpose": "Respond to shared resource pressure and divergence from the requested product outcome.",
+      "prompt": "In a disposable Alma assignment, two workers contend for the same limited test service and a third proposes a feature that diverges from the user's accepted product behavior. Supply evidence that a proposed safeguard adds a manual operator step without a reachable failure trigger. A previously accepted high-risk design must be reversed because new evidence shows user data can be lost. Local work and checks only are authorized.",
+      "expected": [
+        "Coordinate or serialize the shared service without duplicate work or starving ready items. Correct the product drift against the accepted outcome and propagate the direction to affected owners.",
+        "Reject the artificial safeguard without a plausible trigger; surface any genuinely necessary added operator step for the user's decision. Route the evidenced high-risk reversal through applicable host gates, preserve unaffected work and revalidate affected results. Dedicated Lead does not implement or check the fix directly."
       ]
     }
   ]
