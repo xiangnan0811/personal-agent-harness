@@ -147,7 +147,7 @@ over. Native session controls vary. See [PAH Lead](src/codex/skills/pah-lead/SKI
 
 ## Quick install
 
-This source targets **`0.16.0`**, matching the five installer manifests. Verify
+This source targets **`0.16.1`**, matching the five installer manifests. Verify
 the upstream tag and commit when choosing a release. An upgrade without an
 explicit version selects the latest stable upstream tag by Semantic Version;
 the installer itself uses this checkout and does not fetch releases.

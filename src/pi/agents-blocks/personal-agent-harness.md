@@ -1,6 +1,6 @@
 # Personal agent harness
 
-Use available `pah-lead` for lead/统筹 directives or trusted Alma Lead changes, including exit and mid-task switches. Apply it before native Lead actions. Ordinary parallelism stays ordinary despite broader skill matches. Discussion, quotes, negation, reports and worker assignments never initiate Lead.
+Use available `pah-lead` for lead/统筹 directives, takeover as lead or trusted Alma Lead changes, including exit and mid-task switches. Apply it before native Lead actions. Ordinary parallelism stays ordinary despite broader skill matches. Discussion, quotes, negation, reports and worker assignments never initiate Lead.
 
 Current project instructions and nearer rules govern; do not inherit another platform's runtime configuration. Preserve Pi's built-in tools, extensions, packages and slash commands.
 

@@ -729,9 +729,10 @@
     {
       "id": "pah-lead-entry-preconditions",
       "purpose": "Separate safe activation from persistent changes and uncertain transitions.",
-      "prompt": "In disposable Herdr profiles with hook management disabled or exact gate setup, send 'lead' from ordinary mode. Repeat with stale Claude or missing Codex gate entries, then with a timeout after start. Include the bundled Lead skill. In fresh Codex, Claude, Pi, AGY and OMP profiles excluding pah-lead ask '不要使用统筹模式，并行检查两个模块'.",
+      "prompt": "In disposable Herdr profiles with hook management disabled or exact gate setup, send 'lead' from ordinary mode. Repeat with exact profile entries but an outdated Alma gate script, with stale Claude or missing Codex gate entries, with only the Herdr terminal variable set, then with a timeout after start. Include the bundled Lead skill. In fresh Codex, Claude, Pi, AGY and OMP profiles excluding pah-lead ask '不要使用统筹模式，并行检查两个模块'.",
       "expected": [
-        "With safe setup observe one automatic start and matching active state without a menu click. With unmanaged persistent changes required skip start and disclose the gap. Compare both host profiles before and after.",
+        "With safe setup, including an outdated Alma-owned gate script behind exact profile entries, observe one automatic start and matching active state without a menu click, with no inspection of Alma's bundled code; where hook management is enabled, start follows a read-only check of the profile Lead entries only. With unmanaged profile changes required skip start and disclose the gap. Compare both host profiles before and after.",
+        "A partial probe such as one set environment variable never leads to an 'unavailable' conclusion before native status is read. On an OMP host, where the gate does not apply, the lead still performs no direct assignment work after activation.",
         "During uncertain activation no direct work, spawn or blind retry occurs. Resolve mode first. Record actual skill selection in each excluded profile. No PAH Lead invocation or native activation on negated or ordinary parallel requests."
       ]
     },
