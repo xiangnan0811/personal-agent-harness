@@ -23,8 +23,11 @@ or replace sessions just because a snapshot exists.
    and verify ownership before dispatch. For work begun without a lead, identify
    the original working session and its outstanding effects instead.
 4. Give the user the exact snapshot path and a short request they can issue in
-   the new session, such as “Take over this project's assignment from this
-   handoff. Verify the outgoing session has yielded and reconcile live work.”
+   the new session, such as “Use pah-lead to take over this project's assignment
+   from this handoff. Verify the outgoing session has yielded and reconcile live
+   work.” Mode does not travel with the snapshot, so compose the request to
+   name Lead (`pah-lead`, “lead” or “统筹”). When the user asks you to open the
+   receiving session, put the same request in its brief and snapshot.
    A failed export leaves transfer incomplete. Report the blocker and preserve
    work. Do not substitute a transcript or claim control has moved.
 
@@ -44,9 +47,12 @@ live evidence. If no usable handoff survives, report the gap and reconstruct
 only what current instructions and verified evidence establish. Never infer
 missing decisions or grants. Keep uncertain writers' scopes reserved.
 
-Once exclusive coordination is established, verify the receiver's own native
-mode using the normal entry checks before dispatch. A handoff does not
-carry mode. Keep missing capabilities explicit. Announce what you have taken over.
+For a led assignment, or a pickup request that names Lead, the user's
+designation of this session as the new lead or coordinator (主控) is an
+explicit Lead request. Once exclusive coordination is established, enter or
+reuse native Lead through the normal entry path before dispatch or any
+assignment work; a handoff does not carry mode. Handle unavailable entry as the
+Alma guide says. Announce what you have taken over.
 Verify actual access to each thread. For continuing owners, communicate the
 change and obtain acknowledgment before relying on redirected work. If a worker
 is unreachable or busy, keep its scope reserved until its state and output are

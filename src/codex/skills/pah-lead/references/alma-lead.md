@@ -4,7 +4,8 @@
 
 1. Require a trusted local Alma conversation and a user-selected coordinator.
    Exclude workers, shells outside Alma and remote targets. Without host context
-   skip Alma commands. Match the CLI's implicit self to the live conversation:
+   skip Alma commands. Read self status (step 2) before other probes, then
+   match the CLI's implicit self to the live conversation:
    `alma:` plus `ALMA_THREAD_ID` takes precedence, otherwise `herdr:` plus
    `HERDR_PANE_ID` or the `HC_TERMINAL_ID` with one `hc:` prefix. Reject
    conflicting or inherited identities. Check `alma lead help` and, for Herdr,
@@ -17,14 +18,13 @@
    dispatch. `not a lead` can also describe a worker. Distinguish no registration
    from transport errors. For an exit request or off event skip entry and
    follow Exit below. Native skill matches or reports alone never initiate work.
-3. On explicit entry with confirmed inactive or absent registration, use the
+3. On explicit entry with confirmed inactive or absent registration, and for a
+   takeover only after exclusive coordination is established, use the
    supported current-session control automatically, once, without a second prompt
    or menu step. For Alma CLI use `alma lead start` without `--lead` or a goal.
-   **Before starting**, establish side effects for this host. Herdr activation can
-   install or repair persistent Claude/Codex hooks even for an OMP pane. Require
-   a session-only path, verified unchanged hook setup for the running host, or
-   separate authority for the specific persistent effects where policy permits.
-   Check the host evidence below. Never edit settings or use `spawn` to activate.
+   **Before starting**, run the host check below. Herdr activation can add or
+   repair the Lead entries in Claude and Codex profiles even for an OMP pane.
+   Never edit settings or use `spawn` to activate.
 4. Recheck self status. Require the same live ref, `lead.active` true and native
    mode semantics. On builds where CLI self-start suppresses the menu reminder,
    immediately apply its dedicated role yourself: coordinate through Alma only,
@@ -33,27 +33,41 @@
    Honor actual restrictions even if activation was partial. Reconcile uncertain
    results before any dispatch or retry and report unresolved state.
 
-On unavailable entry explain the gap. Outside Alma or in confirmed ordinary
-mode continue permitted ordinary work unless it requires independent sessions
-or native Lead. Never simulate Lead or install services. After an uncertain
-transition keep native restrictions, withhold dispatch and reconcile status
-before resuming affected actions. Continue unaffected coordination.
+Judge entry unavailable only from failed status, start or host check, or absent
+Alma context, never from a partial probe. On unavailable entry explain the gap.
+In an Alma conversation, a Lead request whose native entry is unavailable means
+asking before doing the assignment's work directly. Outside Alma or in
+confirmed ordinary mode continue permitted ordinary work unless it requires
+independent sessions or native Lead. Never simulate Lead or install services.
+After an uncertain transition keep native restrictions, withhold dispatch and
+reconcile status before resuming affected actions. Continue unaffected
+coordination.
 
-### Host evidence
+### Host check
 
-Use the running build's capability report or documented implementation. On
-Alma 0.4.3219 the local `alma:` start path skips Herdr hook sync. Herdr has no
-CLI hook opt-out. A host with hook management disabled is eligible. Otherwise
-verify a no-change setup read-only, within access, before activation:
+Alma owns its gate script (`~/.config/alma/leads/`), inert outside lead-mode
+panes; its refresh needs no authority. Protect the user's profile entries.
+Herdr activation syncs the gate; an Alma chat (`alma:` self) start has not, so
+it and a host with hook management disabled are eligible unless the running
+build says otherwise. Otherwise check read-only, for each existing `.claude` and
+`.codex` directory in the hook home, only `hooks.PreToolUse` in `settings.json`
+and `hooks.json` respectively. A missing file has no entry.
 
-- Compare the installed gate script with the running build's generated script.
-  For each existing `.claude` and `.codex` directory in the server's hook home,
-  check only the Lead entries under `hooks.PreToolUse` in `settings.json` and
-  `hooks.json` respectively. Each must have one matching group with one exact
-  platform gate command for that script and host. Never print profile contents.
-- Missing or stale setup, unavailable platform support or unknown effects require
-  the separate authority above or ordinary fallback. Recheck other versions.
-  CLI help, `active`, prior use and another active pane cannot establish safety.
+```sh
+q='[.hooks.PreToolUse[]? | [.hooks[]?.command // ""
+  | select(test("^sh \u0027[^\u0027]*/\\.config/alma/leads/lead-gate\\.sh\u0027 (claude|codex)$"))]
+  | select(length > 0)]'
+jq -c "$q" ~/.claude/settings.json; jq -c "$q" ~/.codex/hooks.json
+```
+
+- Exactly one group containing one command that runs
+  `~/.config/alma/leads/lead-gate.sh` with that platform (`claude`, `codex`):
+  start leaves the profiles unchanged, so proceed. Print only these commands.
+- Missing, duplicate or differing entries need authority for that change or the
+  ordinary path. Never reverse-engineer Alma's bundled code; help output, prior
+  use or another pane cannot replace this check.
+- The gate binds only hosts whose hooks Alma manages. Elsewhere, such as OMP,
+  enforce the dedicated role yourself.
 
 ### Exit
 
@@ -82,6 +96,8 @@ automatic computer selection and workspace creation. `--agent alma` can inherit
 another project and ignore these placement flags. Do not use an Alma chat
 without separate verification of project binding before giving it any material.
 Start with a read-only brief that cannot make changes before registration.
+When write work follows, keep that brief to placement and baseline so the
+worker is idle when its grant arrives.
 
 ```sh
 alma lead spawn --workspace "$workspace" --cwd "$project" --agent "$agent" \
@@ -129,7 +145,8 @@ delivery is uncertain, reserve the writer's scope. A revoked permission ends
 immediately. Use available safe interruption controls for affected work and
 report any inability to stop it. Hold dependent work, check for receipt at
 the next safe pause, deliver any missing update
-and verify acknowledgment and affected results. Relay through the lead
+and verify acknowledgment and affected results. A busy worker is not a reason
+for a replacement: wait for it, or interrupt it safely. Relay through the lead
 when direct communication is unavailable or unverified.
 
 End this assignment without changing native mode or worker histories. Stopping

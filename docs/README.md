@@ -86,6 +86,7 @@ These descriptions are not evidence that native platform acceptance has run.
 
 ## Release notes
 
+- [0.16.1](releases/0.16.1.md) — Taking over as lead enters native Lead, with a lighter pre-start check and fresh workers for new scopes.
 - [0.16.0](releases/0.16.0.md) — Enter native Alma Lead from a conversation and keep ordinary work available without Alma.
 - [0.15.1](releases/0.15.1.md) — Shorter guidance across five hosts and clearer handoff and request-framing rules.
 - [0.15.0](releases/0.15.0.md) — Audit documentation and agent instructions on request, and compare changes with controlled trials.

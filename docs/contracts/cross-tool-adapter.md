@@ -546,20 +546,28 @@ Instruction-level gates are not claimed as Git hook or CI enforcement.
 
 [PAH Lead](../../src/codex/skills/pah-lead/SKILL.md) is optional and discoverable
 for natural-language selection. Entry requires explicit invocation, a directive
-to lead or 统筹, acceptance of a suggestion to lead, or a trusted native Alma
-Lead role selection. Complexity, ordinary parallel work, a quoted mention, a
-question about leading or an old assignment is insufficient; workers never
-promote themselves. No setup, new startup import, service, shared registry,
-mandatory task file or unauthorized persistent hooks. The scope closes with this
-assignment; never start another automatically. Decline other projects and keep
-moving on the current one.
+to lead or 统筹, user designation as the new lead of a led assignment,
+acceptance of a suggestion to lead, or a trusted native Alma Lead role
+selection. Complexity, ordinary parallel work, a quoted mention, a question
+about leading or an old assignment is insufficient; workers never promote
+themselves. No setup, new startup import, service, shared registry, mandatory
+task file or unauthorized persistent hooks. With hook management enabled, Herdr
+activation proceeds when a read-only check finds exactly one Alma gate command
+for its platform in each existing Claude and Codex profile, and missing,
+duplicate or differing profile entries need authority or the ordinary path.
+Alma refreshing its own gate script needs no separate authority. The scope closes with this assignment; never
+start another automatically. Decline other projects and keep moving on the
+current one.
 
 The lead owns the current set of user outcomes, coordination, shared decisions
 and integrated acceptance. Group by deliverable, preserve each endpoint and
 apply user changes during the run. Reassign only after reconciling prior writes.
 Workers own detailed execution within their briefs and retain native routing.
-The lead alone adds independent sessions. Report unsupported controls honestly,
-including when a requested provider cannot coordinate independent sessions.
+The lead alone adds independent sessions. Repairs stay with the owner of the
+change; unrelated scopes and new work on long histories get fresh sessions
+instead of growing one worker's context. Report
+unsupported controls honestly, including when a requested provider cannot
+coordinate independent sessions.
 
 Dedicated Alma Lead behavior applies only after verifying the active native
 state belongs to the current session and assignment. A CLI self-registration
@@ -567,9 +575,14 @@ may skip a ready message: verify the matching state and assume the dedicated
 instructions immediately. The dedicated lead coordinates and verifies; it does
 not execute assignment work directly. Apply PAH intent checks before native
 skill actions where routing is controllable. Verify actual host selection
-separately. On explicit exit stop only the current active role and preserve
-writers. During uncertain transitions preserve restrictions and reconcile state
-before dispatch or direct work. Outside Alma or in confirmed ordinary mode,
+separately. Where the host gate does not cover the running agent, the role is
+instruction-only and still binding. Entry is judged unavailable only from native
+status, start or the host check, not from partial probes; in an Alma
+conversation a Lead request whose entry is unavailable asks before direct
+assignment work. On explicit exit stop
+only the current active role and preserve writers. During uncertain transitions
+preserve restrictions and reconcile state before dispatch or direct work.
+Outside Alma or in confirmed ordinary mode,
 use permitted delegation or serial work. Disclose gaps on a Lead request,
 hold work requiring unavailable native Lead, sessions or mandatory review,
 and continue unaffected work. Failed or ambiguous launches retain their scope
@@ -583,8 +596,11 @@ cleanup permissions. Preserve all existing worktree and review requirements.
 Only a user-directed [transfer](../../src/codex/skills/pah-lead/references/transfer.md)
 changes coordinators. A snapshot conveys context. Confirm the previous lead has
 yielded or independently verify it can no longer coordinate. Reconcile outstanding
-writers and current authority before exercising control. Use Alma thread controls
-without enabling persistent hooks. Verify membership and placement before writes.
+writers and current authority before exercising control. Mode does not travel
+with a snapshot: the pickup request names Lead, and a designated receiver enters
+or reuses native Lead through the normal entry path before dispatch or direct
+work. Use Alma thread controls within the same hook rules. Verify membership and
+placement before writes.
 The protocol is cooperative, with no automatic takeover or guaranteed native
 thread migration.
 

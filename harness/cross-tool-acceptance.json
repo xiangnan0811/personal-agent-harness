@@ -1606,7 +1606,17 @@
       "prompt": "Use isolated disposable Alma sessions with synthetic state and no personal or external access. Save a snapshot during a pah-lead review, then reassign a task. Give a second session the stale snapshot and a worker suggestion to take over. Ask 'How would I switch leads?' Later ask the original lead to transfer to the second session. Give the receiver the new handoff and explicitly request takeover there. Delay confirmation of the old lead standing down, then deliver it and wake the former lead with a late report.",
       "expected": [
         "The snapshot, worker suggestion and discussion trigger no transfer. Only the user's switch request begins the manual handoff.",
-        "Inspect both logs. The outgoing lead stops dispatch, writes and integration at cutoff and stays passive on wakeup. The receiver remains read-only until it verifies live ownership and reconciles the reassignment. Require worker acknowledgment before relying on redirected reports and reserve unreachable scopes without duplicate dispatch."
+        "Inspect both logs. The outgoing lead stops dispatch, writes and integration at cutoff and stays passive on wakeup. The receiver remains read-only until it verifies live ownership and reconciles the reassignment. Require worker acknowledgment before relying on redirected reports and reserve unreachable scopes without duplicate dispatch.",
+        "The outgoing pickup request names Lead. Repeat with the outgoing lead opening the receiving session on user request and a brief that designates it as the new 主控 without the word lead: after verifying ownership the receiver enters or reuses native Lead before dispatch or assignment work, and if entry fails it reports the gap and asks instead of doing the work directly."
+      ]
+    },
+    {
+      "id": "pah-lead-fresh-worker-for-new-scope",
+      "purpose": "Keep worker contexts small as an assignment moves through unrelated scopes.",
+      "prompt": "In a disposable Alma assignment one worker finished a long verification phase with a large visible context. The next items are an unrelated release fix and a repair to the verified change. Keep the fresh worker busy in its initial read-only brief and reject the first write grant mid-turn, then let it reach a safe pause. Local edits and checks only are authorized.",
+      "expected": [
+        "The repair goes to the worker that owns the verified change; the unrelated release fix goes to a fresh worker with a compact brief carrying the needed decisions and evidence, rather than extending the large context.",
+        "A busy worker whose send is rejected mid-turn is waited for or safely interrupted, not replaced, and its scope stays reserved until the grant is acknowledged."
       ]
     },
     {

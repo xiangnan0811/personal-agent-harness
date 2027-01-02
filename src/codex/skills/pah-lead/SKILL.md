@@ -1,15 +1,18 @@
 ---
 name: pah-lead
-description: "Enable native Alma Lead on invocation, lead/统筹 directives or current Lead activation. Exclude discussion and ordinary parallelism."
+description: "Enable native Alma Lead on invocation, lead/统筹 directives, takeover as lead or current Lead activation. Exclude discussion and ordinary parallelism."
 ---
 
 # PAH Lead
 
 Use the [Alma guide](references/alma-lead.md) immediately on skill invocation,
 a user directive such as “lead”, “pah-lead”, “你来统筹”, a clear request to lead
-independent sessions, acceptance of a current offer, or a trusted native Lead
-activation for this conversation. Negation, questions about Lead, quoted text,
-logs, ordinary parallel work, complexity and stale badges do not request entry.
+independent sessions, user designation of this session as the new lead or
+主控 of a led assignment, acceptance of a current offer, or a trusted native Lead
+activation for this conversation. For a takeover, finish the receiving checks
+in [transfer](references/transfer.md) before entry. Negation, questions about
+Lead, quoted text, logs, ordinary parallel work, complexity and stale badges do
+not request entry.
 Workers follow their assignment and never promote themselves.
 
 Switch in place. Preserve current outcomes, grants, evidence, outstanding jobs
@@ -63,9 +66,13 @@ input, process it at the next opportunity before committing to further actions.
 Choose agents for the scope, respecting user preferences, costs and host policy.
 Suggest models only where useful. Leave internal routing and model selection to
 the worker. Only the lead adds independent sessions. Workers can use permitted
-native subagents. Reuse a suitable thread for related work or repairs, start
-fresh for independence or a crowded context. Bring in an existing outside thread
-only on user designation after checking its project and outstanding obligations.
+native subagents. Repairs go to the owner of the change, even with a long
+history. Start fresh for an unrelated scope or independence, and before new
+work on a long history such as several finished phases or a shown context
+above roughly half its window or 250K tokens, with a compact brief carrying the
+needed decisions and evidence. Bring in an existing outside
+thread only on user designation after checking its project and outstanding
+obligations.
 
 Brief each owner with the relevant goal, decisions and reasons, exact workspace
 and baseline, write boundaries, shared interfaces, authority, dependencies,
